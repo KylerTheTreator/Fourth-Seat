@@ -1,5 +1,6 @@
 /** New-game choices: state, reducer, persistence shape and the SessionConfig built from them. Pure. */
 import type { BotDifficulty } from '../bots/types';
+import { validateCard } from '../card';
 import type { Card } from '../card/types';
 import { DEFAULT_RULES } from '../engine';
 import type { HouseRules } from '../engine/types';
@@ -23,8 +24,10 @@ export interface NewGameChoices {
   /** false = the first difficulty applies to every bot. */
   perBot: boolean;
   speed: GameSpeed;
-  /** null = the first card in the library. */
+  /** The card picked on this screen; null = the library's default. */
   cardId: string | null;
+  /** The library default when `cardId` was picked. Choosing another default in My Cards overrides the pick. */
+  cardDefault: string | null;
   coach: boolean;
   rules: HouseRules;
 }
@@ -37,7 +40,7 @@ export type NewGameAction =
   | { type: 'botDifficulty'; index: number; difficulty: BotDifficulty }
   | { type: 'perBot'; value: boolean }
   | { type: 'speed'; speed: GameSpeed }
-  | { type: 'card'; cardId: string }
+  | { type: 'card'; cardId: string; defaultId: string }
   | { type: 'coach'; value: boolean }
   | { type: 'rule'; patch: Partial<HouseRules> }
   | { type: 'resetRules' };
@@ -49,6 +52,7 @@ export function defaultChoices(settings: Settings): NewGameChoices {
     perBot: false,
     speed: settings.botSpeed,
     cardId: null,
+    cardDefault: null,
     coach: settings.coach,
     rules: { ...DEFAULT_RULES },
   };
@@ -81,7 +85,7 @@ export function newGameReducer(state: NewGameChoices, action: NewGameAction): Ne
     case 'speed':
       return { ...state, speed: action.speed };
     case 'card':
-      return { ...state, cardId: action.cardId };
+      return { ...state, cardId: action.cardId, cardDefault: action.defaultId };
     case 'coach':
       return { ...state, coach: action.value };
     case 'rule':
@@ -122,6 +126,7 @@ export function parseChoices(stored: unknown, settings: Settings): NewGameChoice
   if (typeof s.perBot === 'boolean') out.perBot = s.perBot;
   if ((SPEEDS as readonly unknown[]).includes(s.speed)) out.speed = s.speed as GameSpeed;
   if (typeof s.cardId === 'string') out.cardId = s.cardId;
+  if (typeof s.cardDefault === 'string') out.cardDefault = s.cardDefault;
   if (typeof s.coach === 'boolean') out.coach = s.coach;
   out.rules = parseRules(s.rules);
   return out;
@@ -143,9 +148,28 @@ export function applyDefaults(stored: unknown, patch: Partial<Settings>, setting
   return choices;
 }
 
-/** The chosen card, or the first one if it has been deleted. */
-export function pickCard(cards: readonly Card[], cardId: string | null): Card | undefined {
-  return cards.find((c) => c.id === cardId) ?? cards[0];
+const checked = new WeakMap<Card, boolean>();
+
+/**
+ * Cards a game can be played with. The library checks hands one by one; a saved game is checked as a whole card, so a
+ * card that fails that test would start a game that could never be resumed.
+ */
+export function usableCards(cards: readonly Card[]): Card[] {
+  return cards.filter((card) => {
+    let ok = checked.get(card);
+    if (ok === undefined) checked.set(card, (ok = validateCard(card).ok));
+    return ok;
+  });
+}
+
+/** The card picked here, else the library default (also after it changed or the pick was deleted), else the first. */
+export function pickCard(
+  cards: readonly Card[],
+  choices: Pick<NewGameChoices, 'cardId' | 'cardDefault'>,
+  defaultId: string,
+): Card | undefined {
+  const picked = choices.cardDefault === defaultId ? cards.find((c) => c.id === choices.cardId) : undefined;
+  return picked ?? cards.find((c) => c.id === defaultId) ?? cards[0];
 }
 
 /** Number of bots at the table. */

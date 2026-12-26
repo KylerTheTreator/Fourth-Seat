@@ -1,11 +1,13 @@
 /** One lesson: the board or the real table, a speech bubble with the step, then the check questions. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
+import { kindOf } from '../../core';
 import { getSettings, navigate } from '../../shared';
-import { TableScreen } from '../../ui';
+import { Button, Icon, IconButton, TableScreen } from '../../ui';
 import type { Lesson } from './lessons';
 import { LESSONS } from './lessons';
 import { getProgress, markDone, saveStep } from './progress';
+import { kinds } from './rig';
 import { LessonRunner } from './runner';
 import type { RunState, Tap } from './runner';
 import { Spotlight, useSpotlight } from './Spotlight';
@@ -15,6 +17,8 @@ import { Words } from './words';
 
 /** Time to follow each scripted move. */
 const MOVE_MS = 900;
+/** Between the taps of "Show me". */
+const TAP_MS = 350;
 
 const toList = () => navigate({ name: 'tutorial' });
 
@@ -36,7 +40,7 @@ export function LessonScreen({ lesson }: { lesson: Lesson }) {
 
   const onTable = state.phase === 'steps' && state.table !== null;
   return (
-    <div className={onTable ? 'tut-lesson tut-at-table' : 'tut-lesson'}>
+    <div className={onTable ? 'tut-at-table' : 'tut-lesson tut-page'}>
       {onTable ? (
         <TableStage runner={runner} state={state} />
       ) : state.phase === 'steps' ? (
@@ -88,9 +92,53 @@ function readTap(element: EventTarget): Tap | null {
   return anchor ? { anchor, where: 'table', ...(id ? { tile: Number(id) } : {}) } : null;
 }
 
+/**
+ * "Show me" for a choice: tap the tiles and the blind number on the real table, one at a time, so the learner sees it
+ * done and the table really has the choice. Returns a way to stop.
+ */
+function demonstrate(stage: HTMLElement, runner: LessonRunner): () => void {
+  const { gate, stepIndex } = runner.getState();
+  if (gate.type !== 'select') return () => {};
+  const tileButton = (id: number) => stage.querySelector<HTMLElement>(`button[data-tile-id="${id}"]`);
+  let left = 8;
+  const step = () => {
+    const now = runner.getState();
+    if (now.gate !== gate || now.stepIndex !== stepIndex) return stop();
+    const { tiles, blind } = runner.chosen;
+    const missing = kinds(gate.tiles);
+    const extra = tiles.filter((t) => {
+      const at = missing.indexOf(kindOf(t));
+      if (at >= 0) missing.splice(at, 1);
+      return at < 0;
+    });
+    const rack = now.table!.view.rack.filter((t) => !tiles.includes(t));
+    const next = rack.find((t) => kindOf(t) === missing[0]);
+    let target: HTMLElement | null | undefined;
+    if (extra.length > 0) target = tileButton(extra[0]);
+    else if (next !== undefined) target = tileButton(next);
+    else if (gate.blind !== undefined && blind !== gate.blind) target = stage.querySelectorAll<HTMLElement>('[data-anchor="blind"] input')[gate.blind];
+    if (!target || left-- === 0) {
+      stop();
+      return runner.showMe();
+    }
+    target.click();
+  };
+  const timer = setInterval(step, TAP_MS);
+  const stop = () => clearInterval(timer);
+  step();
+  return stop;
+}
+
 function TableStage({ runner, state }: StageProps) {
-  const { step, table, gate } = state;
+  const { step, table, gate, tableKey } = state;
   const stage = useRef<HTMLDivElement>(null);
+  const stopShowing = useRef(() => {});
+  useEffect(() => () => stopShowing.current(), []);
+  const showMe = () => {
+    if (gate.type !== 'select') return runner.showMe();
+    stopShowing.current();
+    stopShowing.current = demonstrate(stage.current!, runner);
+  };
   const boxes = useSpotlight(stage, step.glow, table);
 
   // Taps are judged before the table sees them: a refused one never reaches it.
@@ -105,21 +153,15 @@ function TableStage({ runner, state }: StageProps) {
       event.preventDefault();
     }
   };
-  // Disabled buttons (a Joker in the Charleston) send no click, but the lesson may be asking for just that tap.
-  const onPointerUp = (event: PointerEvent) => {
-    const button = event.target instanceof Element ? event.target.closest('button') : null;
-    const tap = readTap(event.target);
-    if (button?.disabled && tap) runner.tap(tap);
-  };
 
   return (
     <>
-      <div ref={stage} className="tut-stage" onPointerDownCapture={onPointerDown} onPointerUpCapture={onPointerUp} onClickCapture={onClick}>
-        <TableScreen client={table!} onExit={toList} />
+      <div ref={stage} className="tut-stage" onPointerDownCapture={onPointerDown} onClickCapture={onClick}>
+        <TableScreen key={tableKey} client={table!} onExit={toList} onSelectionChange={(s) => runner.selectionChanged(s.tiles, s.blind)} />
       </div>
-      <Spotlight boxes={boxes} />
-      <Floating boxes={boxes}>
-        <Bubble runner={runner} state={state} compact>
+      <Spotlight boxes={boxes} act={gate.type !== 'next' && !state.busy} />
+      <Floating boxes={boxes} low={table!.view.phase.type === 'gameOver'}>
+        <Bubble runner={runner} state={state} onShowMe={showMe} compact>
           {step.show && (
             <Visuals show={step.show} glow={step.glow} onHand={gate.type === 'hand' ? (hand) => runner.pickHand(hand) : undefined} />
           )}
@@ -130,14 +172,15 @@ function TableStage({ runner, state }: StageProps) {
 }
 
 /** Keeps the bubble next to the spotlight, on the side with more room, and off the lit parts. */
-function Floating({ boxes, children }: { boxes: readonly Box[]; children: ReactNode }) {
+function Floating({ boxes, low, children }: { boxes: readonly Box[]; low: boolean; children: ReactNode }) {
   const [height, setHeight] = useState(() => window.innerHeight);
   useLayoutEffect(() => {
     const onResize = () => setHeight(window.innerHeight);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  let style: CSSProperties = { top: '50%', transform: 'translateY(-50%)' };
+  // Nothing lit: in the middle, or at the bottom when the results are showing.
+  let style: CSSProperties = low ? { bottom: 10 } : { top: '50%', transform: 'translateY(-50%)' };
   if (boxes.length > 0) {
     // The widest free band above, between or below the lit parts.
     const spans = boxes.map((b) => [b.y, b.y + b.h]).sort((a, b) => a[0] - b[0]);
@@ -159,7 +202,13 @@ function Floating({ boxes, children }: { boxes: readonly Box[]; children: ReactN
 
 // ───────────────────────────── The speech bubble
 
-function Bubble({ runner, state, compact = false, children }: StageProps & { compact?: boolean; children?: ReactNode }) {
+interface BubbleProps extends StageProps {
+  compact?: boolean;
+  onShowMe?: () => void;
+  children?: ReactNode;
+}
+
+function Bubble({ runner, state, compact = false, onShowMe = () => runner.showMe(), children }: BubbleProps) {
   const { step, gate, note, nudges, busy, stepIndex, offerHelp } = state;
   const text = useRef<HTMLParagraphElement>(null);
   useEffect(() => text.current?.focus({ preventScroll: true }), [stepIndex]);
@@ -176,20 +225,18 @@ function Bubble({ runner, state, compact = false, children }: StageProps & { com
         </p>
       )}
       <div className="tut-actions">
-        <button type="button" className="tut-btn tut-btn-quiet" onClick={() => runner.back()} disabled={stepIndex === 0}>
-          Back
-        </button>
+        <IconButton icon="back" label="Previous step" onClick={() => runner.back()} disabled={stepIndex === 0} />
         <span className="tut-count">
           {stepIndex + 1} of {total}
         </span>
         {gate.type === 'next' ? (
-          <button type="button" className="tut-btn tut-btn-main" onClick={() => runner.next()} disabled={busy}>
+          <Button variant="primary" onClick={() => runner.next()} disabled={busy}>
             {gate.label ?? 'Next'}
-          </button>
+          </Button>
+        ) : busy ? (
+          <span className="tut-wait">One moment…</span>
         ) : offerHelp ? (
-          <button type="button" className="tut-btn tut-btn-plain" onClick={() => runner.showMe()} disabled={busy}>
-            Show me
-          </button>
+          <Button onClick={onShowMe}>Show me</Button>
         ) : (
           <span className="tut-your-turn">Your turn</span>
         )}
@@ -204,9 +251,9 @@ function LessonBar({ runner, state }: StageProps) {
   return (
     <header className="tut-bar">
       <h1>{runner.lesson.title}</h1>
-      <button type="button" className="tut-btn tut-btn-quiet" onClick={toList}>
+      <Button variant="quiet" onClick={toList}>
         All lessons
-      </button>
+      </Button>
       <div className="tut-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={at} aria-label="Lesson progress">
         <i style={{ width: `${(100 * at) / total}%` }} />
       </div>
@@ -239,21 +286,22 @@ function Check({ runner, state }: StageProps) {
                 <span>
                   <Words text={option} />
                 </span>
-                {mark && <span aria-label={i === question.answer ? 'Right' : 'Wrong'}>{i === question.answer ? '✓' : '✗'}</span>}
+                {mark && <Icon name={i === question.answer ? 'check' : 'close'} />}
+                {mark && <span className="ui-sr">{i === question.answer ? 'Right' : 'Wrong'}</span>}
               </button>
             );
           })}
         </div>
         {tried.length > 0 && (
-          <p className={settled ? 'tut-why tut-good' : 'tut-why'}>
+          <p className="tut-why">
             <strong>{settled ? 'Right! ' : missed ? 'Not quite. ' : ''}</strong>
             <Words text={question.why} />
           </p>
         )}
         {settled && (
-          <button type="button" className="tut-btn tut-btn-main" onClick={() => runner.nextQuestion()}>
+          <Button variant="primary" block onClick={() => runner.nextQuestion()}>
             {questionIndex + 1 < runner.lesson.check.length ? 'Next question' : 'Finish lesson'}
-          </button>
+          </Button>
         )}
       </section>
     </>
@@ -264,27 +312,23 @@ function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
   const next = LESSONS[LESSONS.indexOf(lesson) + 1];
   return (
     <section className="tut-done">
-      <p className="tut-tick" aria-hidden="true">
-        ✓
-      </p>
+      <span className="tut-tick">
+        <Icon name="check" />
+      </span>
       <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
       <p>{next ? `Next up: ${next.title}.` : 'You know everything you need for a real game. The Coach will be there to help.'}</p>
       {next ? (
-        <button type="button" className="tut-btn tut-btn-main" onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
+        <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
           Next lesson
-        </button>
+        </Button>
       ) : (
-        <button type="button" className="tut-btn tut-btn-main" onClick={() => navigate({ name: 'newGame' })}>
+        <Button variant="primary" block onClick={() => navigate({ name: 'newGame' })}>
           Play a game
-        </button>
+        </Button>
       )}
       <div className="tut-row">
-        <button type="button" className="tut-btn tut-btn-plain" onClick={onAgain}>
-          Play again
-        </button>
-        <button type="button" className="tut-btn tut-btn-plain" onClick={toList}>
-          All lessons
-        </button>
+        <Button onClick={onAgain}>Play again</Button>
+        <Button onClick={toList}>All lessons</Button>
       </div>
     </section>
   );

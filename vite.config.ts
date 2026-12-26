@@ -8,7 +8,14 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), serviceWorker({ template: 'src/app/pwa/sw.template.js', publicDir: 'public' })],
-  build: { target: 'es2022' },
+  build: {
+    target: 'es2022',
+    rolldownOptions: {
+      // The card library's index re-exports its screens next to `listCards`. Saying that the index itself does nothing
+      // when imported lets the screens stay out of the first download (see src/app/components/lazy.tsx).
+      treeshake: { moduleSideEffects: [{ test: /[\\/]features[\\/]cards[\\/]index\.tsx$/, sideEffects: false }] },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],

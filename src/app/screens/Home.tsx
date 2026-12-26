@@ -6,14 +6,13 @@ import joker from '../../assets/tiles/joker.svg';
 import { listCards } from '../../features/cards';
 import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate } from '../../shared';
 import type { Route } from '../../shared';
-import { getActiveGame, resumeGame, resumeSummary, useActiveGame } from '../game';
+import { clearNotice, getActiveGame, getNotice, resumeGame, resumeSummary, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
-import { onlineAvailable } from './Online';
 import '../../ui/theme/tile.css';
 import './Home.css';
 
-const slab = (route: Route, label: string, note: string, className = '') => (
-  <a className={`app-slab ${className}`} href={href(route)}>
+const slab = (route: Route, label: string, note: string) => (
+  <a className="app-slab" href={href(route)}>
     <b>{label}</b>
     <small>{note}</small>
   </a>
@@ -23,12 +22,15 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function Home() {
   useActiveGame();
+  // Reads the saved game, so it comes before the notice about it.
   const resume = resumeSummary();
   const choices = parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings());
   const stats = loadStats();
-  const [error, setError] = useState('');
+  const [error, setError] = useState(getNotice);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  // Seen once is enough.
+  useEffect(() => clearNotice, []);
 
   const onResume = () => {
     if (!getActiveGame()) {
@@ -98,12 +100,7 @@ export function Home() {
           {slab({ name: 'newGame', mode: 'party' }, 'Pass & Play', '2 to 4 players')}
           {slab({ name: 'tutorial' }, 'Tutorial', 'Learn to play')}
           {slab({ name: 'cards' }, 'My Cards', plural(listCards().length, 'card'))}
-          {slab(
-            { name: 'online' },
-            'Online',
-            onlineAvailable ? 'Play with friends' : 'Coming soon',
-            onlineAvailable ? '' : 'app-slab-soon',
-          )}
+          {slab({ name: 'online' }, 'Online', 'Play with friends')}
           <a className="app-home-link" href={href({ name: 'rules' })}>
             Rules
           </a>

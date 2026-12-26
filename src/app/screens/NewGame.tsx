@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
-import { listCards } from '../../features/cards';
+import { getDefaultCardId, listCards } from '../../features/cards';
 import { DEFAULT_RULES } from '../../engine';
 import type { HouseRules } from '../../engine/types';
 import { STORAGE_KEYS, getSettings, href, loadJson, saveJson, updateSettings, useSettings } from '../../shared';
@@ -9,6 +9,7 @@ import { newSeed, resumeSummary, startGame } from '../game';
 import { DIFFICULTY_OPTIONS, SPEED_OPTIONS } from '../labels';
 import {
   BOT_NAMES, MAX_HUMANS, MIN_HUMANS, NAME_LIMIT, botCount, buildSessionConfig, newGameReducer, parseChoices, pickCard,
+  usableCards,
 } from '../newGame';
 import type { GameMode, NewGameAction, NewGameChoices } from '../newGame';
 import { replaceRoute } from '../router';
@@ -23,8 +24,9 @@ export function NewGame({ mode }: { mode: GameMode }) {
     if (choices !== initial) saveJson(STORAGE_KEYS.newGame, choices);
   }, [choices, initial]);
 
-  const cards = listCards();
-  const card = pickCard(cards, choices.cardId);
+  const cards = usableCards(listCards());
+  const defaultId = getDefaultCardId();
+  const card = pickCard(cards, choices, defaultId);
   const bots = botCount(choices, mode);
 
   const start = () => {
@@ -61,7 +63,7 @@ export function NewGame({ mode }: { mode: GameMode }) {
           <select
             className="app-input"
             value={card?.id ?? ''}
-            onChange={(e) => dispatch({ type: 'card', cardId: e.target.value })}
+            onChange={(e) => dispatch({ type: 'card', cardId: e.target.value, defaultId })}
           >
             {cards.map((c) => (
               <option key={c.id} value={c.id}>

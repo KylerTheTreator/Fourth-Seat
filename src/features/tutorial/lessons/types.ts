@@ -4,10 +4,10 @@ import type { SeatAction, SeatView } from '../../../engine';
 import type { Rig } from '../rig';
 import type { Move } from '../scriptedTable';
 
-/** Named parts of TableScreen, found through their `data-anchor` attribute. */
+/** Named parts of TableScreen, found through their `data-anchor` attribute (Spotlight.tsx has stand-ins for a few). */
 export type Anchor =
   | 'rack' | 'sort' | 'discard' | 'pass' | 'blind' | 'vote-stop' | 'vote-continue' | 'courtesy' | 'claim-pass' | 'call'
-  | 'mahjong' | 'card' | 'wall' | 'discards' | 'last-discard' | `seat-${Seat}` | `exposures-${Seat}`;
+  | 'call-options' | 'draw' | 'swap' | 'winning-hand' | 'payments' | 'mahjong' | 'card' | 'wall' | 'discards' | 'last-discard' | `seat-${Seat}` | `exposures-${Seat}`;
 
 /** What to spotlight. Tiles are named by kind and looked up in the current position. */
 export interface Glow {
@@ -43,8 +43,8 @@ export type Gate =
   | { type: 'tile'; tiles: string; where?: 'rack' | 'board'; wrong?: (kind: TileKind) => string | null }
   /** Tap a button on the table. */
   | { type: 'anchor'; anchor: Anchor }
-  /** Have exactly these rack tiles selected (and this many blind). */
-  | { type: 'select'; tiles: string; blind?: 0 | 1 | 2 | 3 }
+  /** Have exactly these rack tiles selected (and this many blind). `hint` answers any other tap. */
+  | { type: 'select'; tiles: string; blind?: 0 | 1 | 2 | 3; buttons?: Anchor[]; hint?: string }
   /** Pick a hand on the card, or 'none'. */
   | { type: 'hand'; hand: string; wrong?: (hand: string) => string | null }
   | ActionGate;
