@@ -32,7 +32,8 @@ let reloadRequested = false;
 
 /** Activate the waiting version and reload. */
 export function applyUpdate(): void {
-  if (!waiting) return location.reload();
+  // Another tab may have activated it, or a newer deploy replaced it: then only a reload is left to do.
+  if (!waiting || waiting.state !== 'installed') return location.reload();
   reloadRequested = true;
   waiting.postMessage({ type: 'SKIP_WAITING' });
 }
@@ -63,12 +64,13 @@ async function register(): Promise<void> {
   const registration = await navigator.serviceWorker.register('./sw.js');
   // A worker with no controller is the first install, not an update.
   if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
-  registration.addEventListener('updatefound', () => {
-    const worker = registration.installing;
+  const watch = (worker: ServiceWorker | null) =>
     worker?.addEventListener('statechange', () => {
       if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
     });
-  });
+  // An update may already be installing, with `updatefound` gone by.
+  watch(registration.installing);
+  registration.addEventListener('updatefound', () => watch(registration.installing));
   // Installed apps stay open for days; look for updates when they come back to the front.
   let checked = Date.now();
   document.addEventListener('visibilitychange', () => {
@@ -80,6 +82,9 @@ async function register(): Promise<void> {
 
 /** Call once at startup. The service worker only exists in production builds. */
 export function initPwa(): void {
+  // Ask the browser not to clear cards, stats and the saved game when it runs short of space.
+  void navigator.storage?.persist?.().catch(() => {});
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installEvent = event as InstallPromptEvent;
@@ -88,10 +93,17 @@ export function initPwa(): void {
   window.addEventListener('appinstalled', () => patch({ canInstall: false }));
 
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  // A first visit gaining its worker is not an update. A later change that this tab did not ask for is another
+  // tab's "Update": the old files are gone, so offer to reload here too.
+  let controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!reloadRequested) return;
-    reloadRequested = false;
-    location.reload();
+    if (reloadRequested) {
+      reloadRequested = false;
+      location.reload();
+    } else if (controlled) {
+      patch({ updateReady: true });
+    }
+    controlled = true;
   });
   window.addEventListener('load', () => {
     register().catch((error) => console.warn('Offline support unavailable', error));

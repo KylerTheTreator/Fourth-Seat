@@ -4,11 +4,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { emptyStats, href, recordResult } from '../../shared';
 import type { Route } from '../../shared';
 import { App } from '../App';
+import { preloadScreens } from '../components/lazy';
 
 const store = new Map<string, string>();
 const location = { hash: '' };
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('location', location);
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
   vi.stubGlobal('localStorage', {
@@ -17,6 +18,7 @@ beforeAll(() => {
     removeItem: (key: string) => store.delete(key),
   });
   vi.stubGlobal('__APP_VERSION__', 'test');
+  await preloadScreens();
 });
 
 const render = (route: Route): string => {
