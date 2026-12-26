@@ -2,7 +2,7 @@
  * Seeded fuzz soak: random legal play to the end, with every invariant checked after every action.
  * ENGINE_SOAK_GAMES=20000 npx vitest run --pool=forks --maxWorkers=1 src/engine/soak.test.ts
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EXAMPLE_CARD, WINNING_RACKS } from '../card/fixtures';
 import { SEATS, createRng, perSeat, sortTiles } from '../core';
 import type { Rng, Seat, TileId } from '../core';
@@ -10,7 +10,6 @@ import { DEFAULT_RULES, applyAction, createGame, legalActions, pendingSeats, red
 import type { Action, GameState, HouseRules } from './index';
 import { checkInvariants, isOffered, pickFrom, randomAction, rigRack, scrambleHidden, tilesInEvent } from './testing/kit';
 
-vi.mock('../card', async (original) => ({ ...(await original<object>()), ...(await import('./testing/mockCard')) }));
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const GAMES = Number(env.ENGINE_SOAK_GAMES ?? 2000);
