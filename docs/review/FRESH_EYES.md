@@ -4,6 +4,29 @@ First-time-player run of the app on 26 Dec 2026, dev server at commit `397eb4f`,
 
 **Result: 0 HIGH, 5 MED, 10 LOW.** Nothing got stuck, crashed or logged a console error, and no rack was shown to the wrong player. The portrait game is in very good shape; landscape is the weak spot.
 
+## Retest (ui v4)
+
+26 Dec 2026, 23:45-23:57Z, `main` at `a3af02b` merged in. Only findings 1-4 and 15, at 360x640 and 640x360, coach on. Same steps as below, by eye and by checking which element is on top at points across each item.
+
+**All five are fixed. No fix made anything worse. One LOW remains that my first report missed (16).** The findings below are kept as first written.
+
+| Finding | Result | What I saw |
+|---|---|---|
+| 1. Discard pile, 360x640 | Fixed | With two of my groups and one of Walt's exposed, at 30 and 22 tiles left, the latest discard and its name are clear of the pile. The pile is still packed tightly, but tapping it opens a sorted, full-size list. The side racks no longer touch the turn line. `retest-1-pile-22left.png` |
+| 2. Landscape turn line and own groups | Fixed | With two groups exposed, both and "Your turn" are fully visible. During play the coach is now a small "Hint" button; opened, it covers part of the discard pile but not the turn line or my groups. `retest-2-land-groups.png` |
+| 3. Landscape call prompt | Fixed | The coach card moved to the top. The option name and the red warning line are fully visible. `retest-3-land-call.png` |
+| 4. Landscape Charleston | Fixed | First pass and "Go again?": pass tracker, tray, arrow, names and buttons no longer overlap. `retest-4-land-vote.png` |
+| 15. Landscape pop-up over the latest discard's name | Fixed | The pop-up now sits beside the name, over part of the pile. Seen with four discards. `retest-15-land-toast.png` |
+
+### 16. LOW: landscape, a pop-up can cover the call prompt
+- **Steps:** 640x360, finish the Charleston when the first discard is one you can call.
+- **Seen:** the "Courtesy pass: ..." message covers "Discarded by Walt" and the small picture of the group while the 5-second call timer runs. The option name and both buttons stay clear. Seen once in this retest; the same overlap is in my screenshots from the first run, so ui v4 did not cause it. I did not time how long it stays.
+- **Expected:** no pop-up over an open call prompt, or show it afterwards.
+- **Shot:** `retest-16-toast-over-call.png`
+- **Owner:** table (src/ui)
+
+Not retested: the other LOW findings, two exposed groups at 360x640 with fewer than 22 tiles left during play, and three or more exposed groups.
+
 ## Findings
 
 ### 1. MED: discard pile collapses and hides the latest discard's name once two groups are exposed
