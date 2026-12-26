@@ -1,15 +1,191 @@
-import type { Card, CardHand } from '../../card';
+import { Fragment, useState } from 'react';
+import { handNotation, handNote } from '../../card';
+import type { Card, CardHand, HandAnalysis } from '../../card';
+import { Tile } from '../Tile';
+import { laidOutHand } from './layout';
+import './CardView.css';
 
 export interface CardViewProps {
   card: Card;
   /** Hand ids to emphasise, e.g. the winning hand or the coach's best matches. */
   highlight?: string[];
-  /** Hand ids to grey out, e.g. hands no longer possible. */
+  /** Hand ids to strike through, e.g. hands no longer possible. */
   dimmed?: string[];
   onSelectHand?: (hand: CardHand) => void;
+  /**
+   * Coach / analyzer results (`analyzeCard` output). Adds "N away" and a progress meter, strikes through impossible
+   * hands, and the open hand shows which tiles are still missing.
+   */
+  analysis?: readonly HandAnalysis[];
+  /** Tiles still missing per hand id, for callers without a full analysis. */
+  tilesAway?: Readonly<Record<string, number>>;
+  /** Show section filter buttons above the card. */
+  filterable?: boolean;
+  /** Tapping a hand opens its 14 tiles. Default true. */
+  expandable?: boolean;
 }
 
-/** Read-only paper-style card, shared by table, library, editor and tutorial. Owner: Card editor team. TODO. */
-export function CardView({ card }: CardViewProps) {
-  return <section aria-label={card.name}>{card.name}</section>;
+/** The coloured notation of one hand, e.g. FF 2222 44 6666 88. */
+export function HandNotationLine({ hand }: { hand: CardHand }) {
+  return (
+    <span className="cv-notation">
+      {handNotation(hand).map((token, i) => (
+        <Fragment key={i}>
+          {token.joined || i === 0 ? '' : ' '}
+          <span className={`cv-${token.color}`}>{token.text}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+const BLOCKED: Record<NonNullable<HandAnalysis['blockedBy']>, string> = {
+  exposures: 'Your exposed groups do not fit this hand.',
+  concealed: 'Concealed hand, and you have exposed a group.',
+  tiles: 'A tile it needs is gone.',
+};
+
+function HandDetail({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysis }) {
+  const laid = laidOutHand(hand, analysis);
+  const jokers = hand.groups.some((g) => g.size >= 3);
+  return (
+    <div className="cv-detail">
+      {analysis?.blockedBy && <p>{BLOCKED[analysis.blockedBy]}</p>}
+      {laid.length > 0 && (
+        <div className="cv-tiles" aria-label={analysis?.possible ? 'Your tiles for this hand' : 'Example tiles'}>
+          {laid.map((group, i) => (
+            <span key={i} className="cv-tile-group">
+              {group.map((tile, j) => (
+                <span key={j} className={tile.missing ? 'cv-need' : undefined} title={tile.missing ? 'Needed' : undefined}>
+                  <Tile kind={tile.kind} size="xs" />
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      )}
+      <p>
+        {analysis?.possible ? 'Faded tiles are still needed.' : 'One example; colours stand for suits.'}{' '}
+        {hand.concealed ? 'Concealed: call only for Mahjong.' : 'Exposed: you may call for groups.'}{' '}
+        {jokers ? 'Jokers can fill groups of 3 or more.' : 'No jokers.'}
+      </p>
+    </div>
+  );
+}
+
+/** Read-only paper-style card, shared by table, library, editor and tutorial. Owner: Card editor team. */
+export function CardView({
+  card,
+  highlight,
+  dimmed,
+  onSelectHand,
+  analysis,
+  tilesAway,
+  filterable = false,
+  expandable = true,
+}: CardViewProps) {
+  const [filter, setFilter] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const analyses = new Map((analysis ?? []).map((a) => [a.handId, a]));
+
+  const used = card.sections
+    .map((section) => ({ section, hands: card.hands.filter((h) => h.section === section.id) }))
+    .filter((s) => s.hands.length > 0);
+  const active = used.some((s) => s.section.id === filter) ? filter : null;
+  const shown = active ? used.filter((s) => s.section.id === active) : used;
+  const tappable = expandable || !!onSelectHand;
+
+  return (
+    <section className="cv-card" aria-label={card.name}>
+      {filterable && used.length > 1 && (
+        <div className="cv-filters" role="group" aria-label="Show section">
+          <button type="button" className="cv-chip" aria-pressed={!active} onClick={() => setFilter(null)}>
+            All
+          </button>
+          {used.map(({ section }) => (
+            <button
+              key={section.id}
+              type="button"
+              className="cv-chip"
+              aria-pressed={active === section.id}
+              onClick={() => setFilter(active === section.id ? null : section.id)}
+            >
+              {section.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="cv-paper">
+        {used.length === 0 && <p className="cv-empty">No hands on this card yet.</p>}
+        {shown.map(({ section, hands }) => (
+          <div key={section.id} className="cv-section">
+            <h3 className="cv-heading">{section.name}</h3>
+            <ul className="cv-hands">
+              {hands.map((hand) => {
+                const open = expandable && openId === hand.id;
+                const mine = analyses.get(hand.id);
+                const dead = mine?.possible === false || !!dimmed?.includes(hand.id);
+                const away = mine?.distance ?? tilesAway?.[hand.id];
+                const classes = ['cv-hand'];
+                if (highlight?.includes(hand.id)) classes.push('cv-highlight');
+                if (dead) classes.push('cv-dead');
+                if (open) classes.push('cv-open');
+                const body = (
+                  <>
+                    <HandNotationLine hand={hand} />
+                    <span className="cv-score">
+                      {hand.value}
+                      <span
+                        className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}
+                        aria-label={hand.concealed ? 'concealed' : 'exposed'}
+                      >
+                        {hand.concealed ? 'C' : 'X'}
+                      </span>
+                    </span>
+                    <span className="cv-note">{handNote(hand)}</span>
+                    {dead ? (
+                      <span className="cv-away">not possible</span>
+                    ) : (
+                      away !== undefined && (
+                        <>
+                          <span className={away <= 3 ? 'cv-away cv-near' : 'cv-away'}>
+                            {away === 0 ? 'Mahjong' : `${away} away`}
+                          </span>
+                          <span className="cv-meter" aria-hidden="true">
+                            {Array.from({ length: 14 }, (_, i) => (
+                              <i key={i} className={i < 14 - away ? 'cv-on' : undefined} />
+                            ))}
+                          </span>
+                        </>
+                      )
+                    )}
+                  </>
+                );
+                return (
+                  <li key={hand.id}>
+                    {tappable ? (
+                      <button
+                        type="button"
+                        className={classes.join(' ')}
+                        aria-expanded={expandable ? open : undefined}
+                        onClick={() => {
+                          if (expandable) setOpenId(open ? null : hand.id);
+                          onSelectHand?.(hand);
+                        }}
+                      >
+                        {body}
+                      </button>
+                    ) : (
+                      <div className={classes.join(' ')}>{body}</div>
+                    )}
+                    {open && <HandDetail hand={hand} analysis={mine} />}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }

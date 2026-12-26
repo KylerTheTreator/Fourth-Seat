@@ -2,7 +2,8 @@
 
 export type Route =
   | { name: 'home' }
-  | { name: 'newGame' }
+  /** New-game setup: against bots, or `mode: 'party'` for pass-and-play. */
+  | { name: 'newGame'; mode?: 'party' }
   /** The current game. */
   | { name: 'table' }
   | { name: 'cards' }
@@ -12,6 +13,10 @@ export type Route =
   | { name: 'importCard'; code: string }
   | { name: 'tutorial'; lessonId?: string }
   | { name: 'settings' }
+  /** Results history. */
+  | { name: 'stats' }
+  /** Rules reference. */
+  | { name: 'rules' }
   /** Online lobby; `room` when following an invitation link. */
   | { name: 'online'; room?: string };
 
@@ -22,7 +27,7 @@ export function href(route: Route): string {
     case 'home':
       return '#/';
     case 'newGame':
-      return '#/new';
+      return route.mode === 'party' ? '#/new/party' : '#/new';
     case 'table':
       return '#/table';
     case 'cards':
@@ -35,6 +40,10 @@ export function href(route: Route): string {
       return route.lessonId ? `#/learn/${e(route.lessonId)}` : '#/learn';
     case 'settings':
       return '#/settings';
+    case 'stats':
+      return '#/stats';
+    case 'rules':
+      return '#/rules';
     case 'online':
       return route.room ? `#/online/${e(route.room)}` : '#/online';
   }
@@ -51,7 +60,7 @@ export function parseHash(hash: string): Route {
   const [page, arg, arg2] = parts;
   switch (page) {
     case 'new':
-      return { name: 'newGame' };
+      return arg === 'party' ? { name: 'newGame', mode: 'party' } : { name: 'newGame' };
     case 'table':
       return { name: 'table' };
     case 'cards':
@@ -62,6 +71,10 @@ export function parseHash(hash: string): Route {
       return arg ? { name: 'tutorial', lessonId: arg } : { name: 'tutorial' };
     case 'settings':
       return { name: 'settings' };
+    case 'stats':
+      return { name: 'stats' };
+    case 'rules':
+      return { name: 'rules' };
     case 'online':
       return arg ? { name: 'online', room: arg } : { name: 'online' };
     default:

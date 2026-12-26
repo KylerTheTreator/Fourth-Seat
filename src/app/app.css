@@ -1,0 +1,403 @@
+/*
+ * App shell styles. Colours come from theme variables only; the --app-* aliases pick up richer tokens when the theme
+ * defines them and derive sensible values when it does not.
+ */
+:root {
+  --app-line: var(--line, color-mix(in srgb, var(--text) 20%, transparent));
+  --app-muted: var(--text-2, color-mix(in srgb, var(--text) 74%, var(--bg)));
+  --app-raised: var(--surface-2, color-mix(in srgb, var(--text) 7%, var(--surface)));
+  /* Taken as a pair, so text stays readable on the accent in either token set. */
+  --app-accent: var(--brass, var(--accent));
+  --app-on-accent: var(--on-brass, var(--surface));
+  --app-danger: var(--danger, var(--app-accent));
+  --app-focus: var(--focus, var(--app-accent));
+  --app-radius: var(--r-md, 10px);
+  --app-touch: var(--touch, var(--tap, 44px));
+  --app-pad: 16px;
+}
+
+/* Native controls follow the chosen theme, not the system's. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The player's animation setting, applied to the theme's durations. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-anim='fast'] {
+    --t-quick: 90ms;
+    --t-move: 140ms;
+    --t-sheet: 180ms;
+    --t-deal: 20ms;
+  }
+}
+:root[data-anim='off'] {
+  --t-tap: 1ms;
+  --t-quick: 1ms;
+  --t-move: 1ms;
+  --t-sheet: 1ms;
+  --t-deal: 0ms;
+}
+
+/* ── Screen frame ── */
+.app-screen {
+  --app-muted: var(--on-felt-2);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color: var(--on-felt);
+  background: radial-gradient(120% 75% at 50% 34%, var(--felt-hi), var(--felt) 48%, var(--felt-lo));
+  padding: var(--safe-t, env(safe-area-inset-top, 0px)) var(--safe-r, env(safe-area-inset-right, 0px)) 0
+    var(--safe-l, env(safe-area-inset-left, 0px));
+}
+.app-screen > * {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+/* Overscroll shows felt too. */
+body:has(.app-screen) {
+  background: var(--felt-lo);
+}
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px var(--app-pad);
+}
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-display, var(--font));
+  font-weight: 400;
+  font-size: 1.5rem;
+}
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 var(--app-pad) calc(24px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
+}
+.app-shellbar {
+  padding: var(--safe-t, env(safe-area-inset-top, 0px)) var(--safe-r, env(safe-area-inset-right, 0px)) 0
+    var(--safe-l, env(safe-area-inset-left, 0px));
+}
+
+/* ── Controls ── */
+.app-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--app-touch);
+  min-width: var(--app-touch);
+  padding: 8px 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--surface-3);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.app-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--surface-3);
+}
+.app-btn small {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+.app-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.app-btn-primary,
+.app-btn-primary:active:not(:disabled) {
+  background: linear-gradient(var(--brass-hi), var(--brass) 55%);
+  border-color: transparent;
+  color: var(--on-brass);
+  box-shadow: 0 3px 0 var(--brass-lo);
+}
+.app-btn-primary small {
+  color: inherit;
+}
+.app-btn-danger {
+  color: var(--app-danger);
+  border-color: currentColor;
+}
+.app-btn-quiet,
+.app-btn-quiet:active:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.app-back {
+  margin-left: -12px;
+  padding: 8px 12px;
+}
+:is(.app-btn, .app-input, .app-seg input, .app-toggle input, summary):focus-visible,
+.app-seg input:focus-visible + span {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.app-card {
+  --app-muted: var(--text-2);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--surface);
+}
+.app-card h2,
+.app-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.app-card p {
+  margin: 0;
+}
+.app-muted {
+  color: var(--app-muted);
+  font-size: 0.875rem;
+}
+.app-card .app-error {
+  color: var(--app-danger);
+}
+.app-error {
+  margin: 0;
+  color: var(--brass-hi);
+  font-weight: 600;
+}
+.app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-seg {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.app-seg legend,
+.app-field > span {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.app-seg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--app-radius);
+  background: var(--app-raised);
+}
+.app-seg label {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+}
+.app-seg input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.app-seg span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--app-touch);
+  padding: 4px 6px;
+  border-radius: calc(var(--app-radius) - 3px);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+.app-seg input:checked + span {
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-weight: 600;
+}
+
+.app-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--app-touch);
+  cursor: pointer;
+}
+.app-toggle small {
+  display: block;
+  color: var(--app-muted);
+}
+.app-toggle input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--app-accent);
+}
+
+.app-field {
+  display: flex;
+  flex-direction: column;
+}
+.app-input {
+  width: 100%;
+  min-height: var(--app-touch);
+  padding: 8px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit; /* 16px or more, so iOS does not zoom on focus */
+}
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-row > .app-input {
+  flex: 1;
+  min-width: 0;
+}
+
+details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--app-touch);
+  font-weight: 600;
+  cursor: pointer;
+}
+details > summary::after {
+  content: '+';
+  font-size: 1.25rem;
+  color: var(--app-muted);
+}
+details[open] > summary::after {
+  content: '−';
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Keeps the main button reachable with one thumb on long forms. */
+.app-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto calc(-1 * var(--app-pad)) calc(-1 * (24px + var(--safe-b, env(safe-area-inset-bottom, 0px))));
+  padding: 12px var(--app-pad) calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
+  background: var(--felt-lo);
+}
+
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  z-index: var(--z-toast, 80);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(calc(100% - 24px), 30rem);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-raised);
+}
+.app-toast span {
+  flex: 1;
+}
+
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.app-table th,
+.app-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--app-line);
+  text-align: right;
+  vertical-align: top;
+}
+.app-table th:first-child,
+.app-table td:first-child {
+  text-align: left;
+}
+
+/* Read by screen readers only. */
+.app-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+fieldset.app-card {
+  min-width: 0;
+}
+.app-main a:not(.app-btn) {
+  color: inherit;
+  font-weight: 600;
+}
+
+.app-table caption {
+  text-align: left;
+  padding: 4px 0;
+}
+.app-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.app-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.app-totals dt {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.app-totals dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}

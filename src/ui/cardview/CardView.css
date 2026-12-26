@@ -1,0 +1,258 @@
+/*
+ * Card view and card sheet, after design/mockups/card.html. Uses the tokens in theme/tokens.css, with fallbacks so it
+ * also works while only theme.css is loaded.
+ */
+:where(.cv-card, .cv-suits, .cv-sheet-layer, .cards-screen, .cards-dialog-layer, .cards-toast) {
+  --cv-accent: var(--accent, var(--brass-lo, #b45309));
+  --cv-bg: var(--bg, var(--surface-2, #f6f3ea));
+  --cv-tap: var(--tap, var(--touch, 44px));
+  --cv-line: var(--line, color-mix(in srgb, var(--text) 16%, transparent));
+  --cv-suit1: var(--paper-green, #15803d);
+  --cv-suit2: var(--paper-red, #c81e1e);
+  --cv-suit3: var(--paper-blue, #1d4ed8);
+}
+:root[data-theme='dark'] :where(.cv-card, .cv-suits) {
+  --cv-suit1: var(--paper-green, #4ade80);
+  --cv-suit2: var(--paper-red, #f87171);
+  --cv-suit3: var(--paper-blue, #93c5fd);
+}
+
+.cv-card {
+  text-align: left;
+}
+.cv-filters {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+}
+.cv-chip {
+  flex: none;
+  min-height: var(--cv-tap);
+  min-width: var(--cv-tap);
+  padding: 0 15px;
+  border: 1.5px solid var(--cv-line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.cv-chip[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+.cv-paper {
+  border-radius: 8px;
+  background: var(--paper, var(--surface));
+  box-shadow: 0 0 0 1px var(--cv-line);
+}
+.cv-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 12px 4px;
+  font-family: var(--font-display, inherit);
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+.cv-heading::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  border-block: 1px solid var(--cv-line);
+}
+.cv-hands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cv-hands > li + li {
+  border-top: 1px solid var(--cv-line);
+}
+.cv-hand {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  align-items: baseline;
+  align-content: center;
+  width: 100%;
+  min-height: var(--cv-tap);
+  padding: 5px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.cv-highlight {
+  box-shadow: inset 4px 0 0 var(--cv-accent);
+  background: color-mix(in srgb, var(--cv-accent) 12%, transparent);
+}
+.cv-open {
+  box-shadow: inset 4px 0 0 var(--ok, var(--cv-accent));
+}
+.cv-open,
+.cv-detail {
+  background: var(--surface-2, color-mix(in srgb, var(--text) 5%, var(--surface)));
+}
+.cv-notation {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  word-spacing: 0.25em;
+  line-height: 1.25;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Underlines tell the suits apart without colour. */
+.cv-suit1 {
+  color: var(--cv-suit1);
+}
+.cv-suit2 {
+  color: var(--cv-suit2);
+  text-decoration: underline solid 1px;
+  text-underline-offset: 3px;
+}
+.cv-suit3 {
+  color: var(--cv-suit3);
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 3px;
+}
+.cv-neutral {
+  color: var(--text);
+}
+.cv-score {
+  justify-self: end;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cv-type {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  border-radius: 6px;
+  background: var(--surface-3, color-mix(in srgb, var(--text) 12%, transparent));
+  font-size: 0.75rem;
+}
+.cv-type-c {
+  background: var(--text);
+  color: var(--surface);
+}
+.cv-note {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  color: var(--text-2, color-mix(in srgb, var(--text) 72%, transparent));
+}
+.cv-open .cv-note {
+  white-space: normal;
+}
+.cv-away {
+  justify-self: end;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cv-near {
+  color: var(--ok, var(--cv-accent));
+}
+.cv-meter {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 2px;
+  margin-top: 4px;
+}
+.cv-meter i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3, color-mix(in srgb, var(--text) 14%, transparent));
+}
+.cv-meter .cv-on {
+  background: var(--ok, var(--cv-accent));
+}
+.cv-dead > .cv-notation {
+  opacity: 0.5;
+  text-decoration: line-through 1.5px;
+}
+.cv-detail {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+}
+.cv-detail p {
+  margin: 4px 0;
+}
+.cv-tiles {
+  --tw: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 6px;
+}
+.cv-tile-group {
+  display: inline-flex;
+  gap: 1px;
+}
+.cv-need {
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+.cv-empty {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.cv-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet, 50);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cv-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim, rgb(0 0 0 / 0.45));
+}
+.cv-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - 20px);
+  margin: 0 auto;
+  border-radius: var(--r-xl, 16px) var(--r-xl, 16px) 0 0;
+  background: var(--surface-2, var(--cv-bg));
+  color: var(--text);
+  box-shadow: var(--shadow-sheet, 0 -8px 40px rgb(0 0 0 / 0.4));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cv-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 4px;
+}
+.cv-sheet-title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.cv-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+}
