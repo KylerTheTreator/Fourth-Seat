@@ -2,7 +2,7 @@
 
 First-time-player run of the app on 26 Dec 2026, dev server at commit `397eb4f`, installed Edge headless, touch, phone viewport 360x640 (plus 640x360, 390x664 and 390x844 where noted). Scripted taps, with every main screen checked by eye. I skimmed some scripts and file names to build the test driver, not to work out how to play. Screenshots are in `design/shots/fresh-eyes/`.
 
-**Result: 0 HIGH, 5 MED, 9 LOW.** Nothing got stuck, crashed or logged a console error, and no rack was shown to the wrong player. The portrait game is in very good shape; landscape is the weak spot.
+**Result: 0 HIGH, 5 MED, 10 LOW.** Nothing got stuck, crashed or logged a console error, and no rack was shown to the wrong player. The portrait game is in very good shape; landscape is the weak spot.
 
 ## Findings
 
@@ -10,15 +10,15 @@ First-time-player run of the app on 26 Dec 2026, dev server at commit `397eb4f`,
 - **Steps:** 360x640, default settings, vs bots. Call two pungs, then play until about 30 tiles are left in the wall (Walt also had a group exposed).
 - **Seen:** the pile overlaps itself so tightly that most tiles are unreadable strips. The big latest-discard tile sits on top of the pile, and its label ("Walt discarded 8 Dot") is hidden behind the pile tiles. It stays that way to the end of the game. The side racks also run into the "Your turn" heading. Tapping the pile does nothing, so there is no larger view of it; the only fallback I saw is the "What happened" list in the menu.
 - **Expected:** the last discard and its name always readable, and some way to see all discards.
-- **Note:** with one exposed group the pile is tight but the label is fine (`pile-large-360.png`, `pile-390x664.png`). I did not test two exposed groups on a taller phone.
+- **Note:** with one exposed group the pile is tight but the label is fine (`pile-large-360.png`, `pile-390x664.png`). At 390x844 with two exposed groups and 46 tiles left it looks fine (`two-groups-390x844.png`); I did not see that size with a nearly empty wall.
 - **Shots:** `pile-overlap-25left.png`, `pile-overlap-5left.png`
 - **Owner:** table (src/ui)
 
 ### 2. MED: landscape table, the coach card covers whose turn it is and your own exposed groups
 - **Steps:** coach on (the default), rotate to 640x360 during play, call two groups.
-- **Seen:** the coach card sits over the turn line at bottom left; only the edge of its first letter shows. After two calls my own exposed groups were nowhere to be seen (rack down to 7 tiles). With one exposed group it is visible beside the card, partly covered.
+- **Seen:** the coach card sits over the turn line at bottom left; only the edge of its first letter shows. With two exposed groups, both are drawn directly behind the coach card, so none of my own groups can be seen. Checked in a second game by position: all six tiles were covered. With one exposed group it is visible beside the card, slightly covered.
 - **Expected:** the turn line and my own groups stay visible, as they do in portrait.
-- **Shots:** `land-turn-hidden.png`, `land-table.png`
+- **Shots:** `land-own-groups.png`, `land-turn-hidden.png`, `land-table.png`
 - **Owner:** table (src/ui)
 
 ### 3. MED: landscape call prompt, the coach card covers the call options
@@ -94,16 +94,22 @@ First-time-player run of the app on 26 Dec 2026, dev server at commit `397eb4f`,
 - **Shot:** `hand-editor.png`
 - **Owner:** cards (src/features/cards)
 
+### 15. LOW: landscape, pop-up messages cover the latest discard's name
+- **Steps:** 640x360, wait for another player to call a tile.
+- **Seen:** "Rose called 8 Bam from you for a kong" sits over the lower half of "2 Dot" under the latest discard, just when you need to decide about it. It clears by itself.
+- **Shot:** `land-toast.png`
+- **Owner:** table (src/ui)
+
 ## Journeys
 
 | Journey | Outcome |
 |---|---|
 | 1. First run and solo game | Finished four games (two in portrait, two mostly or fully in landscape), each from Charleston through draws, discards and at least one call. A bot won all four. Next game deals and moves East on. Leaving mid-game, Resume, and the warning before replacing a saved game all work. Findings 1, 6, 7, 12. |
 | 2. Pass and play, 2 people and 2 bots | Full Charleston and several turns each. For the first session (Charleston and about four turns) I logged the rack on every animation frame: it was empty on every handoff screen and between players, and never went from one player's tiles to the other's without a handoff. Reloading during a claim window did not show a rack either. Findings 5, 8, 9. |
-| 3. Tutorial | Lesson 1 completed with its quiz (including wrong answers). Lesson 2: all ten steps, stopped at its quiz. Lesson 6 (Calling a discard): all eleven steps, stopped at its quiz. Clear, resumes where you left off, and offers "Show me" after repeated mistakes. Finding 10 only. |
+| 3. Tutorial | Lesson 1 completed with its quiz (including wrong answers). Lesson 2 completed with its quiz. Lesson 6 (Calling a discard): all eleven steps, stopped at its quiz. Clear, resumes where you left off, and offers "Show me" after repeated mistakes. Finding 10 only. |
 | 4. Cards | Looked at the bundled card, typed in a one-hand card, got a clear message while it was two tiles short, copied the link, opened it in a second tab, and dealt a game with the card. Findings 11, 14. |
 | 5. Settings, stats, rules, online | No problems with dark theme, large tiles, bot speed, empty stats, the rules page, or creating a room with code and link. |
-| 6. Landscape | Playable to the end, but findings 2, 3, 4 and 13. |
+| 6. Landscape | Playable to the end, but findings 2, 3, 4, 13 and 15. |
 
 ## Not covered
 - A real phone, iOS Safari, and the Android back gesture with a sheet open.
@@ -111,3 +117,4 @@ First-time-player run of the app on 26 Dec 2026, dev server at commit `397eb4f`,
 - Joining a room from a second device.
 - Winning a game myself, a wall game, and stats with finished games in them.
 - A pass-and-play game played to its result.
+- The quiz of lesson 6, and lessons 3 to 5 and 7 to 10.
