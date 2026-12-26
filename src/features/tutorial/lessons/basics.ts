@@ -96,7 +96,7 @@ export const card: Lesson = {
       gate: { type: 'hand', hand: T2, wrong: () => 'Not that one. Look for the line with three colours.' },
     },
     {
-      text: 'Here the 5s come in Bams, Craks and Dots. On the card, **D** is a Dragon, **N E W S** are winds, and **0** means Soap.',
+      text: 'Here the 5s come in Bams, Craks and Dots. On the card, **D** is a Dragon, **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
       show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }, { type: 'legend' }],
     },
     {

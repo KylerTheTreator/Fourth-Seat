@@ -16,8 +16,8 @@ export interface Box {
 /** Parts of the table that have no `data-anchor` of their own yet. */
 const STAND_INS: Partial<Record<Anchor, string>> = { 'call-options': '.tbl-options', 'winning-hand': '.tbl-won', payments: '.tbl-score' };
 
-/** The player's own tiles: the rack and the Charleston tray. */
-const OWN = '[data-anchor="rack"], .tbl-tray:not(.is-question)';
+/** What the player is working with: the rack, the Charleston tray, the call panel. */
+const OWN = '[data-anchor="rack"], .tbl-tray:not(.is-question), .tbl-prompt';
 
 export interface Spot {
   /** What the step is about. */

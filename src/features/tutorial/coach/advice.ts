@@ -54,7 +54,7 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 export function needsText(t: HandAnalysis): string {
   const total = new Map<TileKind, number>();
   for (const n of t.needed) total.set(n.kind, (total.get(n.kind) ?? 0) + n.count);
-  const parts = [...total].map(([kind, n]) => (n === 1 ? a(kind) : `${NUMBER_WORDS[n] ?? n} ${kindName(kind)}${kind === 'F' ? 's' : ''}`));
+  const parts = [...total].map(([kind, n]) => (n === 1 ? a(kind) : `${NUMBER_WORDS[n] ?? n} ${kindName(kind).replace(/(Flower|Dragon|Bam|Crak|Dot|Joker)$/, '$1s')}`));
   return parts.length <= 4 ? list(parts) : `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more`;
 }
 
