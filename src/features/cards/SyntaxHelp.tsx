@@ -31,7 +31,7 @@ export function SyntaxHelp({ open, onClose }: { open: boolean; onClose: () => vo
 
       <h3>Suits</h3>
       <p>
-        Groups are one suit unless you add a letter: <code>b</code> for the second colour, <code>c</code> for the third.
+        Groups are one suit unless you add a letter: <code>b</code> for the second color, <code>c</code> for the third.
       </p>
       <pre>{'FF 1111b 2222 3333c X 30\n222 444 DDDDb 6666 X 25'}</pre>
       <table>

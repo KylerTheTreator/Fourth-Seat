@@ -44,8 +44,11 @@ const tap = (name, exact = true) => page.getByRole('button', { name, exact }).fi
 const keys = async (...names) => {
   for (const name of names) await tap(name);
 };
-const handCount = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('amj.cards.v1')).cards.map((c) => `${c.name}: ${c.hands.length}`).join(', '));
+/** From storage, which is written a moment after the last change. */
+const handCount = async () => {
+  await page.waitForTimeout(700);
+  return page.evaluate(() => JSON.parse(localStorage.getItem('amj.cards.v1')).cards.map((c) => `${c.name}: ${c.hands.length}`).join(', '));
+};
 const check = (what, ok) => console.log(ok ? '  ok  ' : '  FAIL', what);
 
 try {
@@ -180,7 +183,7 @@ try {
   await tap('Edit section 2468');
   await tap('Change the order of its hands', false);
   await shot('30-arrange');
-  await tap('Move down');
+  await tap('Move hand 1 down');
   await tap('Done');
   await page.locator('.cards-section .cv-hand').first().click();
   await tap('More for this hand');

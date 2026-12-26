@@ -164,8 +164,16 @@ const META = /^(card|name|by|author|about|description)\s*:\s*(.*)$/i;
 
 /** The heading a line stands for, or null. `loose`: also accept headings without a # sign. */
 function heading(line: string, loose: boolean): string | null {
-  const marked = /^#{1,6}\s+(.*)$|^#(.*)$|^==+\s*(.*?)\s*=*$/.exec(line);
-  if (marked) return marked[1] ?? marked[2] ?? marked[3] ?? '';
+  if (line.startsWith('==')) {
+    // Not one regex: with "=" and spaces free to fall in several of its parts, a made-up line took minutes.
+    let from = 0;
+    let to = line.length;
+    while (line[from] === '=') from++;
+    while (to > from && line[to - 1] === '=') to--;
+    return line.slice(from, to).trim();
+  }
+  const marked = /^#{1,6}\s+(.*)$|^#(.*)$/.exec(line);
+  if (marked) return marked[1] ?? marked[2] ?? '';
   if (!loose) return null;
   if (/^[^:]{1,60}:$/.test(line)) return line.slice(0, -1);
   // "2468" or "13579" alone; "Consecutive Run": a word that is clearly not tiles.
@@ -181,7 +189,7 @@ export function parseCardText(input: string): ParsedCardText {
     report(1, 'This text is far too long to be a card');
     return out;
   }
-  const lines = input.replace(/[\u200B-\u200F\u2060\uFEFF]/g, '').split(/\r\n?|\n/);
+  const lines = input.replace(/[\u200B-\u200F\u2060\uFEFF]/g, '').split(/\r\n?|[\n\u2028\u2029]/);
   let section: CardSection | null = null;
   let previous: CardHand | null = null;
 
@@ -203,7 +211,12 @@ export function parseCardText(input: string): ParsedCardText {
     }
     let line = raw.trim();
     if (!line || line.startsWith('//')) continue;
-    const meta: RegExpExecArray | null = out.sections.length ? null : META.exec(line.slice(0, MAX_LINE_CHARS));
+    // Before anything looks closer: links are read without a tap, so an odd line must stay cheap.
+    if (line.length > MAX_LINE_CHARS) {
+      report(at, 'This line is far too long for a hand');
+      continue;
+    }
+    const meta: RegExpExecArray | null = out.sections.length ? null : META.exec(line);
     if (meta) {
       const key = meta[1].toLowerCase();
       if (key === 'card' || key === 'name') out.name = oneLine(meta[2]).slice(0, LIMITS.name);

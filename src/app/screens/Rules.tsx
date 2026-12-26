@@ -81,7 +81,7 @@ export function Rules() {
       <Topic title="Reading the card">
         <ul>
           <li>Each line is one hand of 14 tiles, with its value.</li>
-          <li>Colours mean “different suits”, not particular suits.</li>
+          <li>Colors mean “different suits”, not particular suits.</li>
           <li>
             <strong>X</strong> hands may call discards. <strong>C</strong> (concealed) hands may only call the final,
             winning tile.
@@ -91,7 +91,7 @@ export function Rules() {
             <strong>D</strong> a Dragon.
           </li>
           <li>
-            A coloured <strong>D</strong> is the Dragon that matches that suit (Green for Bams, Red for Craks, Soap for
+            A colored <strong>D</strong> is the Dragon that matches that suit (Green for Bams, Red for Craks, Soap for
             Dots). A black <strong>D</strong> follows the note beside the hand.
           </li>
         </ul>

@@ -211,25 +211,49 @@ function parseLobby(v: unknown): LobbyState | null {
   };
 }
 
+const PHASES: readonly unknown[] = ['charleston', 'charlestonVote', 'courtesy', 'draw', 'turn', 'callWindow', 'gameOver'];
+/** More finished games than one sitting has. */
+const MAX_HISTORY = 1_000;
+
+/** The parts of a table that are drawn as they come: a made-up count must not make this device draw millions of tiles. */
+function isTable(v: unknown): boolean {
+  return (
+    isObj(v) &&
+    isObj(v.phase) && PHASES.includes(v.phase.type) &&
+    isInt(v.wallCount, 0, 160) &&
+    Array.isArray(v.discards) && v.discards.length <= 160 && v.discards.every((d) => isObj(d) && isTile(d.tile)) &&
+    Array.isArray(v.seats) && v.seats.length === 4 &&
+    v.seats.every(
+      (s) =>
+        isObj(s) && isInt(s.rackCount, 0, 14) && Array.isArray(s.exposures) && s.exposures.length <= 4 &&
+        s.exposures.every((e) => isObj(e) && Array.isArray(e.tiles) && e.tiles.length <= 6 && e.tiles.every(isTile)),
+    )
+  );
+}
+
 /** Enough checking that a garbled update cannot crash the table. The card, if sent, is validated in full. */
 function parseUpdate(v: unknown): TableUpdate | null {
   if (!isObj(v) || !Array.isArray(v.events) || !v.events.every(isObj) || !isObj(v.snapshot)) return null;
   const s = v.snapshot;
   const view = s.view;
   if (
-    !isObj(s.table) ||
-    !(view === null || (isObj(view) && Array.isArray(view.rack) && Array.isArray(view.legal))) ||
+    !isTable(s.table) ||
+    !(view === null || (isObj(view) && isTable(view) && Array.isArray(view.rack) && view.rack.length <= 14 && view.rack.every(isTile) && Array.isArray(view.legal))) ||
     !Array.isArray(s.players) ||
     s.players.length !== 4 ||
     !s.players.every(isObj) ||
     !Array.isArray(s.playerAtSeat) ||
     s.playerAtSeat.length !== 4 ||
     !s.playerAtSeat.every(isPlayer) ||
-    !Array.isArray(s.history)
+    !Array.isArray(s.history) ||
+    s.history.length > MAX_HISTORY ||
+    !s.history.every((r) => isObj(r) && Array.isArray(r.deltas) && r.deltas.length === 4 && r.deltas.every(Number.isFinite))
   ) {
     return null;
   }
-  const snapshot = { ...s } as unknown as TableSnapshot;
+  // Names are the host's to choose, and are shown and kept in the stats here.
+  const players = s.players.map((p) => ({ ...(p as object), name: cleanName((p as Record<string, unknown>).name) }));
+  const snapshot = { ...s, players } as unknown as TableSnapshot;
   if (s.card === undefined) return { ...(v as unknown as TableUpdate), snapshot };
   const checked = validateCard(s.card);
   return checked.ok ? { ...(v as unknown as TableUpdate), snapshot: { ...snapshot, card: checked.card } } : null;

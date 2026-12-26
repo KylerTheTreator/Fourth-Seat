@@ -190,6 +190,13 @@ function Players({ names, dispatch }: { names: string[]; dispatch: Dispatch }) {
 function Bots({ choices, count, dispatch }: { choices: NewGameChoices; count: number; dispatch: Dispatch }) {
   return (
     <Section title={count === 1 ? 'Your bot' : 'Your bots'}>
+      {count > 1 && (
+        <Toggle
+          label="Set each bot separately"
+          checked={choices.perBot}
+          onChange={(value) => dispatch({ type: 'perBot', value })}
+        />
+      )}
       {choices.perBot && count > 1 ? (
         BOT_NAMES.slice(0, count).map((name, index) => (
           <Segmented
@@ -211,13 +218,6 @@ function Bots({ choices, count, dispatch }: { choices: NewGameChoices; count: nu
           value={choices.difficulties[0]}
           options={DIFFICULTY_OPTIONS}
           onChange={(difficulty) => dispatch({ type: 'allDifficulty', difficulty })}
-        />
-      )}
-      {count > 1 && (
-        <Toggle
-          label="Set each bot separately"
-          checked={choices.perBot}
-          onChange={(value) => dispatch({ type: 'perBot', value })}
         />
       )}
       <Segmented

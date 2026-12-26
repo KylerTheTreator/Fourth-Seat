@@ -8,7 +8,7 @@ const family = { type: 'tiles', tiles: FAMILY } as const;
 export const tiles: Lesson = {
   id: 'tiles',
   title: 'Meet the tiles',
-  goal: 'Recognise every tile, and know how many there are.',
+  goal: 'Recognize every tile, and know how many there are.',
   minutes: 2,
   steps: [
     { text: 'Welcome! Four players race to complete a hand of 14 tiles. On your turn you draw one tile and discard one. First, let’s meet the **152 tiles**.', show: [family] },
@@ -82,7 +82,7 @@ export const card: Lesson = {
       show: [{ type: 'card', hands: [T1] }, { type: 'groups', groups: 'F F F | 2B 2B | 4B 4B 4B | 6B 6B | 8B 8B 8B 8B' }],
     },
     {
-      text: '**Colours mean suits, but not which suit.** One colour is one suit, and you choose: all Bams, all Craks or all Dots.',
+      text: '**Colors mean suits, but not which suit.** One color is one suit, and you choose: all Bams, all Craks or all Dots.',
       show: [
         { type: 'card', hands: [T1] },
         { type: 'groups', groups: 'F F F | 2B 2B | 4B 4B 4B | 6B 6B | 8B 8B 8B 8B', caption: 'All Bams' },
@@ -90,17 +90,17 @@ export const card: Lesson = {
       ],
     },
     {
-      text: 'Tap **Triple Fives**. Three colours means three **different** suits.',
+      text: 'Tap **Triple Fives**. Three colors means three **different** suits.',
       show: [threeHands],
       glow: { hands: [T2] },
-      gate: { type: 'hand', hand: T2, wrong: () => 'Not that one. Look for the line with three colours.' },
+      gate: { type: 'hand', hand: T2, wrong: () => 'Not that one. Look for the line with three colors.' },
     },
     {
       text: 'Here the 5s come in Bams, Craks and Dots.',
       show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }],
     },
     {
-      text: 'On the card, **D** is a Dragon: printed in a suit’s colour, it must be that suit’s own Dragon. **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
+      text: 'On the card, **D** is a Dragon: printed in a suit’s color, it must be that suit’s own Dragon. **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
       show: [{ type: 'legend' }],
     },
     {
@@ -116,7 +116,7 @@ export const card: Lesson = {
     { text: 'The number is what the hand is worth. Harder hands pay more.', show: [threeHands], glow: { hands: [T5] } },
   ],
   check: [
-    { ask: '`22 444` printed in one colour means…', options: ['any mix of suits', 'both groups in the same suit', 'Dots only'], answer: 1, why: 'One colour is one suit, and you pick which.' },
+    { ask: '`22 444` printed in one color means…', options: ['any mix of suits', 'both groups in the same suit', 'Dots only'], answer: 1, why: 'One color is one suit, and you pick which.' },
     { ask: 'A **C** hand…', options: ['can’t use Flowers', 'takes no discards until the winning tile'], answer: 1, why: 'Concealed means no calling, except for the tile that wins.' },
     { ask: 'In `8888`, how many tiles?', options: ['2', '3', '4'], answer: 2, why: 'Count the symbols: each one is a tile.' },
   ],

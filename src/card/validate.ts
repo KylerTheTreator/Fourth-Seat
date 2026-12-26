@@ -48,8 +48,13 @@ function cleanTile(v: unknown): TilePattern | null {
   }
 }
 
+/** Variants a whole card may still use; below 0 = too many. */
+interface Budget {
+  left: number;
+}
+
 /** Checks one hand and returns a clean copy, or null when its shape is unusable. */
-function checkHand(v: unknown, handId: string | undefined, report: Report): CardHand | null {
+function checkHand(v: unknown, handId: string | undefined, report: Report, budget?: Budget): CardHand | null {
   const issue: Report = (i) => report({ handId, ...i });
   if (!isObj(v)) {
     issue({ code: 'schema', message: 'This hand is not readable.' });
@@ -112,6 +117,8 @@ function checkHand(v: unknown, handId: string | undefined, report: Report): Card
     const fix = total < HAND_TILES ? `add ${gap} more` : `remove ${gap}`;
     issue({ code: 'tile-count', message: `This hand has ${total} ${total === 1 ? 'tile' : 'tiles'}. It needs exactly 14: ${fix}.` });
   }
+  // Counted before they are tried, and for impossible hands too: those try every single variant.
+  if (budget && (budget.left -= rawVariants(shape)) < 0) return null;
   const problem = whyInfeasible(shape);
   if (problem) {
     ok = false;
@@ -196,6 +203,12 @@ function rawVariants(hand: Pick<CardHand, 'groups' | 'numberIn'>): number {
   return lists.suits.length * lists.numbers.length * lists.winds.length * lists.dragons.length;
 }
 
+/** More ways to fill in the placeholders than `validateCard` accepts for one card. Cheap; the hands must be well formed. */
+export function tooManyVariants(hands: readonly Pick<CardHand, 'groups' | 'numberIn'>[]): boolean {
+  let total = 0;
+  return hands.some((hand) => (total += rawVariants(hand)) > MAX_CARD_VARIANTS);
+}
+
 function checkCard(input: unknown, report: Report): Card | null {
   if (!isObj(input)) {
     report({ code: 'schema', message: 'This is not a Mahjong card.' });
@@ -245,14 +258,18 @@ function checkCard(input: unknown, report: Report): Card | null {
   const signatures = new Map<string, string>();
   /** Hands seen so far per section: the editor numbers them that way. */
   const inSection = new Map<string, number>();
-  let versions = 0;
+  const budget: Budget = { left: MAX_CARD_VARIANTS };
   for (const h of input.hands as unknown[]) {
     const id = isObj(h) && isId(h.id) ? h.id : undefined;
     if (id !== undefined) {
       if (ids.has(id)) report({ code: 'duplicate-id', handId: id, message: `Two hands share the id "${id}".` });
       ids.add(id);
     }
-    const hand = checkHand(h, id, report);
+    const hand = checkHand(h, id, report, budget);
+    if (budget.left < 0) {
+      report({ code: 'schema', message: 'This card has too many hands with a lot of "any" choices.' });
+      return null;
+    }
     if (isObj(h) && typeof h.section === 'string' && !sectionIds.has(h.section)) {
       report({ code: 'unknown-section', handId: id, message: 'This hand belongs to a section that is not on the card.' });
     }
@@ -260,13 +277,7 @@ function checkCard(input: unknown, report: Report): Card | null {
     if (isObj(h) && typeof h.section === 'string') inSection.set(h.section, at);
     if (!hand) continue;
     hands.push(hand);
-    const raw = rawVariants(hand);
-    versions += raw;
-    if (versions > MAX_CARD_VARIANTS) {
-      report({ code: 'schema', message: 'This card has too many hands with a lot of "any" choices.' });
-      return null;
-    }
-    if (raw > MAX_SIGNATURE_VARIANTS) continue;
+    if (rawVariants(hand) > MAX_SIGNATURE_VARIANTS) continue;
     const signature = handSignature(hand);
     const first = signatures.get(signature);
     if (first === undefined) signatures.set(signature, `hand ${at} in ${sections.find((s) => s.id === hand.section)?.name ?? 'another section'}`);

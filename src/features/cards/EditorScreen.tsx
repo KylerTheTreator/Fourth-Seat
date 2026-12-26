@@ -81,11 +81,37 @@ function Editor({ initial }: { initial: Card }) {
   const warnings = useMemo(() => cardWarnings(settled), [settled]);
   const refusal = useMemo(() => (handId ? null : unplayableReason(settled)), [settled, handId]);
 
+  // The section the page is showing: the main button adds to that one.
+  const [viewed, setViewed] = useState<string | null>(null);
+  /** Set by a jump to a section that may be too near the end of the page to reach the top. */
+  const jumped = useRef(0);
+  useEffect(() => {
+    if (handId) return;
+    const look = () => {
+      if (Date.now() - jumped.current < 200) return;
+      const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+      // Just under the section buttons; near the end of the page the line moves down with what is left to scroll.
+      const line = 130 + Math.max(0, innerHeight - 230 - left);
+      const sections = [...document.querySelectorAll<HTMLElement>('.cards-section')];
+      // Where typing stopped goes first, as long as its heading can be seen.
+      const last = document.querySelector('.cards-section li.is-last')?.closest('.cards-section');
+      const at = last ? last.getBoundingClientRect().top : -1;
+      const shown = at > 50 && at < innerHeight - 180 ? last : sections.find((s) => s.getBoundingClientRect().bottom > line);
+      const { id } = shown ?? sections.at(-1) ?? {};
+      if (id) setViewed(id.slice('cards-section-'.length));
+    };
+    document.addEventListener('scroll', look, { passive: true });
+    return () => document.removeEventListener('scroll', look);
+  }, [handId]);
+
   // Back on the list, stay at the hand that was just edited instead of the top of a long card.
   const [lastHand, setLastHand] = useState<string | null>(handId);
   if (handId && handId !== lastHand) setLastHand(handId);
   useEffect(() => {
-    if (!handId && lastHand) document.getElementById(`cards-hand-${lastHand}`)?.scrollIntoView({ block: 'center' });
+    if (handId || !lastHand) return;
+    jumped.current = Date.now();
+    setViewed(card.hands.find((h) => h.id === lastHand)?.section ?? null);
+    document.getElementById(`cards-hand-${lastHand}`)?.scrollIntoView({ block: 'center' });
   }, [handId]);
 
   // ── History entries
@@ -184,8 +210,9 @@ function Editor({ initial }: { initial: Card }) {
   const toastView = toast && (
     <Toast id={toast.id} message={toast.message} action="Undo" onAction={undo} onClose={() => setToast(null)} />
   );
-  const undoButton = (
-    <button type="button" className="cards-undo" disabled={!steps.length} onClick={undo}>
+  // Only when there is something to undo: the title needs the room.
+  const undoButton = steps.length > 0 && (
+    <button type="button" className="cards-undo" onClick={undo}>
       Undo
     </button>
   );
@@ -247,11 +274,12 @@ function Editor({ initial }: { initial: Card }) {
   const unfinished = card.hands.filter((h) => !isPlayableHand(h));
   const refused = card.hands.length > unfinished.length ? refusal : null;
   const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  // Carry on where typing stopped: the section of the last hand opened, else the last section with hands.
-  const current =
-    card.sections.find((s) => s.id === card.hands.find((h) => h.id === lastHand)?.section) ??
-    card.sections.filter((s) => handsIn(card, s.id).length).at(-1) ??
-    card.sections[0];
+  const jumpToSection = (id: string) => {
+    jumped.current = Date.now();
+    setViewed(id);
+    jumpTo(`cards-section-${id}`);
+  };
+  const current = card.sections.find((s) => s.id === viewed) ?? card.sections[0];
   const full = card.hands.length >= LIMITS.hands;
   const close = () => setDialog(null);
 
@@ -289,7 +317,7 @@ function Editor({ initial }: { initial: Card }) {
       {card.sections.length > 1 && (
         <nav className="cards-jump" aria-label="Jump to section">
           {card.sections.map((section) => (
-            <button key={section.id} type="button" onClick={() => jumpTo(`cards-section-${section.id}`)}>
+            <button key={section.id} type="button" onClick={() => jumpToSection(section.id)}>
               {section.name || '—'}
               {handsIn(card, section.id).length > 0 && <small>{handsIn(card, section.id).length}</small>}
             </button>
