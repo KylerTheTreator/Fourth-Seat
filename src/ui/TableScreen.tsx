@@ -35,6 +35,9 @@ export interface TableScreenProps {
    * selected right now and the number of blind tiles.
    */
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void, selection: TableSelection) => ReactNode;
+  /** Is the coach on when the table opens? With a coach to show, the player can always turn it on and off. */
+  coachOn?: boolean;
+  onCoachChange?: (on: boolean) => void;
   /** Called when the selected rack tiles or the number of blind tiles change (tutorial steps wait for this). */
   onSelectionChange?: (selection: TableSelection) => void;
 }
@@ -62,14 +65,14 @@ function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: ()
 }
 
 /** The whole in-game screen for every mode, including the handoff, public and results screens. */
-export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: TableScreenProps) {
+export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoachChange, onSelectionChange }: TableScreenProps) {
   const settings = useSettings();
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   const events = useTableEvents(client);
   const rack = useRack(snapshot);
   const [sheet, setSheet] = useState<TableSheet | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
-  const [coachOpen, setCoachOpen] = useState(true);
+  const [coachOpen, setCoachOpen] = useState(coachOn);
   const [suggested, setSuggested] = useState(NO_TILES);
   const [finalBoard, setFinalBoard] = useState<number | null>(null);
   const [covered, reveal] = usePrivacyCover(snapshot);
@@ -159,7 +162,11 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   const suggest = useCallback((tiles: number[]) => {
     setSuggested((old) => (tiles.length === old.size && tiles.every((id) => old.has(id)) ? old : new Set(tiles)));
   }, []);
-  const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: () => setCoachOpen((open) => !open) } : null;
+  const toggleCoach = () => {
+    setCoachOpen(!coachOpen);
+    onCoachChange?.(!coachOpen);
+  };
+  const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: toggleCoach } : null;
   const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest, selection);
   const recap = events.recap.length > 0 && view && (
     <aside className="tbl-recap">
