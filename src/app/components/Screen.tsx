@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { goBack } from '../router';
+import { Loading } from './lazy';
 
 export function BackButton() {
   return (
@@ -27,7 +28,7 @@ export function Screen({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** A Back bar above a screen another team draws (cards, tutorial, lobby). */
+/** A Back bar above a screen another team draws and that has no way back of its own (tutorial, lobby). */
 export function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <>
@@ -36,7 +37,16 @@ export function ShellFrame({ children }: { children: ReactNode }) {
           <BackButton />
         </div>
       </nav>
-      {children}
+      <Loading>{children}</Loading>
     </>
+  );
+}
+
+/** For screens with their own header and Back button (cards): only the loading state and the notch padding. */
+export function BareFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="app-shellbar">
+      <Loading>{children}</Loading>
+    </div>
   );
 }

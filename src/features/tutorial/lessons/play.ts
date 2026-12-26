@@ -27,7 +27,7 @@ export const turns: Lesson = {
       glow: { tiles: 'S' },
     },
     {
-      text: 'Now you have 14, so you must **discard** one. Tap the `7 Dot`, then tap it again.',
+      text: 'Now you have 14, so you must **discard** one. Tap the `7 Dot`, then tap it again or press **Discard**.',
       glow: { tiles: '7D' },
       gate: discard('7D', (k) => (k === 'S' ? 'That works in a real game too, but throw the 7 Dot this time.' : k === 'J' ? 'Never throw a Joker if you can help it! Try the 7 Dot.' : `Even Stairs needs that ${kindName(k)}. Throw the 7 Dot.`)),
     },
@@ -38,7 +38,7 @@ export const turns: Lesson = {
       glow: { anchors: ['discards'] },
     },
     {
-      text: 'Tap rack tiles to move them, or use **Sort**. Tap Sort now.',
+      text: '**Drag** tiles along your rack to arrange them, or let **Sort** do it. Tap Sort now.',
       glow: { anchors: ['sort'] },
       gate: { type: 'anchor', anchor: 'sort' },
     },
@@ -67,13 +67,13 @@ export const calling: Lesson = {
       leave: [draw(WEST), toss(WEST, '8B')],
     },
     {
-      text: 'West threw an **8 Bam**, and you hold three. Tap **Call**!',
-      glow: { tiles: '8B', anchors: ['call', 'last-discard'] },
-      gate: { type: 'anchor', anchor: 'call' },
+      text: 'West threw an **8 Bam**, and you hold three, so you may **call** it. Choose **Kong**, a group of four.',
+      glow: { anchors: ['call-options', 'last-discard'] },
+      gate: { type: 'select', tiles: '8B 8B 8B', buttons: ['call-options'], hint: 'First choose Kong: your three 8s and West’s make four.' },
     },
     {
-      text: 'Choose the **kong** (a group of four) with three real 8s. That keeps your Joker free.',
-      glow: { tiles: '8B' },
+      text: 'Three real 8s go down with it, so your Joker stays free. Now tap **Call Kong**!',
+      glow: { tiles: '8B', anchors: ['call'] },
       gate: call('8B 8B 8B', 'Even Stairs needs four 8s. And save that Joker!'),
     },
     { text: 'The group is now **exposed** for everyone to see, and it’s locked in.', glow: { anchors: ['exposures-1'] } },
@@ -177,13 +177,10 @@ export const mahjong: Lesson = {
     { text: 'Mahjong beats every other call, and any tile can be claimed to win, even for a pair.' },
     {
       text: 'Your hand: `FFF 22 444 66 8888`. The Joker is one of your 4s. Beautiful!',
-      show: [{ type: 'groups', groups: 'F F F | 2B 2B | 4B 4B J | 6B 6B | 8B 8B 8B 8B' }],
+      glow: { anchors: ['winning-hand'] },
     },
-    { text: 'Even Stairs is worth 25. East threw the tile, so East pays double: **50**.', show: [{ type: 'pay', rows: [{ who: 'East', amount: '−50', note: 'threw it' }] }] },
-    {
-      text: 'West and North pay 25 each. You win **100** points!',
-      show: [{ type: 'pay', rows: [{ who: 'You', amount: '+100' }, { who: 'East', amount: '−50' }, { who: 'West', amount: '−25' }, { who: 'North', amount: '−25' }] }],
-    },
+    { text: 'Even Stairs is worth 25. East threw the tile, so East pays double: **50**.', glow: { anchors: ['payments'] } },
+    { text: 'West and North pay 25 each. You win **100** points!', glow: { anchors: ['payments'] } },
     { text: 'If you had drawn the winning tile yourself, all three would pay double.' },
   ],
   check: [

@@ -1,4 +1,4 @@
-/** The in-game coach: one line of advice, "Why?" and the hands you are closest to. Never covers the rack. */
+/** The in-game coach: one line of advice, "Why?" and the hands you are closest to. The table has the on/off button. */
 import { useEffect, useMemo, useState } from 'react';
 import type { TableSnapshot } from '../../../session';
 import { HandNotationLine } from '../../../ui';
@@ -15,21 +15,17 @@ export interface CoachProps {
   selection?: Selection;
 }
 
-/** Survives the panel coming and going between private screens. */
-let hidden = false;
-
 export function Coach(props: CoachProps) {
   return props.snapshot.view === null ? null : <Panel {...props} />;
 }
 
 function Panel({ snapshot, onSuggest, selection }: CoachProps) {
   const [open, setOpen] = useState(false);
-  const [away, setAway] = useState(hidden);
   // The memory returns the same advice object until something that matters has changed.
   const advice = useMemo(() => memoryFor(snapshot.viewer ?? 0).advise(snapshot, selection), [snapshot, selection]);
   const { hint, targets } = advice;
 
-  const marked = away ? '' : advice.tiles.join(' ');
+  const marked = advice.tiles.join(' ');
   useEffect(() => {
     if (!marked) return;
     onSuggest(marked.split(' ').map(Number));
@@ -38,19 +34,6 @@ function Panel({ snapshot, onSuggest, selection }: CoachProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marked]);
 
-  const hide = (next: boolean) => {
-    hidden = next;
-    setAway(next);
-    setOpen(false);
-  };
-
-  if (away) {
-    return (
-      <button type="button" className="tut-coach-tab" onClick={() => hide(false)}>
-        Coach
-      </button>
-    );
-  }
   return (
     <aside className={`tut-coach tut-${hint.tone}`} aria-label="Coach">
       <button type="button" className="tut-coach-line" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -79,9 +62,6 @@ function Panel({ snapshot, onSuggest, selection }: CoachProps) {
               </ul>
             </>
           )}
-          <button type="button" className="tut-btn tut-btn-quiet" onClick={() => hide(true)}>
-            Hide coach
-          </button>
         </div>
       )}
     </aside>

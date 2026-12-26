@@ -95,11 +95,14 @@ function discard(mind: Mind, tiles: readonly TileId[], evaluator: Evaluator, sho
       return { k, rank: rank + top * 1e-6 * rng.next() };
     })
     .sort((a, b) => b.rank - a.rank);
-  const choice = ranked.length > 1 && rng.next() < profile.slip ? ranked[1] : ranked[0];
+  const slips = rng.next() < profile.slip && ranked.length > 1 && ranked[1].rank > ranked[0].rank * BLUNDER;
+  const choice = slips ? ranked[1] : ranked[0];
   return { type: 'discard', seat: view.seat, tile: tileOfKind(tiles, choice.k)! };
 }
 
+/** A slip never costs more than this: even beginners do not break up a finished group by accident. */
+const BLUNDER = 0.4;
 /** Points paid for dealing the winning tile, relative to the evaluator's scale (value / 25, times about four payments). */
-const STAKE = 0.02;
+const STAKE = 0.01;
 /** Cost of feeding an exposure, on the same scale. */
 const FEED = 0.004;

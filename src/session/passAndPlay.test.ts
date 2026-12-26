@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSession } from './index';
+import { createSession, loadSavedSession, restoreSession } from './index';
 import type { GameSession, TableSnapshot, TableUpdate } from './index';
 import { bots, fallbackAction } from './testing/fakeBots';
 import { resetScript, script } from './testing/fakeEngine';
@@ -11,13 +11,15 @@ vi.mock('../bots', () => import('./testing/fakeBots'));
 let session: GameSession;
 let snapshots: TableSnapshot[];
 let updates: TableUpdate[];
+/** What the table screen does when it is closed. */
+let leaveTable: () => void;
 
 function open(patch = {}) {
   session = createSession(config({ players: PARTY, ...patch }));
   snapshots = [];
   updates = [];
   session.subscribe(() => snapshots.push(session.getSnapshot()));
-  session.onUpdate((u) => updates.push(u));
+  leaveTable = session.onUpdate((u) => updates.push(u));
   session.start();
 }
 const now = () => session.getSnapshot();
@@ -101,19 +103,26 @@ describe('handoff', () => {
     for (const e of recap.events) if (e.type === 'courtesyPassed') expect(e.sent[1]).toBeNull();
   });
 
-  it('covers the rack on pause and on "done", without doing anything', async () => {
+  it('covers the rack on "done", without doing anything', async () => {
     open();
     await takePhone(0);
     session.hideRack();
-    expect(now().handoff?.player).toBe(0);
     expectNoRack(now());
     await takePhone(0);
+    expect(now().view?.phase.type).toBe('charleston');
+  });
+
+  // The table pauses while its menu is open, over whichever screen is up.
+  it('leaves the screen as it is on pause, and never leaves a cover screen stuck', async () => {
+    open();
     session.setPaused(true);
-    expectNoRack(now());
-    session.confirmHandoff();
-    expectNoRack(now());
-    session.setPaused(false);
     expect(now().handoff?.player).toBe(0);
+    await takePhone(0);
+    session.setPaused(false);
+    session.setPaused(true);
+    expect(now().viewer).toBe(0);
+    session.setPaused(false);
+    expect(now().viewer).toBe(0);
   });
 
   it('covers the rack when the app goes to the background', async () => {
@@ -234,5 +243,63 @@ describe('claim prompt', () => {
     session.closeClaims();
     await advance(2000);
     expect(now().table.phase.type).not.toBe('callWindow');
+  });
+});
+
+describe('coming back to the table', () => {
+  it('asks for the handoff again after the table screen was left', async () => {
+    open();
+    await takePhone(0);
+    const stay = session.onUpdate(() => {});
+    leaveTable();
+    expect(now().viewer).toBe(0);
+    session.setPaused(true);
+    stay();
+    expectNoRack(now());
+    session.onUpdate(() => {});
+    session.setPaused(false);
+    expect(now().handoff?.player).toBe(0);
+    await takePhone(0);
+  });
+
+  it('does so during a call window too, without passing for anyone', async () => {
+    script.eligible = () => [1];
+    open();
+    await toFirstTurn();
+    await play(session);
+    session.requestClaim(1);
+    await takePhone(1);
+    leaveTable();
+    expectNoRack(now());
+    expect(now().claimPrompt).toEqual({ players: [1] });
+    session.onUpdate(() => {});
+    session.requestClaim(1);
+    await takePhone(1);
+    expect(now().view?.legal[0]?.type).toBe('claim');
+  });
+
+  it('restores a game saved in a call window with every rack hidden', async () => {
+    script.eligible = () => [1];
+    open();
+    await toFirstTurn();
+    await play(session);
+    session.requestClaim(1);
+    await takePhone(1);
+    const saved = loadSavedSession()!;
+    session.dispose();
+
+    session = restoreSession(saved);
+    expectNoRack(now());
+    session.start();
+    expectNoRack(now());
+    expect(now().claimPrompt).toEqual({ players: [1] });
+    session.requestClaim(1);
+    await takePhone(1);
+  });
+
+  it('leaves a lone human their rack', () => {
+    open({ players: [human('Ann'), PARTY[2], PARTY[3], PARTY[2]] });
+    leaveTable();
+    expect(now().viewer).toBe(0);
   });
 });
