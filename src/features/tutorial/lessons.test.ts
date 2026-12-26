@@ -220,7 +220,7 @@ describe('gating', () => {
     const tile = (k: TileKind) => table!.view.rack.find((t) => kindOf(t) === k)!;
     expect(run.tap({ tile: tile('1C'), where: 'rack' })).toBe(true);
     expect(run.tap({ tile: tile('2B'), where: 'rack' })).toBe(false);
-    expect(run.getState().note?.text).toMatch(/glowing/);
+    expect(run.getState().note?.text).toMatch(/glow/);
     expect(run.tap({ anchor: 'pass', where: 'table' })).toBe(true);
     expect(run.tap({ anchor: 'card', where: 'table' })).toBe(true);
     expect(run.tap({ anchor: 'vote-stop', where: 'table' })).toBe(false);
