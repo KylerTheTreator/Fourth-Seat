@@ -2,6 +2,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigate, parseHash } from '../../shared';
+import { Button } from '../../ui';
 import type { GuestRoom } from '../guestRoom';
 import { END_MESSAGES } from './messages';
 import './net.css';
@@ -55,17 +56,12 @@ function Overlay({ guest, onEnd }: { guest: GuestRoom; onEnd?: () => void }) {
       <div className="net-dialog" role="alertdialog" aria-modal="true" aria-labelledby="net-end-title">
         <h2 id="net-end-title">{title}</h2>
         <p>{text}</p>
-        <button
-          type="button"
-          className="net-btn net-btn-primary"
-          autoFocus
-          onClick={() => (onEnd ? onEnd() : navigate({ name: 'online' }))}
-        >
+        <Button variant="primary" block autoFocus onClick={() => (onEnd ? onEnd() : navigate({ name: 'online' }))}>
           Leave the table
-        </button>
-        <button type="button" className="net-btn" onClick={() => setDismissed(true)}>
+        </Button>
+        <Button block onClick={() => setDismissed(true)}>
           Look at the table
-        </button>
+        </Button>
       </div>
     </div>
   );
