@@ -98,8 +98,9 @@ export function loadSavedSession(): SavedSession | null {
   return saved;
 }
 
-export function writeSavedSession(saved: SavedSession): void {
-  saveJson(STORAGE_KEYS.resumableGame, saved);
+/** false = the device would not take it (storage full or blocked). */
+export function writeSavedSession(saved: SavedSession): boolean {
+  return saveJson(STORAGE_KEYS.resumableGame, saved);
 }
 
 export function clearSavedSession(): void {

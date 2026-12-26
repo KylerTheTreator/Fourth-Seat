@@ -51,7 +51,7 @@ Use this if you do not want to use GitHub Actions. You need [Node.js](https://no
    ```bash
    cd dist
    git init
-   git checkout -b gh-pages
+   git checkout -B gh-pages
    git add -A
    git commit -m "Deploy"
    git push -f https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git gh-pages
@@ -69,6 +69,8 @@ Use this if you do not want to use GitHub Actions. You need [Node.js](https://no
 - **Android:** open the link in Chrome, open the menu, tap **Install app** (or **Add to Home screen**).
 
 Open it once while online; after that it works without a connection. Saved games, cards and stats stay on that device.
+
+Install first, then add cards: the Home Screen app does not share cards or saved games with Safari.
 
 ## Development
 

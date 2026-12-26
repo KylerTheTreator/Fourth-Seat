@@ -12,9 +12,21 @@ const CACHE = PREFIX + VERSION;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(FILES.map((file) => new Request(new URL(file, scope), { cache: 'reload' })))),
+    (async () => {
+      const shell = await fetch(new Request(scope, { cache: 'reload' }));
+      if (!shell.ok) throw new Error('No page');
+      const html = await shell.clone().text();
+      // A CDN can still serve the previous page (and a captive portal some other one): fail, and the browser
+      // tries again later.
+      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((match) => match[1]);
+      if (!assets.length || !assets.every((file) => FILES.includes(file))) {
+        throw new Error('Page and files are from different versions');
+      }
+      const cache = await caches.open(CACHE);
+      const rest = FILES.filter((file) => file !== './');
+      await cache.addAll(rest.map((file) => new Request(new URL(file, scope), { cache: 'reload' })));
+      await cache.put(scope, shell);
+    })(),
   );
 });
 

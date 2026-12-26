@@ -73,6 +73,7 @@ export class LocalSession implements GameSession {
   private started = false;
   private paused = false;
   private disposed = false;
+  private saveFailed = false;
   private removeVisibilityListener: () => void = () => {};
 
   constructor(config: SessionConfig, deps: SessionDeps = {}, saved?: SavedSession) {
@@ -687,7 +688,10 @@ export class LocalSession implements GameSession {
 
   /** Remote games are not saved: the guests' places cannot be restored. */
   private persist(): void {
-    if (this.started && this.deps.persist !== false && !this.hasRemote()) writeSavedSession(this.save());
+    if (!this.started || this.deps.persist === false || this.hasRemote()) return;
+    if (writeSavedSession(this.save()) || this.saveFailed) return;
+    this.saveFailed = true;
+    this.deps.onSaveFailed?.();
   }
 
   // ───────────────────────────── Snapshots

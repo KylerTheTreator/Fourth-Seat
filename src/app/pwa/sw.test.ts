@@ -4,10 +4,11 @@ import source from './sw.template.js?raw';
 const SCOPE = 'https://someone.github.io/mahjong/';
 
 /** Run the worker against fake globals and return what it registered. */
-function load(cacheNames: string[] = []) {
+function load(cacheNames: string[] = [], page = '<script src="./assets/a.js"></script>', ok = true) {
   const handlers: Record<string, (event: unknown) => void> = {};
   const cache = {
     addAll: vi.fn(async (_requests: Request[]) => {}),
+    put: vi.fn(async (_key: string, _response: unknown) => {}),
     match: vi.fn(async (request: Request | string) =>
       (typeof request === 'string' ? request : request.url).endsWith('/') ? 'shell' : undefined,
     ),
@@ -20,7 +21,10 @@ function load(cacheNames: string[] = []) {
     addEventListener: (type: string, handler: (event: unknown) => void) => (handlers[type] = handler),
   };
   const code = source.replace("'__VERSION__'", '"v2"').replace('__PRECACHE__', '["./","./assets/a.js"]');
-  const network = vi.fn(async () => 'network');
+  const shell = { ok, clone: () => ({ text: async () => page }) };
+  const network = vi.fn(async (request: { url: string; cache?: string }) =>
+    request.url === SCOPE && request.cache === 'reload' ? shell : 'network',
+  );
   new Function('self', 'caches', 'fetch', code)(self, caches, network);
 
   const run = async (type: string, extra: object = {}) => {
@@ -30,7 +34,7 @@ function load(cacheNames: string[] = []) {
     return result;
   };
   const get = (url: string, mode = 'cors', method = 'GET') => run('fetch', { request: { url, mode, method } });
-  return { cache, caches, self, network, run, get };
+  return { cache, caches, self, shell, network, run, get };
 }
 
 describe('service worker', () => {
@@ -39,8 +43,19 @@ describe('service worker', () => {
     await sw.run('install');
     expect(sw.caches.open).toHaveBeenCalledWith(`amj:${SCOPE}:v2`);
     const requests = sw.cache.addAll.mock.calls[0]![0];
-    expect(requests.map((r) => r.url)).toEqual([SCOPE, `${SCOPE}assets/a.js`]);
+    expect(requests.map((r) => r.url)).toEqual([`${SCOPE}assets/a.js`]);
     expect(requests[0]!.cache).toBe('reload');
+    expect(sw.cache.put).toHaveBeenCalledWith(SCOPE, sw.shell);
+  });
+  it('does not install a page that belongs to another version', async () => {
+    for (const sw of [
+      load([], '<script src="./assets/old.js"></script>'),
+      load([], '<p>Sign in to the Wi-Fi</p>'),
+      load([], '<script src="./assets/a.js"></script>', false),
+    ]) {
+      await expect(sw.run('install')).rejects.toThrow();
+      expect(sw.cache.put).not.toHaveBeenCalled();
+    }
   });
   it('deletes only its own old caches', async () => {
     const sw = load([`amj:${SCOPE}:v1`, `amj:${SCOPE}:v2`, 'amj:https://someone.github.io/other/:v1', 'unrelated']);

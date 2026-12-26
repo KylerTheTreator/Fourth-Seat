@@ -50,6 +50,24 @@ describe('save and resume', () => {
     session.dispose();
   });
 
+  it('reports a save the device will not take, once', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => {},
+    });
+    const onSaveFailed = vi.fn();
+    const session = createSession(config({ firstDealer: 0 }), { onSaveFailed });
+    session.start();
+    session.confirmHandoff();
+    await play(session);
+    await advance(2000);
+    expect(onSaveFailed).toHaveBeenCalledTimes(1);
+    session.dispose();
+  });
+
   it('writes nothing before start, after dispose, or when told not to', async () => {
     createSession(config()).dispose();
     expect(store.has(KEY)).toBe(false);

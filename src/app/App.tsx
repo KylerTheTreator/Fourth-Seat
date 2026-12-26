@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { CardEditorScreen, CardLibraryScreen, ImportCardScreen, TutorialScreen } from './components/lazy';
 import { BareFrame, ShellFrame } from './components/Screen';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { useActiveGame } from './game';
 import { useRoute } from './router';
 import { Home } from './screens/Home';
 import { NewGame } from './screens/NewGame';
@@ -66,13 +67,15 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
+  // Updating reloads the page. That would cover or move the rack at the table, and end an online game for everyone.
+  const game = useActiveGame();
+  const online = route.name === 'online' || game?.client.getSnapshot().players.some((p) => p.kind === 'remote');
   return (
     <>
       <ErrorBoundary key={screen} inGame={route.name === 'table'}>
         <RouteScreen route={route} />
       </ErrorBoundary>
-      {/* Never over the table: it could cover the rack. */}
-      {route.name !== 'table' && <UpdatePrompt />}
+      {route.name !== 'table' && !online && <UpdatePrompt />}
     </>
   );
 }

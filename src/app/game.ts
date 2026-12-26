@@ -10,6 +10,7 @@ import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
+import { toast } from '../ui';
 
 export interface ActiveGame {
   client: TableClient;
@@ -27,6 +28,10 @@ export type StartResult = { ok: true } | { ok: false; message: string };
 
 export const SAVE_DISCARDED =
   'Your saved game could not be read (it may be from an older version of the app), so it was removed. Sorry about that.';
+
+export const SAVE_FAILED = 'This game cannot be saved on this device. If the app closes, it is lost.';
+
+const sessionDeps = { onSaveFailed: () => toast(SAVE_FAILED, { tone: 'warn', durationMs: 10_000 }) };
 
 let active: ActiveGame | null = null;
 const listeners = new Set<() => void>();
@@ -123,7 +128,7 @@ function attempt(build: () => ActiveGame): StartResult {
 /** A new local game. It replaces the saved one once it starts. */
 export function startGame(config: SessionConfig & { seed: string }, coach: boolean): StartResult {
   return attempt(() => {
-    const session = createSession(config);
+    const session = createSession(config, sessionDeps);
     trackStats(session, config.seed, 0);
     return makeActive(session, coach, () => {
       clearSavedSession();
@@ -138,7 +143,7 @@ export function resumeGame(coach: boolean): StartResult {
   if (!saved) return { ok: false, message: notice ?? 'There is no saved game to resume.' };
   let session: GameSession;
   try {
-    session = restoreSession(saved);
+    session = restoreSession(saved, sessionDeps);
   } catch (error) {
     console.error(error);
     dropSaved();
