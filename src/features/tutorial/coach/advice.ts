@@ -233,7 +233,7 @@ function adviseTurn(r: Reading, allowed: readonly TileId[], nameOf: NameOf, done
     return done(
       completes
         ? { id: 'J2', tone: 'good', text: 'Swap for that Joker and you have Mahjong!', why: `Your ${kindName(kind)} takes the Joker’s place in ${whose} group, and the Joker completes your hand.` }
-        : { id: 'J1', tone: 'good', text: `Don’t discard your ${kindName(kind)}: swap it for ${whose} Joker. Tap the ${view.rules.blanks > 0 ? 'Swap' : 'Joker'} button.`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
+        : { id: 'J1', tone: 'good', text: `Don’t discard your ${kindName(kind)}: swap it for ${whose} Joker. Tap the Swap button.`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
       { type: 'exchangeJoker', seat, tile: option.tile, owner: option.owner, exposureId: option.exposureId },
       [option.tile],
     );

@@ -136,7 +136,7 @@ describe('advice', () => {
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 5C W' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
     });
-    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'Don’t discard your 5 Crak: swap it for North’s Joker. Tap the Joker button.' });
+    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'Don’t discard your 5 Crak: swap it for North’s Joker. Tap the Swap button.' });
     const win = table({
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 4B 6B 6B 5C' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
