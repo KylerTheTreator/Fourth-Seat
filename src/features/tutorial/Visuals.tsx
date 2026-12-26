@@ -95,7 +95,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
     case 'legend':
       return (
         <dl className="tut-legend tut-slip">
-          {[['F', 'Flower'], ['D', 'Dragon. In a suit’s colour: the one that matches that suit. In black: see the note'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X', 'you may also collect discards'], ['C', 'concealed: a discard only to win']].map(([sign, means]) => (
+          {[['F', 'Flower'], ['D', 'Dragon. In a suit’s color: the one that matches that suit. In black: see the note'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X', 'you may also collect discards'], ['C', 'concealed: a discard only to win']].map(([sign, means]) => (
             <div key={sign}>
               <dt>{sign}</dt>
               <dd>{means}</dd>

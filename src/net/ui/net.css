@@ -97,6 +97,13 @@
 .net-invite p:not(.net-code) {
   color: var(--on-felt-2);
 }
+.net-stay {
+  font-size: var(--text-sm);
+  text-wrap: balance;
+}
+.net-stay b {
+  color: var(--on-felt);
+}
 .net-code {
   --tw: 48px;
   margin-bottom: var(--s-2) !important;

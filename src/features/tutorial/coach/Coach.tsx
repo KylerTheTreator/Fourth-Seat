@@ -40,7 +40,7 @@ function Panel({ snapshot, onSuggest, selection }: CoachProps) {
   }, [marked]);
 
   return (
-    <aside className={`tut-coach tut-${hint.tone}`} aria-label="Coach">
+    <aside className={`tut-coach cv-suits tut-${hint.tone}`} aria-label="Coach">
       <button type="button" className="tut-coach-line" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span aria-live="polite">{hint.text}</span>
         <span className="tut-coach-more">{open ? 'Less' : 'Why?'}</span>
@@ -57,10 +57,10 @@ function Panel({ snapshot, onSuggest, selection }: CoachProps) {
                   return (
                     <li key={t.handId}>
                       <HandNotationLine hand={t.plan} />
-                      {hand && <small>{handNote(hand)}</small>}
-                      <span className="tut-away">
-                        {t.away === 0 ? 'Mahjong' : `${t.away} away`}, {t.concealed ? 'concealed' : 'may call'}
-                      </span>
+                      <small>
+                        <b>{t.away === 0 ? 'Mahjong' : `${t.away} away`}</b>, {t.concealed ? 'concealed' : 'may call'}
+                        {hand && ` · ${handNote(hand)}`}
+                      </small>
                       {t.needs && <small>Needs {t.needs}</small>}
                     </li>
                   );

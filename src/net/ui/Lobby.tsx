@@ -426,7 +426,8 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
           />
         </Section>
         <p className="net-note">
-          The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone. Keep this phone unlocked: if its screen turns off, the game stops for everyone until you are back.
+          The game lives on your phone. If you close the app, the game ends for everyone. Keep this phone unlocked: if its
+          screen turns off, the game stops for everyone until you are back.
         </p>
         <Button variant="quiet" icon="exit" onClick={onClose}>
           Close room
@@ -489,6 +490,9 @@ function Invite({ code, main }: { code: string; main: boolean }) {
           Copy link
         </Button>
       </div>
+      <p className="net-stay">
+        <b>Come back here after sending.</b> Friends can join only while this screen is open.
+      </p>
     </section>
   );
 }

@@ -28,7 +28,9 @@ export function TextSheet({
   const text = draft ?? original;
   const settled = useDeferredValue(text);
   const { hands, problems } = useMemo(() => parseCardText(settled), [settled]);
-  const skipped = problems.filter((p) => p.skipped).length;
+  const leftOut = problems.filter((p) => p.skipped);
+  const unfinished = problems.filter((p) => !p.skipped);
+  const skipped = leftOut.length;
 
   const jump = (problem: TextProblem) => {
     const lines = text.split('\n');
@@ -47,7 +49,7 @@ export function TextSheet({
       tall
       onClose={onClose}
       title="Card as text"
-      subtitle={`${plural(hands.length, 'hand')}${skipped ? `, ${plural(skipped, 'line')} not read` : ''}`}
+      subtitle={`${plural(hands.length, 'hand')}${skipped ? `, ${plural(skipped, 'line')} left out` : ''}${unfinished.length ? `, ${unfinished.length} unfinished` : ''}`}
       className="cards-text-sheet"
       footer={
         <>
@@ -77,7 +79,22 @@ export function TextSheet({
         value={text}
         onChange={(e) => onDraft(e.target.value === original ? null : e.target.value)}
       />
-      {problems.length > 0 && <ProblemList problems={problems} onPick={jump} />}
+      {problems.length > 0 && (
+        <div className="cards-found">
+          {skipped > 0 && (
+            <>
+              <h3>Will be left out</h3>
+              <ProblemList problems={leftOut} onPick={jump} />
+            </>
+          )}
+          {unfinished.length > 0 && (
+            <>
+              <h3>Saved, but unfinished</h3>
+              <ProblemList problems={unfinished} onPick={jump} />
+            </>
+          )}
+        </div>
+      )}
       <SyntaxHelp open={help} onClose={() => setHelp(false)} />
     </Sheet>
   );

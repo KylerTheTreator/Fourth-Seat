@@ -1,9 +1,9 @@
 /* After design/mockups/css/home.css: four tiles, then menu slabs cut like the tiles. */
 .app-home {
   gap: 8px;
-  padding-top: 6px;
 }
 .app-home-top {
+  padding-top: var(--s-2); /* as high as the Back button of the other screens */
   display: flex;
   justify-content: space-between;
   align-items: center;
