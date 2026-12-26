@@ -242,9 +242,9 @@ function checkCard(input: unknown, report: Report): Card | null {
     return null;
   }
   const ids = new Set<string>();
-  /** Where each hand was first seen, in the words of the editor: "hand 3 in 2468". */
   const signatures = new Map<string, string>();
-  const perSection = new Map<string, number>();
+  /** Hands seen so far per section: the editor numbers them that way. */
+  const inSection = new Map<string, number>();
   let versions = 0;
   for (const h of input.hands as unknown[]) {
     const id = isObj(h) && isId(h.id) ? h.id : undefined;
@@ -252,13 +252,12 @@ function checkCard(input: unknown, report: Report): Card | null {
       if (ids.has(id)) report({ code: 'duplicate-id', handId: id, message: `Two hands share the id "${id}".` });
       ids.add(id);
     }
-    const sectionId = isObj(h) && typeof h.section === 'string' ? h.section : '';
-    const position = (perSection.get(sectionId) ?? 0) + 1;
-    perSection.set(sectionId, position);
     const hand = checkHand(h, id, report);
     if (isObj(h) && typeof h.section === 'string' && !sectionIds.has(h.section)) {
       report({ code: 'unknown-section', handId: id, message: 'This hand belongs to a section that is not on the card.' });
     }
+    const at = isObj(h) && typeof h.section === 'string' ? (inSection.get(h.section) ?? 0) + 1 : 1;
+    if (isObj(h) && typeof h.section === 'string') inSection.set(h.section, at);
     if (!hand) continue;
     hands.push(hand);
     const raw = rawVariants(hand);
@@ -270,13 +269,11 @@ function checkCard(input: unknown, report: Report): Card | null {
     if (raw > MAX_SIGNATURE_VARIANTS) continue;
     const signature = handSignature(hand);
     const first = signatures.get(signature);
-    if (first === undefined) {
-      signatures.set(signature, `hand ${position} in ${sections.find((s) => s.id === sectionId)?.name ?? 'another section'}`);
-    }
+    if (first === undefined) signatures.set(signature, `hand ${at} in ${sections.find((s) => s.id === hand.section)?.name ?? 'another section'}`);
     else {
       report({
         severity: 'warning', code: 'duplicate-hand', handId: id,
-        message: `This is the same hand as ${first}.`,
+        message: `This is the same as ${first}.`,
       });
     }
   }

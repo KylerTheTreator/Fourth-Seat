@@ -20,6 +20,19 @@ const resultOf = (s: GameState): Extract<GameResult, { type: 'mahjong' }> => {
 };
 const withHands = (...hands: CardHand[]): Card => ({ ...EXAMPLE_CARD, id: 'test', hands });
 
+describe('refusals', () => {
+  it('tells a late player so in plain words', () => {
+    const s = throwTile(position({ racks: { 0: '1D' } }), 0, '1D');
+    const said = (action: unknown): string => {
+      const result = applyAction(s, action as Action);
+      return result.ok ? 'accepted' : result.error.message;
+    };
+    expect(said({ type: 'draw', seat: 1 })).toBe('It is too late for that now.');
+    expect(said({ type: 'closeCallWindow', tile: 0 })).toBe('Too late: that discard can no longer be called.');
+    expect(said({ type: 'dance', seat: 1 })).toBe('That move did not work. Please try again.');
+  });
+});
+
 describe('call window', () => {
   it('opens after every normal discard, even when nobody can use it', () => {
     const s = throwTile(position({ racks: { 0: '1D' } }), 0, '1D');

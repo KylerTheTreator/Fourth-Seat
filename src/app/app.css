@@ -170,7 +170,7 @@ body:has(.app-shellbar) {
 .app-panel > .ui-row {
   min-height: 56px;
 }
-.app-page a.ui-btn {
+a.ui-btn {
   text-decoration: none;
 }
 .app-panel small {

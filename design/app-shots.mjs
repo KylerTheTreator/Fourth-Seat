@@ -219,6 +219,34 @@ const SCREENS = {
       await page.waitForSelector('dialog[open]');
     },
   },
+  'new-confirm': {
+    hash: '#/new',
+    steps: async (page) => {
+      const deal = () => page.getByRole('button', { name: 'Deal the tiles' }).click();
+      const rack = () => page.locator('[data-anchor=rack] [data-tile-id]').first().waitFor();
+      await deal();
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/new`);
+      await deal();
+      await page.getByRole('button', { name: 'Keep it' }).click();
+      await deal();
+      await page.getByRole('button', { name: 'New game' }).click();
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/settings`);
+      await page.getByRole('button', { name: 'Delete game in progress' }).click();
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await page.getByText('Game deleted.').waitFor();
+      await page.goto(`${base}#/new`);
+      await deal(); // no question this time
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/new`);
+      await deal();
+      await page.waitForSelector('dialog[open]');
+    },
+  },
   update: {
     hash: '#/',
     init: () => {
