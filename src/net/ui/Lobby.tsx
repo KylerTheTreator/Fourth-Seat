@@ -327,8 +327,13 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
   const [error, setError] = useState('');
   const card = cards.find((c) => c.id === cardId) ?? cards[0]; // the default may have been filtered out
 
-  useEffect(() => transport.onStatus?.(setOnline), [transport]);
-  useEffect(() => room.setChoices({ difficulty, cardName: card.name }), [room, difficulty, card.name]);
+  useEffect(() => {
+    const unsubscribe = transport.onStatus?.(setOnline);
+    return unsubscribe;
+  }, [transport]);
+  useEffect(() => {
+    room.setChoices({ difficulty, cardName: card.name });
+  }, [room, difficulty, card.name]);
 
   const start = () => {
     try {
