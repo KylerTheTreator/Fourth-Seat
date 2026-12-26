@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import { kindOf, tileName } from '../../core';
 import type { TileId } from '../../core';
 import { Tile } from '../Tile';
@@ -43,6 +43,30 @@ interface Drag {
   over: number | 'out' | null;
 }
 
+/** Tiles that changed slot slide from the old one to the new one. */
+function useSlidingTiles(root: RefObject<HTMLDivElement | null>, slots: readonly Slot[]): void {
+  const before = useRef<{ width: number; places: Map<string, { x: number; y: number }> }>({ width: 0, places: new Map() });
+  useLayoutEffect(() => {
+    const rack = root.current;
+    if (!rack) return;
+    const frame = rack.getBoundingClientRect();
+    const old = before.current;
+    const places = new Map<string, { x: number; y: number }>();
+    const duration = parseFloat(getComputedStyle(rack).getPropertyValue('--t-move'));
+    for (const tile of rack.querySelectorAll<HTMLElement>('[data-slot] > .tile')) {
+      const id = tile.dataset.tileId ?? '';
+      const slot = tile.parentElement!.getBoundingClientRect();
+      const place = { x: slot.left - frame.left, y: slot.top - frame.top };
+      places.set(id, place);
+      const from = old.places.get(id);
+      if (!from || old.width !== frame.width || !(duration > 1)) continue;
+      const [dx, dy] = [from.x - place.x, from.y - place.y];
+      if (dx || dy) tile.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    }
+    before.current = { width: frame.width, places };
+  }, [root, slots]);
+}
+
 /** The player's own tiles on a two-tier wooden rack. Tap a tile, or drag it: along the rack to rearrange, up to throw. */
 export function Rack(props: RackProps) {
   const { slots, selected = NONE, marked = NONE, dimmed = NONE, fresh = NONE, away = NONE, onTap, onMove } = props;
@@ -55,6 +79,7 @@ export function Rack(props: RackProps) {
     latest.current = props;
   });
   useEffect(() => () => stop.current?.(), []);
+  useSlidingTiles(root, slots);
 
   const press = (event: ReactPointerEvent<HTMLElement>, tile: TileId, from: number) => {
     if (event.button !== 0 || stop.current) return;

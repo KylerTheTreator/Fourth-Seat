@@ -10,7 +10,7 @@ export interface ToastOptions {
   durationMs?: number;
 }
 
-const MAX_VISIBLE = 3;
+const MAX_VISIBLE = 2;
 let items: readonly ToastItem[] = [];
 let nextId = 1;
 const listeners = new Set<() => void>();
@@ -29,7 +29,7 @@ export function dismissToast(id: number): void {
   if (items.some((item) => item.id === id)) set(items.filter((item) => item.id !== id));
 }
 
-/** Show a short message. Needs one <Toaster /> on the page. The newest three stay visible; a repeat replaces itself. */
+/** Show a short message. Needs one <Toaster /> on the page. The newest two stay visible; a repeat replaces itself. */
 export function toast(message: string, { tone = 'info', durationMs = 3200 }: ToastOptions = {}): void {
   const id = nextId++;
   set([...items.filter((item) => item.message !== message), { id, message, tone }].slice(-MAX_VISIBLE));

@@ -167,12 +167,8 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
       </button>
     </aside>
   );
-  const slot = (coachNode || recap) && (
-    <div className="tbl-coach">
-      {recap}
-      {coachNode}
-    </div>
-  );
+  // The recap goes first; the coach speaks once it has been read.
+  const slot = (recap || coachNode) && <div className="tbl-coach">{recap || coachNode}</div>;
 
   const phase = view?.phase ?? table.phase;
   let screen: ReactNode;
@@ -181,7 +177,7 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   else if (phase.type === 'gameOver' && finalBoard !== snapshot.gameNumber) {
     screen = <Results result={phase.result} onSeeTable={() => setFinalBoard(snapshot.gameNumber)} onExit={onExit} />;
   } else if (view && (phase.type === 'charleston' || phase.type === 'charlestonVote' || phase.type === 'courtesy')) {
-    screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} />;
+    screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} passed={events.passed} />;
   } else {
     screen = <Board rack={rack} coach={coach} coachSlot={slot} onResults={phase.type === 'gameOver' ? () => setFinalBoard(null) : undefined} />;
   }

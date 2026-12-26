@@ -66,6 +66,12 @@ describe('describeEvent', () => {
       'Marv swapped 6 Dot for a joker in your group',
     );
   });
+  it('puts you in lower case inside a sentence', () => {
+    const none = [null, null, null, null];
+    expect(describeEvent(event({ type: 'courtesyPassed', counts: [1, 0, 1, 0], sent: none, received: none }), NAMES)).toBe(
+      'Courtesy pass: you and Marv traded 1, Ruth and Bea traded nothing',
+    );
+  });
   it('says why a claim was lost, and only then', () => {
     const claim = { type: 'expose' as const, tiles: [1, 2] };
     const won = event({ type: 'gameOver', result: { type: 'mahjong', winner: 1 } });

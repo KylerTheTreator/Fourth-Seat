@@ -32,7 +32,7 @@ export function CallPrompt({ call }: { call: CallState }) {
       </div>
       {options.length > 0 ? (
         <>
-          <div className="tbl-options" role="radiogroup" aria-label="Group to expose">
+          <div className="tbl-options" data-anchor="call-options" role="radiogroup" aria-label="Group to expose">
             {options.map((option) => (
               <button
                 key={option.size}

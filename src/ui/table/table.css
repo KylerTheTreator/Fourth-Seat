@@ -37,7 +37,7 @@
 .tbl-across .tbl-melds { --tw: 27px; }
 .tbl-meld.can-swap { box-shadow: 0 0 0 2px var(--brass), 0 0 14px 2px var(--brass-glow); }
 
-.tbl-side { grid-area: left; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; padding-top: 4px; }
+.tbl-side { grid-area: left; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; padding-top: 4px; overflow: clip; overflow-clip-margin: 8px; }
 .tbl-side.is-right { grid-area: right; }
 .tbl-side .tbl-who { width: 100%; font-size: 12px; line-height: 1.1; text-align: center; margin-top: -3px; }
 .tbl-side .ui-avatar { margin-right: 5px; }
@@ -93,7 +93,8 @@
   height: calc(var(--tw) * 4 / 3 + 11px); padding-bottom: 7px;
   background: linear-gradient(transparent 58%, rgb(0 0 0 / 0.3) 58%, rgb(0 0 0 / 0.12) calc(100% - 4px), rgb(255 255 255 / 0.13) calc(100% - 4px), transparent);
 }
-.tbl-tier .tile { --shadow-cast: transparent; animation: tbl-arrive var(--t-move) var(--ease-drop); }
+.tbl-tier .tile { --shadow-cast: transparent; }
+.tbl-tier .tile.is-new { animation: tbl-arrive var(--t-move) var(--ease-drop); }
 @keyframes tbl-arrive { from { translate: 0 -26px; opacity: 0; } }
 .tbl-slot { position: relative; display: block; height: calc(var(--tw) * 4 / 3); touch-action: none; }
 .tbl-slot:not(:has(.tile))::after { content: ''; position: absolute; inset: 21% 0 0; border-radius: calc(var(--tw) * 0.13); background: rgb(0 0 0 / 0.16); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.25); }

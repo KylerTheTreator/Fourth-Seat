@@ -9,6 +9,11 @@
 .tbl-steps .is-gap { width: 8px; background: none; }
 .tbl-steps .is-opt { box-shadow: inset 0 0 0 1.5px var(--felt-line); background: none; }
 
+/* Three tiles leaving for the next player. */
+.tbl-fly { --tw: 44px; grid-area: plan; align-self: end; justify-self: center; z-index: 1; display: flex; gap: 6px; margin-bottom: 40px; pointer-events: none; opacity: 0; animation: tbl-fly calc(var(--t-move) * 2) var(--ease-out); }
+.tbl-fly.to-right { --to: 150px, -130px; } .tbl-fly.to-left { --to: -150px, -130px; } .tbl-fly.to-across { --to: 0, -230px; }
+@keyframes tbl-fly { from { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(var(--to)) scale(0.6); } }
+
 /* A little plan of the table: who gives to whom */
 .tbl-plan { grid-area: plan; position: relative; align-self: center; justify-self: center; width: min(100vw - 24px, 366px); height: 100%; max-height: 400px; }
 .tbl-plan-seat { position: absolute; display: grid; justify-items: center; gap: 6px; max-width: 96px; font-size: 13px; font-weight: 650; line-height: 1; text-align: center; }
@@ -34,6 +39,7 @@
   .tbl-steps li { height: 28px; } .tbl-plan .ui-avatar { width: 38px; height: 38px; font-size: 18px; }
   .tbl-tray { padding: 8px 10px 11px; bottom: 2px; gap: 7px; width: 206px; } .tbl-tray-row { --tw: 44px; }
   .tbl-tray p { font-size: 13px; }
+  .tbl-blind-from { display: none; } .tbl-blind { grid-template-columns: 62px 1fr; align-items: center; } .tbl-blind p { font-size: 12px; line-height: 1.15; text-align: left; } .tbl-blind .ui-seg label { padding: 0; }
   .tbl-plan-seat.is-n { top: 2px; gap: 4px; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
