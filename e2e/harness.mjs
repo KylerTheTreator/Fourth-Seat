@@ -36,11 +36,17 @@ async function takeLock(slots) {
   }
 }
 
+async function previewServer() {
+  const server = await preview({ logLevel: 'silent', preview: { port: 4317 } });
+  return { url: server.resolvedUrls.local[0], close: () => server.close() };
+}
+
 /**
  * Run `scenario({ newPage, url, report })` with one browser and one server, and close both whatever happens.
  * `report` collects findings; page errors and console errors land there by themselves.
+ * `serve` replaces the preview server: it gets `report` and returns `{ url, close }`.
  */
-export async function withBrowser(scenario) {
+export async function withBrowser(scenario, { serve = previewServer } = {}) {
   const slots = [process.env.BROWSER_LOCK, process.env.BROWSER_LOCK2].filter(Boolean);
   const lock = slots.length ? await takeLock(slots) : null;
   let server;
@@ -56,8 +62,8 @@ export async function withBrowser(scenario) {
     const free = Math.round(freemem() / 1048576);
     if (lock && free < MIN_FREE_MB) throw new Error(`Only ${free} MB free; not starting a browser.`);
     mkdirSync(SHOTS, { recursive: true });
-    server = await preview({ logLevel: 'silent', preview: { port: 4317 } });
-    const url = server.resolvedUrls.local[0];
+    server = await serve(report);
+    const { url } = server;
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true });
     const newPage = async (size = 'small', options = {}) => {
       const context = await browser.newContext({
