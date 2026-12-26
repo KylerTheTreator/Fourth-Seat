@@ -292,6 +292,11 @@ export const FIXTURES = {
       ],
     }),
   draw: () => build({ rack: `${MID_RACK}`, seats: MIDGAME, discards: POOL, phase: (at) => ({ type: 'draw', seat: at(0) }), legal: () => [{ type: 'draw' }] }),
+  /** The host of an online game. */
+  'host-turn': () => {
+    const snapshot = build({ rack: MID_RACK, seats: MIDGAME, discards: POOL, phase: (at) => ({ type: 'turn', seat: at(1), after: 'draw', drawn: null }) });
+    return { ...snapshot, players: snapshot.players.map((p) => ({ ...p, kind: p.index === snapshot.perspective ? 'human' : 'remote' })) as TableSnapshot['players'] };
+  },
   'other-turn': () => build({ rack: MID_RACK, seats: MIDGAME, discards: POOL, phase: (at) => ({ type: 'turn', seat: at(1), after: 'draw', drawn: null }) }),
   dead: () =>
     build({

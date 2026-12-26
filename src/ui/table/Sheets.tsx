@@ -20,8 +20,21 @@ import './sheets.css';
 const WINDS: Record<string, string> = { E: 'East', S: 'South', W: 'West', N: 'North' };
 
 function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => void }) {
-  const { snapshot, openSheet } = useTable();
+  const { snapshot, openSheet, ask } = useTable();
   const saved = snapshot.players.every((player) => player.kind !== 'remote');
+  // Only the host's own player is 'human' in an online game; the table lives on the host's device.
+  const hosting = !saved && snapshot.players[snapshot.perspective].kind === 'human';
+  const leave = () => {
+    if (!hosting) return onExit();
+    ask({
+      title: 'End the game for everyone?',
+      body: 'You are the host. If you leave, the table closes for all players and the game cannot be continued.',
+      confirmLabel: 'End the game',
+      cancelLabel: 'Stay',
+      tone: 'mahjong',
+      onConfirm: onExit,
+    });
+  };
   return (
     <Sheet
       open
@@ -41,9 +54,11 @@ function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => voi
       <ListRow
         icon="exit"
         title="Leave the table"
-        hint={saved ? 'Your game is kept, so you can come back to it' : 'The others play on without you'}
+        hint={
+          saved ? 'Your game is kept, so you can come back to it' : hosting ? 'You are the host: this ends the game for everyone' : 'The others play on without you'
+        }
         danger
-        onClick={onExit}
+        onClick={leave}
       />
     </Sheet>
   );
