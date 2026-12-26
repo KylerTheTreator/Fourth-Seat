@@ -1,54 +1,11 @@
-/**
- * The bundled practice card. Every hand is our own invention, in the familiar style of American card categories.
- *
- * Written in a compact shorthand (`line`), expanded once to the plain JSON schema:
- *   F3        three Flowers              NEWS      four joined singles
- *   a2*4      four 2s in suit a          a[2468]   joined singles in suit a
- *   ax+1*3    three of (x + 1) in suit a (also y)
- *   aD*4      dragon matching suit a     D1*4      any dragon (D2, D3: other ones)      Rd Gd  named dragons
- *   N*3       three Norths               W1*4      any wind (W2 ...: other ones)        0*3    Soap as zero
- * Every "any" choice follows the placeholder rule in types.ts.
- */
-import type { TileNumber, Wind } from '../core';
-import type { Card, CardHand, DragonVar, GroupSize, HandGroup, NumberVar, SuitVar, TilePattern, WindVar } from './types';
-
-function tileOf(code: string): TilePattern {
-  let m: RegExpExecArray | null;
-  if (code === 'F') return { t: 'flower' };
-  if (code === '0') return { t: 'zero' };
-  if (code === 'Rd') return { t: 'dragon', dragon: 'red' };
-  if (code === 'Gd') return { t: 'dragon', dragon: 'green' };
-  if (/^[NEWS]$/.test(code)) return { t: 'wind', wind: code as Wind };
-  if ((m = /^W([1-4])$/.exec(code))) return { t: 'wind', wind: `any${m[1]}` as WindVar };
-  if ((m = /^D([1-3])$/.exec(code))) return { t: 'dragon', dragon: `any${m[1]}` as DragonVar };
-  if ((m = /^([abc])D$/.exec(code))) return { t: 'dragon', suit: m[1] as SuitVar };
-  if ((m = /^([abc])([1-9])$/.exec(code))) return { t: 'number', suit: m[1] as SuitVar, n: Number(m[2]) as TileNumber };
-  if ((m = /^([abc])([xy])(?:\+([1-8]))?$/.exec(code))) {
-    const v = m[2] as NumberVar;
-    return { t: 'number', suit: m[1] as SuitVar, n: m[3] ? { v, plus: Number(m[3]) } : { v } };
-  }
-  throw new Error(`Bad tile code: ${code}`);
-}
-
-const joined = (codes: readonly string[]): HandGroup[] =>
-  codes.map((c, i) => ({ size: 1, tile: tileOf(c), ...(i > 0 ? { joined: true } : {}) }));
-
-export function line(text: string): HandGroup[] {
-  return text.split(' ').flatMap((token) => {
-    if (token === 'NEWS') return joined([...token]);
-    const singles = /^([abc])\[([1-9]+)\]$/.exec(token);
-    if (singles) return joined([...singles[2]].map((n) => singles[1] + n));
-    const group = /^(F(?=\d$)|.+(?=\*))\*?([1-6])$/.exec(token);
-    if (!group) throw new Error(`Bad group: ${token}`);
-    return [{ size: Number(group[2]) as GroupSize, tile: tileOf(group[1]) }];
-  });
-}
-
-type Row = [id: string, type: 'X' | 'C', value: number, line: string, note?: string, numberIn?: CardHand['numberIn']];
+/** The bundled practice card. Every hand is our own invention, in the familiar style of American card categories. */
+import type { TileNumber } from '../core';
+import { cardFrom } from './shorthand';
+import type { SectionRows } from './shorthand';
 
 const ODD: TileNumber[] = [1, 3, 5, 7, 9];
 
-const SECTIONS: [id: string, name: string, rows: Row[]][] = [
+const SECTIONS: SectionRows[] = [
   ['2468', '2468', [
     ['even-stairs', 'X', 25, 'F3 a2*2 a4*3 a6*2 a8*4'],
     ['even-weave', 'X', 25, 'a2*3 b4*4 a6*4 b8*3'],
@@ -123,17 +80,7 @@ const SECTIONS: [id: string, name: string, rows: Row[]][] = [
   ]],
 ];
 
-export const PRACTICE_CARD: Card = {
-  schemaVersion: 1,
-  id: 'bundled:practice',
-  name: 'Practice Card',
-  author: 'American Mahjong app',
-  description: 'An original card for learning and friendly games.',
-  sections: SECTIONS.map(([id, name]) => ({ id, name })),
-  hands: SECTIONS.flatMap(([section, , rows]) =>
-    rows.map(([id, type, value, text, note, numberIn]): CardHand => ({
-      id, section, groups: line(text), value, concealed: type === 'C',
-      ...(numberIn ? { numberIn } : {}), ...(note ? { note } : {}),
-    })),
-  ),
-};
+export const PRACTICE_CARD = cardFrom(
+  { id: 'bundled:practice', name: 'Practice Card', description: 'An original card for learning and friendly games.' },
+  SECTIONS,
+);

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../shared';
+import { TableScreen } from '../../ui';
 import { Coach, TutorialScreen } from './index';
 import { LESSONS } from './lessons';
 import { getProgress, markDone, parseProgress, saveStep } from './progress';
@@ -28,6 +29,12 @@ describe('screens', () => {
     expect(html).toContain('Pass these');
     expect(renderToStaticMarkup(<Coach snapshot={{ ...table.getSnapshot(), view: null }} onSuggest={() => {}} />)).toBe('');
     expect(LEARNER).toBe(1);
+  });
+  it.each([true, false])('has a coach button at a table that starts with the coach on: %s', (on) => {
+    const table = new ScriptedTable(rigGame({ start: 'charleston', racks: {} }, 'ui'));
+    const html = renderToStaticMarkup(<TableScreen client={table} onExit={() => {}} renderCoach={() => 'a hint'} coachOn={on} />);
+    expect(html).toContain(`aria-label="Coach" aria-pressed="${on}"`);
+    expect(html.includes('a hint')).toBe(on);
   });
 });
 
