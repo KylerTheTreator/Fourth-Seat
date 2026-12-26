@@ -58,7 +58,7 @@ describe('resume', () => {
     ['an older version', () => damaged('turn', (s) => (s.version = 0))],
     ['a broken card in the settings', () => damaged('turn', (s) => (s.config.card.hands = null))],
     ['a broken card in the game', () => damaged('turn', (s) => (s.game.options.card.hands[0].groups = 'x'))],
-    ['a missing tile', () => damaged('turn', (s) => s.game.wall.pop())],
+    ['a missing tile', () => damaged('turn', (s) => s.game.seats[1].rack.pop())],
     ['a junk Charleston choice', () => damaged('charleston', (s) => (s.game.phase.submitted[1] = {}))],
     ['a junk courtesy offer', () => damaged('courtesy', (s) => (s.game.phase.offers[1] = 'x'))],
     ['a junk dead mark', () => damaged('turn', (s) => (s.game.seats[1].dead = {}))],
