@@ -10,7 +10,6 @@ import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
-import { isIntact } from './savedGame';
 
 export interface ActiveGame {
   client: TableClient;
@@ -186,7 +185,6 @@ function readSaved(): SavedSession | null {
   let saved: SavedSession | null = null;
   try {
     saved = loadSavedSession();
-    if (saved && !isIntact(saved)) saved = null;
   } catch (error) {
     console.error(error);
     saved = null;
