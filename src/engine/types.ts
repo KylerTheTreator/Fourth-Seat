@@ -267,10 +267,10 @@ export type LegalAction =
 export interface ExposureOption {
   kind: TileKind;
   size: 3 | 4 | 5 | 6;
-  /** Ready-to-send Claim.tiles: as many real tiles as possible, then jokers. */
+  /** Ready-to-send Claim.tiles: as many real tiles as possible (fewer if only that keeps the hand alive), then jokers. */
   tiles: TileId[];
   jokers: number;
-  /** false = legal, but it fits no hand on the card and would kill yours: the UI warns, bots never do it (R10.5). */
+  /** false = legal, but no mix of this size fits a hand on the card, so it would kill yours: the UI warns, bots never do it (R10.5). */
   fitsCard: boolean;
 }
 
@@ -323,7 +323,7 @@ export type GameResult =
       winningTile: TileId | null;
       /**
        * true = drawn, exchanged or dealt; false = claimed a discard. Exposing a discard that completes the hand and
-       * then declaring on your turn, with no exchange in between, still counts as winning on that discard (R13.5).
+       * then declaring on your turn still counts as winning on that discard (R13.5), also after a needless exchange.
        */
       selfDrawn: boolean;
       discarder: Seat | null;

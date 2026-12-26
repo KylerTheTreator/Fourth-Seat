@@ -4,7 +4,7 @@ import type { Seat, TileId } from '../core';
 import { canExpose, causeOfDeath, isHotDiscard, isOnTable, winningMatches } from './hands';
 import { scoreWin } from './score';
 import { changeRack, emit, expectPhase, isLive, kill, passTurn, reject, requireInRack } from './state';
-import type { CallWindowPhase, Claim, Exposure, GameResult, GameState, TurnPhase } from './types';
+import type { CallWindowPhase, Claim, Exposure, GameEvent, GameResult, GameState, TurnPhase } from './types';
 
 type Expose = Extract<Claim, { type: 'expose' }>;
 
@@ -98,23 +98,44 @@ export function declareMahjong(draft: GameState, seat: Seat): void {
     passTurn(draft, seat); // R11.5: no discard
     return;
   }
-  if (phase.after === 'draw' && !exchangedThisTurn(draft)) return win(draft, seat, phase.drawn, null, false);
-  if (phase.after === 'call' && !exchangedThisTurn(draft)) {
+  if (phase.after === 'call' && completeBeforeExchanges(draft, seat)) {
     // The called discard completed the hand, so this is a win on that discard (R13.5).
     const { id, claimed, from } = draft.seats[seat].exposures[draft.seats[seat].exposures.length - 1];
     return win(draft, seat, claimed, from, isHotDiscard(draft, claimed, id));
   }
-  win(draft, seat, null, null, false);
+  const exchanged = exchangesThisTurn(draft).length > 0;
+  win(draft, seat, phase.after === 'draw' && !exchanged ? phase.drawn : null, null, false);
 }
 
-/** R7.8: an exchange since the turn began makes the win self-picked. */
-function exchangedThisTurn(state: GameState): boolean {
+type Exchange = Extract<GameEvent, { type: 'jokerExchanged' | 'blankExchanged' }>;
+
+/** Exchanges made since the turn began, latest first. */
+function exchangesThisTurn(state: GameState): Exchange[] {
+  const found: Exchange[] = [];
   for (let i = state.log.length - 1; i >= 0; i--) {
-    const { type } = state.log[i];
-    if (type === 'jokerExchanged' || type === 'blankExchanged') return true;
-    if (type === 'drew' || type === 'exposed') return false;
+    const e = state.log[i];
+    if (e.type === 'jokerExchanged' || e.type === 'blankExchanged') found.push(e);
+    else if (e.type === 'drew' || e.type === 'exposed') break;
   }
-  return false;
+  return found;
+}
+
+/**
+ * R7.8: an exchange makes the win self-picked only if it completed the hand. Otherwise a needless swap after calling
+ * the winning discard would make the other two players pay double.
+ */
+function completeBeforeExchanges(state: GameState, seat: Seat): boolean {
+  let { rack, exposures } = state.seats[seat];
+  const swap = (tiles: TileId[], out: TileId, back: TileId): TileId[] => tiles.map((t) => (t === out ? back : t));
+  for (const e of exchangesThisTurn(state)) {
+    if (e.type === 'blankExchanged') rack = swap(rack, e.tile, e.blank);
+    else {
+      rack = swap(rack, e.joker, e.tile);
+      exposures = exposures.map((x) => (x.id === e.exposureId ? { ...x, tiles: swap(x.tiles, e.tile, e.joker) } : x));
+    }
+  }
+  const seats = perSeat((s) => (s === seat ? { ...state.seats[s], rack, exposures } : state.seats[s]));
+  return winningMatches({ ...state, seats }, seat).length > 0;
 }
 
 function win(draft: GameState, winner: Seat, winningTile: TileId | null, discarder: Seat | null, hotWall: boolean): void {
@@ -251,7 +272,8 @@ export function challengeable(state: GameState, seat: Seat): Seat[] {
 
 export function challenge(draft: GameState, seat: Seat, target: Seat): void {
   if (!challengeable(draft, seat).includes(target)) reject('illegal-claim', 'You cannot challenge that player now.');
-  const dead = causeOfDeath(draft, target);
+  // The discard in an open window can still be claimed, so it is not gone yet.
+  const dead = causeOfDeath(draft, target, draft.phase.type === 'callWindow' ? draft.phase.tile : null);
   emit(draft, { type: 'challenged', seat, target, upheld: dead !== null });
   if (!dead) return;
   kill(draft, target, dead);

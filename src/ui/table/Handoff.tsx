@@ -1,5 +1,6 @@
 import { Avatar, Button } from '../kit';
 import type { Handoff as HandoffInfo, TableSnapshot } from '../../session/types';
+import { Tile } from '../Tile';
 import { useTable } from './context';
 import './handoff.css';
 
@@ -25,7 +26,7 @@ function Cover({ snapshot, player: index, lead, reason, button, onReveal }: {
     <main className="tbl tbl-handoff ui-felt">
       <div className="tbl-handoff-tiles" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
-          <span key={i} className="tile is-back" />
+          <Tile key={i} kind={null} />
         ))}
       </div>
       <div className="tbl-handoff-who">

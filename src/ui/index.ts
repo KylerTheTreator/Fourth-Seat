@@ -2,7 +2,7 @@
 export { Tile } from './Tile';
 export type { TileProps } from './Tile';
 export { TableScreen } from './TableScreen';
-export type { TableScreenProps } from './TableScreen';
+export type { TableScreenProps, TableSelection } from './TableScreen';
 export { CardView } from './cardview/CardView';
 export type { CardViewProps } from './cardview/CardView';
 export { playSound, vibrate } from './feedback';
