@@ -45,7 +45,7 @@ export interface RunState {
 /** Something the learner touched on the table or board. */
 export type Tap = { tile?: TileId; kind?: TileKind; anchor?: string; where: 'rack' | 'table' | 'board' };
 
-const TRY_GLOWING = 'Not that one. Try the glowing one.';
+const TRY_GLOWING = 'Not that one. Look for the glow.';
 const TAP_NEXT = 'Nothing to do here yet. Tap Next when you’re ready.';
 const HELP_AFTER = 2;
 /** Harmless at any time. */

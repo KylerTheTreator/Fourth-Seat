@@ -1,8 +1,8 @@
 /** Reading a position the way the coach does (docs/TUTORIAL_SCRIPT.md, section D). Uses only what the player can see. */
 import { analyzeCard, analyzeHand, expandHand, handsMatchingExposures } from '../../../card';
-import type { Card, CardHand, ExposedGroup, HandAnalysis } from '../../../card';
+import type { Card, CardHand, ConcreteGroup, ExposedGroup, HandAnalysis, HandGroup } from '../../../card';
 import { ALL_KINDS, countKinds, isJoker, kindIndex, kindOf, seatsAfter } from '../../../core';
-import type { Seat, TileId, TileKind } from '../../../core';
+import type { Seat, TileId, TileKind, TileNumber, Wind } from '../../../core';
 import type { Exposure, SeatView } from '../../../engine';
 
 export type Risk = 'safe' | 'low' | 'medium' | 'high';
@@ -42,6 +42,19 @@ export interface Reading {
 
 export const handById = (card: Card, id: string): CardHand | undefined => card.hands.find((h) => h.id === id);
 
+/**
+ * The version of a hand that was worked out for these tiles: 'any' numbers and winds become the ones in the groups, so
+ * nobody who collects 5 to 8 is told to go for 1 to 4. `groups` is in card order.
+ */
+export const planOf = (hand: CardHand, groups: readonly ConcreteGroup[]): CardHand => ({
+  ...hand,
+  groups: hand.groups.map((g, i): HandGroup => {
+    const { kind } = groups[i];
+    if (g.tile.t === 'number') return { ...g, tile: { ...g.tile, n: Number(kind[0]) as TileNumber } };
+    return g.tile.t === 'wind' ? { ...g, tile: { t: 'wind', wind: kind as Wind } } : g;
+  }),
+});
+
 /** Discards on the table and the real tiles in other players' groups. A discard that can be claimed is not dead. */
 function deadTiles(view: SeatView): TileKind[] {
   const { phase } = view;
@@ -57,7 +70,9 @@ function deadTiles(view: SeatView): TileKind[] {
 export function read(view: SeatView, card: Card): Reading {
   const tiles = view.rack.map(kindOf);
   const exposures = view.seats[view.seat].exposures.map(asGroup);
-  const dead = deadTiles(view);
+  const gone = deadTiles(view);
+  // With blanks in play a discard can be fetched back, so it is not lost (R10.3).
+  const dead = view.rules.blanks > 0 ? deadTiles({ ...view, discards: [] }) : gone;
   const targets = analyzeCard(card, tiles, exposures, dead, { limit: 3, possibleOnly: true });
 
   const scores = new Map<string, number>();
@@ -78,7 +93,7 @@ export function read(view: SeatView, card: Card): Reading {
   };
 
   const threats = readThreats(view, card);
-  const seen = countKinds([...tiles, ...exposures.flatMap((e) => Array<TileKind>(e.size - e.jokers).fill(e.kind)), ...dead]);
+  const seen = countKinds([...tiles, ...exposures.flatMap((e) => Array<TileKind>(e.size - e.jokers).fill(e.kind)), ...gone]);
   const discarded = new Set(view.discards.map((d) => kindOf(d.tile)));
   const risk = (kind: TileKind): Risk => {
     if (kind === 'J' || kind === 'X') return 'safe'; // cannot be claimed
