@@ -184,5 +184,5 @@ describe.each(Object.keys(TABLES))('%s', (table) => {
         env.SEAM_ALL ? 3 : 1,
       );
     }
-  }, 120_000);
+  }, env.SEAM_ALL ? 600_000 : 120_000);
 });

@@ -61,7 +61,7 @@ export function exchangeJoker(draft: GameState, seat: Seat, tile: TileId, owner:
   requireInRack(draft, seat, [tile]);
   const { exposures } = draft.seats[owner];
   const at = exposures.findIndex((e) => e.id === exposureId);
-  if (at < 0) reject('illegal-exchange', 'There is no such exposure.');
+  if (at < 0) reject('illegal-exchange', 'That exposed group is not there.');
   const exposure = exposures[at];
   if (!jokersAvailable(draft, owner, exposure)) reject('illegal-exchange', 'No joker can be taken from that exposure.');
   if (kindOf(tile) !== exposure.kind) reject('illegal-exchange', 'The tile must match the exposure.');
@@ -182,7 +182,7 @@ function requireLegalExposure(draft: GameState, seat: Seat, discarded: TileId, {
 
 /** Host timeout: missing answers count as passes. */
 export function closeCallWindow(draft: GameState, tile: TileId): void {
-  if (expectPhase(draft, 'callWindow').tile !== tile) reject('wrong-phase', 'That call window is already closed.');
+  if (expectPhase(draft, 'callWindow').tile !== tile) reject('wrong-phase', 'Too late: that discard can no longer be called.');
   resolveWindow(draft, true);
 }
 

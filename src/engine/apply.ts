@@ -89,5 +89,5 @@ function hasShape(a: Record<string, unknown>): boolean {
 }
 
 function checkShape(action: unknown): void {
-  if (!isObject(action) || !hasShape(action)) reject('malformed', 'Unknown or malformed action.');
+  if (!isObject(action) || !hasShape(action)) reject('malformed', 'That move did not work. Please try again.');
 }

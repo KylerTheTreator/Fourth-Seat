@@ -85,7 +85,7 @@ export function emit(draft: GameState, body: GameEventBody): void {
 }
 
 export function expectPhase<T extends PhaseType>(state: GameState, type: T): Extract<Phase, { type: T }> {
-  if (state.phase.type !== type) reject('wrong-phase', `That is not possible now (phase: ${state.phase.type}).`);
+  if (state.phase.type !== type) reject('wrong-phase', 'It is too late for that now.');
   return state.phase as Extract<Phase, { type: T }>;
 }
 
