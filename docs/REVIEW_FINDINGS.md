@@ -77,7 +77,7 @@ host-only "Let a bot play for Ann" in the game menu that covers the chair until 
 All with throwaway tests in happy-dom or plain vitest; random, so not proof.
 
 - Whole app, random taps (solo, pass-and-play with 2 and 4 people, 3 rule sets, phone lock, Back and Resume, reload):
-  13,500 steps before the kit restyle, 2,700 after. No crash, no stuck table, no rack or coach on a public or handoff
+  13,500 steps before the kit restyle, 7,200 after (4,500 of them with the double-tap guards). No crash, no stuck table, no rack or coach on a public or handoff
   screen. Few of the 4-person games reached the end, so their late screens are the least covered.
 - Online, host and 3 guests over loopback with hostile messages, drops, leaves and reloads: about 19,000 updates compared
   with the host's true state. No hidden tile leaked, no hang.
