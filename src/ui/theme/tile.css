@@ -31,7 +31,7 @@
 }
 /* Small tiles on the felt: thinner edge so rows can sit close. */
 .tile.is-flat { --edge: calc(var(--tw) * 0.055); }
-.tile.is-selected { transform: translateY(calc(var(--tw) * -0.24)); }
+.tile.is-selected { transform: translateY(calc(var(--tw) * -0.17)); outline: 3px solid var(--brass); outline-offset: 0; }
 .tile.is-latest { outline: 2.5px solid var(--brass); outline-offset: 1.5px; }
 .tile.is-match::after {
   content: ''; position: absolute; inset: -2px; border-radius: inherit;

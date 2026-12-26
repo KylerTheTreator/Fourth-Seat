@@ -1,0 +1,9 @@
+/* Mockup only: iPhone status bar and safe areas. Not for the app. */
+.statusbar { display: none; }
+@media (orientation: portrait) and (min-height: 800px) {
+  :root { --safe-t: 47px !important; --safe-b: 34px !important; }
+  .statusbar { position: fixed; z-index: 200; inset: 0 0 auto; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 40px; color: #fff; font: 650 16px/1 var(--font-ui); pointer-events: none; }
+  .statusbar svg { height: 12px; fill: #fff; }
+  body::after { content: ''; position: fixed; z-index: 200; left: 50%; bottom: 8px; width: 136px; height: 5px; margin-left: -68px; border-radius: 3px; background: var(--homebar, rgb(255 255 255 / 0.85)); }
+}
+@media (orientation: landscape) and (max-height: 560px) { :root { --safe-l: 47px !important; --safe-r: 47px !important; --safe-b: 21px !important; } }

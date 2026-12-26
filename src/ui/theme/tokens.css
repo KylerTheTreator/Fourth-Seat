@@ -10,12 +10,12 @@
 
   /* ---- Felt ---- */
   --felt: #1f6b4c;
-  --felt-hi: #2f8260;
+  --felt-hi: #267157;
   --felt-lo: #124a35;
   --felt-line: rgb(255 255 255 / 0.14);
   --felt-well: rgb(6 40 27 / 0.26);
   --on-felt: #f6f1e0;
-  --on-felt-2: #c6dccd;
+  --on-felt-2: #d9ebdf;
 
   /* ---- Rack and trim ---- */
   --wood: #6d2f24;
@@ -122,7 +122,7 @@
   --safe-l: env(safe-area-inset-left, 0px);
 }
 
-/* Dark values apply for data-theme="dark", or data-theme="auto" with a dark system. */
+/* Dark: set data-theme="dark" on <html>. The app resolves "auto" to light or dark in JS. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --felt: #143a30; --felt-hi: #1c4b3e; --felt-lo: #0a221c;
