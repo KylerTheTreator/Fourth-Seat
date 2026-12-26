@@ -12,6 +12,13 @@ const NONE: ReadonlySet<TileId> = new Set();
 const DRAG_START = 9;
 /** Distance above the rack at which a dragged tile counts as thrown on the felt. */
 const THROW_LINE = 26;
+/** A press that ends on its own slot within this distance was meant as a tap. */
+const SHAKY = 20;
+/** The click belonging to a press comes within this many ms of its end. */
+const QUIET = 500;
+/** Width of the strip along both screen edges where iOS listens for its back swipe. */
+const EDGE = 24;
+const atEdge = (x: number) => x < EDGE || x > window.innerWidth - EDGE;
 
 export interface RackProps {
   slots: readonly Slot[];
@@ -32,13 +39,13 @@ export interface RackProps {
   canThrow?: (tile: TileId) => boolean;
   /** Told while a tile is held over the felt, so the felt can invite the drop. */
   onHover?: (tile: TileId | null) => void;
+  /** What throwing a tile does, for screen readers: 'Let go to discard 3 Bam'. */
+  throwHint?: string;
 }
 
 interface Drag {
   tile: TileId;
   from: number;
-  x: number;
-  y: number;
   width: number;
   /** Slot under the finger, 'out' above the rack, null in between. */
   over: number | 'out' | null;
@@ -53,6 +60,8 @@ function useSlidingTiles(root: RefObject<HTMLDivElement | null>, slots: readonly
     const frame = rack.getBoundingClientRect();
     const old = before.current;
     const places = new Map<string, { x: number; y: number }>();
+    // Measure everything first, then animate: mixing the two makes the browser lay out again for every tile.
+    const moved: { tile: HTMLElement; dx: number; dy: number }[] = [];
     const duration = parseFloat(getComputedStyle(rack).getPropertyValue('--t-move'));
     for (const tile of rack.querySelectorAll<HTMLElement>('[data-slot] > .tile')) {
       const id = tile.dataset.tileId ?? '';
@@ -62,7 +71,10 @@ function useSlidingTiles(root: RefObject<HTMLDivElement | null>, slots: readonly
       const from = old.places.get(id);
       if (!from || old.width !== frame.width || !(duration > 1)) continue;
       const [dx, dy] = [from.x - place.x, from.y - place.y];
-      if (dx || dy) tile.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      if (dx || dy) moved.push({ tile, dx, dy });
+    }
+    for (const { tile, dx, dy } of moved) {
+      tile.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
     before.current = { width: frame.width, places };
   }, [root, slots]);
@@ -73,50 +85,91 @@ export function Rack(props: RackProps) {
   const { slots, selected = NONE, marked = NONE, dimmed = NONE, fresh = NONE, away = NONE, onTap, onMove } = props;
   const root = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const wasDragged = useRef(false);
+  /** Finger position while dragging; moves the ghost without a render. */
+  const at = useRef({ x: 0, y: 0 });
+  const ghost = useRef<HTMLDivElement>(null);
+  const place = () => `calc(${at.current.x}px - 50%) calc(${at.current.y}px - 78%)`;
+  /** Until then a click only repeats a press that was already dealt with. */
+  const quietUntil = useRef(0);
   const stop = useRef<(() => void) | null>(null);
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
   });
   useEffect(() => () => stop.current?.(), []);
+  useEffect(() => {
+    const rack = root.current;
+    // iOS reads a drag from the screen edge as 'back'. A touch taken over here never gets that far (nor becomes a click).
+    if (!rack || !('standalone' in navigator)) return;
+    const guard = (event: TouchEvent) => {
+      if (atEdge(event.touches[0].clientX) && event.cancelable) event.preventDefault();
+    };
+    rack.addEventListener('touchstart', guard, { passive: false });
+    return () => rack.removeEventListener('touchstart', guard);
+  }, []);
   useSlidingTiles(root, slots);
 
   const press = (event: ReactPointerEvent<HTMLElement>, tile: TileId, from: number) => {
-    if (event.button !== 0 || stop.current) return;
-    wasDragged.current = false;
+    if (event.button !== 0 || !event.isPrimary) return;
+    stop.current?.(); // a drag whose end never arrived
+    quietUntil.current = 0;
     const start = { x: event.clientX, y: event.clientY };
     const pointer = event.pointerId;
     const width = event.currentTarget.getBoundingClientRect().width;
     const rack = root.current!;
+    // Fingers: read the tap from the end of the press. Chrome drops the click right after a flick, and the edge guard
+    // above stops it too.
+    const touch = event.pointerType === 'touch';
     let current: Drag | null = null;
+    let line = 0;
+    let centres: { slot: number; x: number; y: number }[] = [];
+    // Once per drag: nothing in the rack moves while a tile is held.
+    const measure = () => {
+      line = rack.getBoundingClientRect().top - THROW_LINE;
+      centres = [...rack.querySelectorAll<HTMLElement>('[data-slot]')].map((element) => {
+        const box = element.getBoundingClientRect();
+        return { slot: Number(element.dataset.slot), x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+    };
 
     const targetAt = (x: number, y: number): Drag['over'] => {
       const { onThrow: throwTile, canThrow } = latest.current;
-      if (y < rack.getBoundingClientRect().top - THROW_LINE) return throwTile && (canThrow?.(tile) ?? true) ? 'out' : null;
+      if (y < line) return throwTile && (canThrow?.(tile) ?? true) ? 'out' : null;
       let best: number | null = null;
       let distance = Infinity;
-      for (const element of rack.querySelectorAll<HTMLElement>('[data-slot]')) {
-        const box = element.getBoundingClientRect();
-        const d = Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2));
-        if (d < distance) [best, distance] = [Number(element.dataset.slot), d];
+      for (const centre of centres) {
+        const d = Math.hypot(x - centre.x, y - centre.y);
+        if (d < distance) [best, distance] = [centre.slot, d];
       }
       return distance < width * 1.4 ? best : null;
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pointer) return;
       if (!current && Math.hypot(e.clientX - start.x, e.clientY - start.y) < DRAG_START) return;
-      wasDragged.current = true;
-      current = { tile, from, x: e.clientX, y: e.clientY, width, over: targetAt(e.clientX, e.clientY) };
+      if (!current) measure();
+      at.current = { x: e.clientX, y: e.clientY };
+      if (ghost.current) ghost.current.style.translate = place();
+      const over = targetAt(e.clientX, e.clientY);
+      if (current?.over === over) return;
+      current = { tile, from, width, over };
       setDrag(current);
-      latest.current.onHover?.(current.over === 'out' ? tile : null);
+      latest.current.onHover?.(over === 'out' ? tile : null);
     };
     const finish = (e: PointerEvent) => {
       if (e.pointerId !== pointer) return;
       stop.current?.();
-      if (!current || e.type === 'pointercancel') return;
-      if (current.over === 'out') latest.current.onThrow?.(tile);
-      else if (current.over !== null && current.over !== from) latest.current.onMove(from, current.over);
+      if (e.type === 'pointercancel') return;
+      if (current || touch) quietUntil.current = performance.now() + QUIET;
+      const slid = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      // A shaky tap is still a tap.
+      if (current ? current.over === from && slid < SHAKY : touch) {
+        latest.current.onTap?.(tile);
+      } else if (current?.over === 'out') latest.current.onThrow?.(tile);
+      else if (current && current.over !== null) {
+        // The rack may have changed under the finger: look the tile up again.
+        const slot = latest.current.slots.indexOf(tile);
+        if (slot >= 0 && slot !== current.over) latest.current.onMove(slot, current.over);
+      }
     };
     stop.current = () => {
       window.removeEventListener('pointermove', move);
@@ -165,8 +218,7 @@ export function Rack(props: RackProps) {
           fresh={isFresh}
           hint={isFresh ? (props.freshHint ?? 'just drawn') : undefined}
           onClick={() => {
-            if (wasDragged.current) wasDragged.current = false;
-            else onTap?.(tile);
+            if (performance.now() > quietUntil.current) onTap?.(tile);
           }}
         />
       </span>
@@ -188,14 +240,15 @@ export function Rack(props: RackProps) {
       {drag && (
         <div
           className={`tbl-drag${drag.over === 'out' ? ' is-out' : ''}`}
-          style={{ left: drag.x, top: drag.y, ['--tw' as string]: `${drag.width * 1.3}px` }}
+          ref={ghost}
+          style={{ translate: place(), ['--tw' as string]: `${drag.width * 1.3}px` }}
           aria-hidden="true"
         >
           <Tile kind={kindOf(drag.tile)} id={drag.tile} />
         </div>
       )}
       <span className="ui-sr" aria-live="polite">
-        {drag && drag.over === 'out' ? `Let go to discard ${tileName(drag.tile)}` : ''}
+        {drag && drag.over === 'out' ? `Let go to ${props.throwHint ?? 'discard'} ${tileName(drag.tile)}` : ''}
       </span>
     </div>
   );

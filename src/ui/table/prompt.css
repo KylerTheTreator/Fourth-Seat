@@ -16,7 +16,7 @@
 .tbl-prompt-note.is-warn { font-weight: 650; color: var(--danger); }
 .tbl-timer { position: relative; width: 52px; height: 52px; display: grid; place-items: center; font: 750 var(--text-lg) / 1 var(--font-ui); }
 .tbl-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 5; stroke-linecap: round; }
-.tbl-timer circle { stroke: var(--surface-3); } .tbl-timer circle.is-left { stroke: var(--warn); transition: stroke-dasharray 0.2s linear; }
+.tbl-timer circle { stroke: var(--surface-3); } .tbl-timer circle.is-left { stroke: var(--warn); }
 .tbl-claims .tbl-timer circle { stroke: rgb(0 0 0 / 0.3); } .tbl-claims .tbl-timer circle.is-left { stroke: var(--brass); }
 .tbl-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; }
 .tbl-option { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 76px; margin: 0; padding: 9px 4px 8px; border: 0; border-radius: 13px; color: inherit; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 13px; font-weight: 650; line-height: 1; cursor: pointer; }

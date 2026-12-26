@@ -61,7 +61,9 @@
 
 /* Discards. Pool.tsx sets --tw and --pitch so that every tile fits. */
 .tbl-pool { grid-area: pool; position: relative; margin: 2px 2px 0; padding: 9px 0 0; border-radius: var(--r-lg); background: var(--felt-well); box-shadow: inset 0 0 0 1px var(--felt-line); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.tbl-discards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, var(--tw)); grid-auto-rows: var(--pitch); gap: 0 2.5px; align-content: start; justify-content: center; padding: 0 4px; }
+.tbl-discards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, var(--tw)); grid-auto-rows: var(--pitch); gap: 0 2.5px; align-content: start; justify-content: center; padding: 0 4px; contain: layout style; }
+/* Only when even fanned rows do not fit: the newest stay in sight, the rest scrolls. */
+.tbl-discards.is-long { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .tbl-discards > span { display: block; height: 0; }
 .tbl-discards > :nth-child(3n) .tile { rotate: 1.4deg; } .tbl-discards > :nth-child(4n + 1) .tile { rotate: -1.6deg; } .tbl-discards > :nth-child(7n) .tile { rotate: 2deg; }
 .tbl-latest { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 10px 12px; }
@@ -87,6 +89,8 @@
 .tbl-say span { font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.25; display: block; }
 .tbl-mine .tbl-melds { --tw: 32px; min-height: var(--touch); align-items: center; flex: none; justify-content: flex-end; flex-wrap: nowrap; margin: 0; padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
 .tbl-mine.is-stacked { flex-direction: column; align-items: stretch; gap: 7px; } .tbl-mine.is-stacked .tbl-melds { justify-content: flex-start; }
+/* Two large groups side by side: a quint and a sextet still fit. */
+@media (orientation: portrait) { .tbl-mine.is-stacked:not(.is-crowded) .tbl-melds { --tw: min(32px, calc((100vw - 52px) / 12)); } }
 .tbl-mine.is-stacked .tbl-say { display: flex; align-items: baseline; gap: 10px; margin: 0; }
 
 /* Rack: a wooden two-tier rack with a brass lip. 14 slots, 7 to a tier. */
@@ -111,9 +115,9 @@
 .tbl-slot.is-away::after { inset: 0; background: none; border: 2px dashed rgb(255 255 255 / 0.22); box-shadow: none; }
 .tbl-slot.is-over::before { content: ''; position: absolute; z-index: 1; inset: -3px; border-radius: calc(var(--tw) * 0.16); border: 3px solid var(--brass-hi); box-shadow: 0 0 14px var(--brass-glow); pointer-events: none; }
 .tbl-slot.is-source .tile { opacity: 0.25; transform: none; }
-.tbl-drag { position: fixed; z-index: var(--z-drag); translate: -50% -78%; rotate: -4deg; pointer-events: none; filter: drop-shadow(0 18px 16px rgb(0 0 0 / 0.4)); }
+.tbl-drag { position: fixed; z-index: var(--z-drag); left: 0; top: 0; will-change: translate; rotate: -4deg; pointer-events: none; display: grid; border-radius: 8px; box-shadow: 0 20px 18px rgb(0 0 0 / 0.36); }
 .tbl-drag.is-out { rotate: 0deg; }
-.is-my-hand-dead .tbl-rack .tile { filter: grayscale(0.7) brightness(0.75); }
+.is-my-hand-dead .tbl-tier .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(20 24 20 / 0.42); pointer-events: none; }
 
 .tbl-acts { grid-area: acts; z-index: var(--z-rack); display: grid; grid-template-columns: 56px 56px 64px minmax(0, 1fr); gap: 9px; padding: 10px 10px calc(12px + max(var(--safe-b) - 10px, 0px)); background: var(--wood-lo); }
 .tbl-acts:not(.is-call):has(.is-mahjong) { grid-template-columns: 56px 56px 1fr 1.25fr; }

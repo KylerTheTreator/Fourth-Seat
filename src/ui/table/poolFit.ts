@@ -4,6 +4,8 @@ export interface PoolFit {
   width: number;
   /** Distance between the tops of two rows; less than the tile height when rows overlap like a fanned hand. */
   pitch: number;
+  /** Even fanned rows are higher than the box: it has to scroll. */
+  long: boolean;
 }
 
 /** Preferred widths, largest first; 20 is the smallest at which every corner index still reads well. */
@@ -21,11 +23,11 @@ export function fitPool(count: number, boxWidth: number, boxHeight: number): Poo
   for (const width of WIDTHS) {
     const height = (width * 4) / 3;
     const rows = rowsOf(count, width, boxWidth);
-    if (rows * (height + ROW_GAP) <= boxHeight + ROW_GAP) return { width, pitch: height + ROW_GAP };
+    if (rows * (height + ROW_GAP) <= boxHeight + ROW_GAP) return { width, pitch: height + ROW_GAP, long: false };
   }
   const width = WIDTHS[WIDTHS.length - 1];
   const height = (width * 4) / 3;
   const rows = rowsOf(count, width, boxWidth);
   const pitch = rows < 2 ? height : (boxHeight - height) / (rows - 1);
-  return { width, pitch: Math.max(height * MIN_PITCH, Math.min(height + ROW_GAP, pitch)) };
+  return { width, pitch: Math.max(height * MIN_PITCH, Math.min(height + ROW_GAP, pitch)), long: pitch < height * MIN_PITCH };
 }

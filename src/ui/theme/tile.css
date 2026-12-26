@@ -31,14 +31,19 @@
     0 calc(var(--edge) * 2.6) calc(var(--edge) * 3) var(--shadow-cast);
 }
 /* Small tiles on the felt: thinner edge so rows can sit close. */
-.tile.is-flat { --edge: calc(var(--w) * 0.055); }
+.tile.is-flat {
+  --edge: calc(var(--w) * 0.055);
+  /* A long game shows 80 of these: no blurred shadows. */
+  box-shadow: 0 calc(var(--edge) * 0.55) 0 var(--tile-lip), 0 calc(var(--edge) * 1.35) 0 var(--tile-base), 0 calc(var(--edge) * 2.1) 0 var(--shadow-contact);
+}
 .tile.is-selected { transform: translateY(calc(var(--w) * -0.17)); outline: 3px solid var(--brass); outline-offset: 0; }
 .tile.is-latest { outline: 2.5px solid var(--brass); outline-offset: 1.5px; }
 .tile.is-match::after {
   content: ''; position: absolute; inset: -2px; border-radius: inherit;
   border: 2.5px solid var(--brass); box-shadow: 0 0 12px var(--brass-glow);
 }
-.tile.is-dim { filter: brightness(0.72) saturate(0.7); }
+/* A dark layer, not a filter: a whole rack of filtered tiles is slow to paint. */
+.tile.is-dim:not(.is-match)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(24 26 20 / 0.36); pointer-events: none; }
 
 /* Just drawn or just received: a brass dot above the tile. */
 .tile.is-new::before {

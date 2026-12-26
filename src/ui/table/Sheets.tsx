@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { analyzeCard } from '../../card';
 import { kindOf, tileName } from '../../core';
-import type { Seat, TileId } from '../../core';
+import type { Seat, TileId, TileKind } from '../../core';
 import type { SeatView } from '../../engine/types';
 import type { GameSpeed, TableSnapshot } from '../../session/types';
 import { updateSettings, useSettings } from '../../shared';
@@ -67,7 +68,8 @@ function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => voi
 function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { client, snapshot } = useTable();
   const settings = useSettings();
-  const bots = snapshot.players.some((player) => player.kind === 'bot');
+  // A guest's phone cannot set the speed: the bots live with the host.
+  const bots = snapshot.canStartNextGame && snapshot.players.some((player) => player.kind === 'bot');
   return (
     <Sheet open onClose={onClose} title="Settings">
       {bots && (
@@ -127,9 +129,26 @@ function CardSheet({ onClose }: { onClose: () => void }) {
   const { snapshot, me } = useTable();
   const settings = useSettings();
   const { view, card, table } = snapshot;
-  const analysis = view && view.phase.type !== 'gameOver' ? analyzeCard(card, view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)) : [];
+  // The bots play on behind this sheet, and a whole card is a lot of work: only do it again when the tiles changed.
+  const seen = view && view.phase.type !== 'gameOver' ? JSON.stringify([view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)]) : null;
+  const analysis = useMemo(() => {
+    if (seen === null) return [];
+    const [rack, exposed, gone] = JSON.parse(seen) as [TileKind[], ReturnType<typeof exposedGroups>, TileKind[]];
+    return analyzeCard(card, rack, exposed, gone);
+  }, [card, seen]);
   const possible = analysis.filter((hand) => hand.possible);
-  const impossible = analysis.filter((hand) => !hand.possible).map((hand) => hand.handId);
+  const coached = settings.coach;
+  const hands = useMemo(
+    () => (
+      <CardView
+        card={card}
+        filterable
+        analysis={coached && analysis.length ? analysis : undefined}
+        dimmed={analysis.filter((hand) => !hand.possible).map((hand) => hand.handId)}
+      />
+    ),
+    [card, analysis, coached],
+  );
   const mineExposed = table.seats[me].exposures.length > 0;
   return (
     <Sheet
@@ -140,7 +159,7 @@ function CardSheet({ onClose }: { onClose: () => void }) {
       tall
       className="tbl-card-sheet"
     >
-      <CardView card={card} filterable analysis={settings.coach && analysis.length ? analysis : undefined} dimmed={impossible} />
+      {hands}
     </Sheet>
   );
 }
@@ -156,8 +175,10 @@ const exposedGroups = (view: SeatView) =>
 function deadTiles(snapshot: TableSnapshot, me: Seat) {
   const { table, view } = snapshot;
   const open = view?.phase.type === 'callWindow' ? view.phase.tile : null;
+  // With blanks in play a discard can still be fetched back.
+  const lost = table.rules.blanks > 0 ? [] : table.discards;
   return [
-    ...table.discards.filter((d) => d.claimedBy === null && d.tile !== open).map((d) => kindOf(d.swappedForBlank ?? d.tile)),
+    ...lost.filter((d) => d.claimedBy === null && d.tile !== open).map((d) => kindOf(d.swappedForBlank ?? d.tile)),
     ...table.seats.flatMap((seat, i) => (i === me ? [] : seat.exposures.flatMap((e) => e.tiles.map(kindOf)))).filter((kind) => kind !== 'J'),
   ];
 }
@@ -276,7 +297,7 @@ function SwapSheet({ onClose }: { onClose: () => void }) {
 
 /** The one sheet that is open, if any. */
 export function TableSheets({ sheet, log, onExit }: { sheet: TableSheet | null; log: readonly LogLine[]; onExit: () => void }) {
-  const { openSheet } = useTable();
+  const { openSheet, snapshot } = useTable();
   const close = () => openSheet(null);
   switch (sheet?.type) {
     case undefined:
@@ -288,7 +309,7 @@ export function TableSheets({ sheet, log, onExit }: { sheet: TableSheet | null; 
     case 'rules':
       return (
         <Sheet open onClose={close} title="Rules at a glance" tall>
-          <RulesSummary />
+          <RulesSummary rules={snapshot.table.rules} />
         </Sheet>
       );
     case 'log':
