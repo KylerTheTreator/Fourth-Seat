@@ -1,23 +1,25 @@
 /** Public API of the session layer.  Owner: Session team. */
-import { notImplemented } from '../core';
+import { LocalSession } from './localSession';
+import { parseSavedSession } from './persistence';
 import type { GameSession, SavedSession, SessionConfig, SessionDeps } from './types';
 
 export * from './types';
+export { createBotController, createHumanController } from './controllers';
+export type { BotControllerOptions, RemoteSeatController } from './controllers';
+export { createRemoteClient } from './remoteClient';
+export type { RemoteLink, RemoteTableClient } from './remoteClient';
+export { clearSavedSession, loadSavedSession } from './persistence';
+export { BOT_DELAY_MS } from './speed';
+export { HOLD_CAP_MS } from './localSession';
 
 /** Create a session; call `start()` after subscribing. */
-export function createSession(_config: SessionConfig, _deps?: SessionDeps): GameSession {
-  return notImplemented('Session', 'createSession');
+export function createSession(config: SessionConfig, deps?: SessionDeps): GameSession {
+  return new LocalSession(config, deps);
 }
 
-/** Rebuild a session from `save()` output; call `start()` to continue. */
-export function restoreSession(_saved: SavedSession, _deps?: SessionDeps): GameSession {
-  return notImplemented('Session', 'restoreSession');
-}
-
-/** The saved local game, or null if there is none or it is unreadable or outdated. */
-export function loadSavedSession(): SavedSession | null {
-  return null; // TODO(Session)
-}
-export function clearSavedSession(): void {
-  // TODO(Session)
+/** Rebuild a session from `save()` output; call `start()` to continue. Throws if it is not a usable save. */
+export function restoreSession(saved: SavedSession, deps?: SessionDeps): GameSession {
+  const checked = parseSavedSession(saved);
+  if (!checked) throw new Error('This saved game cannot be read.');
+  return new LocalSession(checked.config, deps, checked);
 }

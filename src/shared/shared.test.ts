@@ -5,7 +5,8 @@ import type { Route } from './index';
 describe('routes', () => {
   it('round-trips every route', () => {
     const routes: Route[] = [
-      { name: 'home' }, { name: 'newGame' }, { name: 'table' }, { name: 'cards' },
+      { name: 'home' }, { name: 'newGame' }, { name: 'newGame', mode: 'party' }, { name: 'stats' }, { name: 'rules' },
+      { name: 'table' }, { name: 'cards' },
       { name: 'cardEditor', cardId: 'user:a/b c' }, { name: 'importCard', code: 'x+/=' },
       { name: 'tutorial' }, { name: 'tutorial', lessonId: 'tiles' }, { name: 'settings' },
       { name: 'online' }, { name: 'online', room: 'ABCD' },
@@ -23,6 +24,15 @@ describe('settings', () => {
     expect(parseSettings({ sound: 'no', theme: 'pink', haptics: false, extra: 1 })).toEqual({
       ...DEFAULT_SETTINGS,
       haptics: false,
+    });
+  });
+  it('keeps "wait for me" and drops unknown choices', () => {
+    expect(parseSettings({ callTimerMs: null }).callTimerMs).toBeNull();
+    expect(parseSettings({ callTimerMs: 3000 }).callTimerMs).toBe(3000);
+    expect(parseSettings({ callTimerMs: 17 }).callTimerMs).toBe(DEFAULT_SETTINGS.callTimerMs);
+    expect(parseSettings({ botSpeed: 'ludicrous', botDifficulty: 'expert', animationSpeed: 4 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      botDifficulty: 'expert',
     });
   });
 });

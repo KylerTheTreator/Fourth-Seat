@@ -1,0 +1,751 @@
+/**
+ * GameSession for local games and the online host: owns the engine state, asks SeatControllers for decisions,
+ * runs the call-window timers and pacing, and builds what each screen may see.
+ *
+ * Every change goes through `commit()`: reconcile (screens, timers, requests with the new state), save, publish.
+ */
+import { fallbackAction } from '../bots';
+import { createRng } from '../core';
+import type { Rng, Seat } from '../core';
+import { applyAction, createGame, legalActions, pendingSeats, redactEvent, tableViewFor, viewFor } from '../engine';
+import type { Action, ActionResult, GameEvent, GameState, SeatAction, SeatView } from '../engine/types';
+import type { CallWindow } from './callWindow';
+import { Countdown, systemClock } from './clock';
+import type { Clock } from './clock';
+import { createBotController, createFallbackController, createHumanController } from './controllers';
+import { TableEmitter } from './emitter';
+import { Screens } from './handoff';
+import type { HandoffReason } from './handoff';
+import { PLAYERS, nextDealer, playerOfSeat, playersBySeat, recordOfGame, seatOfPlayer } from './match';
+import { SAVE_VERSION, writeSavedSession } from './persistence';
+import { paceMs } from './speed';
+import type { PaceKind } from './speed';
+import type {
+  GameRecord, GameSession, GameSpeed, PlayerIndex, SavedSession, SeatController, SessionConfig, SessionDeps,
+  SubmitResult, TablePlayer, TableSnapshot, TableUpdate,
+} from './types';
+
+/** An illegal or failed answer is asked for again this many times in all, then replaced by a fallback. */
+export const MAX_ATTEMPTS = 3;
+/** Online only: the longest holdTimer() can keep a call window open. */
+export const HOLD_CAP_MS = 30_000;
+
+interface Request {
+  key: string;
+  abort: AbortController;
+  attempts: number;
+}
+
+/** A move the session makes by itself: a forced draw, or closing a call window. */
+interface AutoMove {
+  key: string;
+  delayMs: number;
+  action: Action;
+}
+
+const randomSeed = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const failure = (message: string): Promise<SubmitResult> => Promise.resolve({ ok: false, message });
+
+export class LocalSession implements GameSession {
+  private readonly config: SessionConfig;
+  private readonly seed: string;
+  private readonly deps: SessionDeps;
+  private readonly clock: Clock;
+  private readonly emitter = new TableEmitter();
+  private readonly screens: Screens;
+  private readonly controllers: SeatController[];
+  private readonly fallback: SeatController;
+  private readonly connected: [boolean, boolean, boolean, boolean] = [true, true, true, true];
+  private readonly requests = new Map<PlayerIndex, Request>();
+  private readonly paceRng: Rng;
+  private botRngs: Rng[] = [];
+
+  private game: GameState;
+  private gameNumber: number;
+  private dealer: PlayerIndex;
+  private scores: [number, number, number, number];
+  private history: GameRecord[];
+  /** Log entries already sent to listeners. */
+  private published: number;
+  private window: CallWindow | null = null;
+  private auto: { key: string; handle: unknown } | null = null;
+  private snapshot: TableSnapshot;
+  private started = false;
+  private paused = false;
+  private disposed = false;
+  private removeVisibilityListener: () => void = () => {};
+
+  constructor(config: SessionConfig, deps: SessionDeps = {}, saved?: SavedSession) {
+    this.config = { ...config };
+    this.deps = deps;
+    this.clock = deps.clock ?? systemClock;
+    this.seed = saved?.seed ?? config.seed ?? randomSeed();
+    this.paceRng = createRng(`${this.seed}:pace`);
+
+    if (saved) {
+      this.game = saved.game;
+      this.gameNumber = saved.gameNumber;
+      this.dealer = saved.dealer;
+      this.scores = [...saved.scores];
+      this.history = [...saved.history];
+      this.published = saved.game.log.length;
+    } else {
+      this.gameNumber = 1;
+      this.dealer = config.firstDealer ?? (createRng(`${this.seed}:dealer`).int(4) as PlayerIndex);
+      this.scores = [0, 0, 0, 0];
+      this.history = [];
+      this.game = this.deal();
+      this.published = 0;
+    }
+    this.seedBots();
+
+    this.fallback = createFallbackController(this.clock, (view) => this.delayFor(view));
+    this.controllers = PLAYERS.map((p) => deps.controllers?.[p] ?? this.makeController(p));
+    this.screens = new Screens(this.localHumans()[0] ?? 0);
+    this.recordIfOver();
+    this.arrangeScreens();
+    this.snapshot = this.localSnapshot();
+    this.watchVisibility();
+  }
+
+  // ───────────────────────────── TableClient
+
+  readonly getSnapshot = (): TableSnapshot => this.snapshot;
+  readonly subscribe = (listener: () => void) => this.emitter.subscribe(listener);
+  readonly onUpdate = (listener: (update: TableUpdate) => void) => this.emitter.onUpdate(listener);
+
+  readonly submit = (action: SeatAction): Promise<SubmitResult> => {
+    if (this.disposed || !this.started) return failure('The game is not running.');
+    if (this.paused) return failure('The game is paused.');
+    const viewer = this.screens.revealed;
+    if (viewer === null) return failure('It is not your turn to hold the phone.');
+    // `closeCallWindow` is the host's own and has no seat, so it fails this test too.
+    if ((action as Action).type === 'closeCallWindow' || action.seat !== this.seatOf(viewer)) {
+      return failure('That is not your seat.');
+    }
+    const asked = this.screens.claimant === viewer && action.type === 'claim';
+    // Someone who cannot use the tile was still offered the button; their "pass" is nothing to the engine.
+    if (asked && action.claim.type === 'pass' && !pendingSeats(this.game).includes(action.seat)) {
+      this.finishClaim(viewer);
+      this.commit();
+      return Promise.resolve({ ok: true });
+    }
+    const result = this.apply(action);
+    if (!result.ok) return failure(result.error.message);
+    if (asked) this.finishClaim(viewer);
+    // R4, R15.3: a secret choice is made, so the rack goes away again even if it is soon this player's go.
+    const chose = action.type === 'pass' || action.type === 'charlestonVote' || action.type === 'courtesy';
+    if (chose && this.passAndPlay()) this.screens.cover();
+    this.commit();
+    return Promise.resolve({ ok: true });
+  };
+
+  readonly confirmHandoff = (): void => {
+    if (!this.running()) return;
+    const player = this.screens.confirm();
+    if (player === null) return;
+    const seat = this.seatOf(player);
+    const missed = this.game.log.slice(this.screens.lastSeen(player));
+    this.reconcile();
+    this.publish(missed.map((event) => redactEvent(event, seat)));
+  };
+
+  readonly requestClaim = (player: PlayerIndex): void => {
+    if (!this.running() || this.screens.claimant !== null || !this.window?.prompt?.has(player)) return;
+    this.screens.claimant = player;
+    this.commit();
+  };
+
+  readonly closeClaims = (): void => {
+    if (!this.running() || !this.window?.prompt) return;
+    this.window.prompt = null;
+    this.window.closing = true;
+    this.screens.claimant = null;
+    this.commit();
+  };
+
+  readonly hideRack = (): void => {
+    if (!this.running() || !this.passAndPlay()) return;
+    const { claimant, revealed } = this.screens;
+    if (this.window && claimant !== null) {
+      // From the private view this is a pass; from the cover screen it only takes back the tap.
+      if (revealed === claimant) this.passFor(claimant);
+      this.screens.cover();
+    } else if (revealed !== null) {
+      this.screens.cover();
+    } else {
+      return;
+    }
+    this.commit();
+  };
+
+  readonly holdTimer = (): void => {
+    const window = this.window;
+    if (!this.running() || !window?.countdown || window.prompt || window.closing || window.held) return;
+    if (!pendingSeats(this.game).some((seat) => !this.isBot(this.playerAt(seat)))) return;
+    window.held = true;
+    window.countdown.cancel();
+    window.countdown = this.hasRemote() ? this.countdownFor(window.key, HOLD_CAP_MS) : null;
+    this.commit();
+  };
+
+  readonly setPaused = (paused: boolean): void => {
+    if (this.disposed || paused === this.paused) return;
+    this.paused = paused;
+    if (paused && this.passAndPlay()) this.screens.cover();
+    this.commit();
+  };
+
+  readonly setSpeed = (speed: GameSpeed): void => {
+    if (this.disposed || speed === this.config.speed) return;
+    this.config.speed = speed;
+    this.commit();
+  };
+
+  readonly nextGame = (): void => {
+    const { phase } = this.game;
+    if (this.disposed || !this.started || phase.type !== 'gameOver') return;
+    this.stop();
+    this.window = null;
+    this.dealer = nextDealer(this.dealer, phase.result.type === 'wall', this.config.rules.dealerStaysOnWallGame);
+    this.gameNumber += 1;
+    this.game = this.deal();
+    this.published = 0;
+    this.seedBots();
+    this.screens.newGame();
+    this.commit();
+  };
+
+  readonly dispose = (): void => {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stop();
+    this.removeVisibilityListener();
+    for (const controller of this.controllers) controller.dispose?.();
+    this.emitter.clear();
+  };
+
+  // ───────────────────────────── GameSession
+
+  readonly start = (): void => {
+    if (this.started || this.disposed) return;
+    this.started = true;
+    this.commit();
+  };
+
+  readonly setController = (player: PlayerIndex, controller: SeatController): void => {
+    if (this.disposed) return;
+    this.withdraw(player);
+    const previous = this.controllers[player];
+    this.controllers[player] = controller;
+    if (previous !== controller) previous.dispose?.();
+    this.commit();
+  };
+
+  readonly setConnected = (player: PlayerIndex, connected: boolean): void => {
+    if (this.disposed || this.connected[player] === connected) return;
+    this.connected[player] = connected;
+    this.commit();
+  };
+
+  readonly save = (): SavedSession => ({
+    version: SAVE_VERSION,
+    config: { ...this.config },
+    seed: this.seed,
+    game: this.game,
+    gameNumber: this.gameNumber,
+    dealer: this.dealer,
+    scores: [...this.scores],
+    history: [...this.history],
+    savedAt: this.clock.now(),
+  });
+
+  // ───────────────────────────── Setup
+
+  private deal(): GameState {
+    return createGame({ card: this.config.card, rules: this.config.rules }, `${this.seed}:${this.gameNumber}`);
+  }
+
+  private seedBots(): void {
+    this.botRngs = PLAYERS.map((p) => createRng(`${this.seed}:${this.gameNumber}:bot:${p}`));
+  }
+
+  private makeController(player: PlayerIndex): SeatController {
+    const setup = this.config.players[player];
+    if (setup.kind === 'human') return createHumanController();
+    if (setup.kind === 'remote') throw new Error(`No controller was given for remote player ${player}.`);
+    return createBotController({
+      card: this.config.card,
+      difficulty: setup.difficulty,
+      rng: () => this.botRngs[player],
+      clock: this.clock,
+      delayMs: (view) => this.delayFor(view),
+    });
+  }
+
+  /** R15.3: put the rack away when the app goes to the background. */
+  private watchVisibility(): void {
+    if (typeof document === 'undefined') return;
+    const page = document;
+    const listener = () => {
+      if (page.visibilityState !== 'hidden' || !this.passAndPlay() || this.screens.revealed === null) return;
+      this.screens.cover();
+      this.commit();
+    };
+    page.addEventListener('visibilitychange', listener);
+    this.removeVisibilityListener = () => page.removeEventListener('visibilitychange', listener);
+  }
+
+  // ───────────────────────────── Who is who
+
+  private seatOf(player: PlayerIndex): Seat {
+    return seatOfPlayer(player, this.dealer);
+  }
+
+  private playerAt(seat: Seat): PlayerIndex {
+    return playerOfSeat(seat, this.dealer);
+  }
+
+  private isBot(player: PlayerIndex): boolean {
+    return this.controllers[player].kind === 'bot';
+  }
+
+  private hasRemote(): boolean {
+    return this.config.players.some((p) => p.kind === 'remote') || this.controllers.some((c) => c.kind === 'remote');
+  }
+
+  private localHumans(): PlayerIndex[] {
+    return PLAYERS.filter((p) => this.controllers[p].kind === 'human');
+  }
+
+  private passAndPlay(): boolean {
+    return this.localHumans().length > 1;
+  }
+
+  private running(): boolean {
+    return this.started && !this.paused && !this.disposed;
+  }
+
+  private pace(kind: PaceKind): number {
+    return paceMs(this.config.speed, kind, this.paceRng);
+  }
+
+  private delayFor(view: SeatView): number {
+    switch (view.phase.type) {
+      case 'callWindow': {
+        const window = this.window;
+        if (!window || window.closing) return 0;
+        return Math.max(0, window.openedAt + window.pauseMs - this.clock.now());
+      }
+      case 'draw':
+        return this.pace('draw');
+      case 'turn':
+        return this.pace('turn');
+      default:
+        return this.pace('charleston');
+    }
+  }
+
+  // ───────────────────────────── Changing the game
+
+  private apply(action: Action): ActionResult {
+    const result = applyAction(this.game, action);
+    if (result.ok) {
+      this.game = result.state;
+      this.recordIfOver();
+      this.deps.onAction?.(action, this.game);
+    }
+    return result;
+  }
+
+  private recordIfOver(): void {
+    const { phase } = this.game;
+    if (phase.type !== 'gameOver' || this.history.some((r) => r.gameNumber === this.gameNumber)) return;
+    const record = recordOfGame(phase.result, this.dealer, this.gameNumber);
+    this.history = [...this.history, record];
+    this.scores = [0, 1, 2, 3].map((p) => this.scores[p] + record.deltas[p]) as [number, number, number, number];
+  }
+
+  /** Pass-and-play: this player has answered the prompt. */
+  private finishClaim(player: PlayerIndex): void {
+    this.window?.prompt?.delete(player);
+    this.screens.claimant = null;
+  }
+
+  private passFor(player: PlayerIndex): void {
+    const seat = this.seatOf(player);
+    if (pendingSeats(this.game).includes(seat)) this.apply({ type: 'claim', seat, claim: { type: 'pass' } });
+    this.finishClaim(player);
+  }
+
+  private expireWindow(key: string): void {
+    const window = this.window;
+    if (!window || window.key !== key) return;
+    Object.assign(window, { countdown: null, prompt: null, closing: true, expired: true });
+    this.screens.claimant = null;
+    this.commit();
+  }
+
+  // ───────────────────────────── Keeping screens, timers and requests in step with the state
+
+  private commit(): void {
+    this.reconcile();
+    this.publish();
+  }
+
+  private reconcile(): void {
+    if (this.disposed) return;
+    this.trackWindow();
+    this.arrangeScreens();
+    if (!this.started || this.paused) return this.stop();
+
+    const window = this.window;
+    if (window) {
+      if (window.prompt && window.prompt.size === 0) {
+        window.prompt = null;
+        window.closing = true;
+      }
+      if (this.screens.claimant === null) window.countdown?.resume();
+      else window.countdown?.pause();
+    }
+    const pending = pendingSeats(this.game);
+    this.schedule(this.autoMove(pending));
+    this.askControllers(pending);
+  }
+
+  /** Stop every timer and withdraw every request. */
+  private stop(): void {
+    this.window?.countdown?.pause();
+    this.schedule(null);
+    for (const player of PLAYERS) this.withdraw(player);
+  }
+
+  private countdownFor(key: string, durationMs: number): Countdown {
+    return new Countdown(this.clock, durationMs, () => this.expireWindow(key));
+  }
+
+  private trackWindow(): void {
+    const { phase } = this.game;
+    const key = `${this.gameNumber}:${this.game.discards.length}`;
+    if (phase.type === 'callWindow' && this.window?.key === key) return;
+    this.window?.countdown?.cancel();
+    this.window = null;
+    this.screens.claimant = null;
+    if (phase.type !== 'callWindow') return;
+
+    // Every local human but the discarder gets a button, whether or not they can use the tile.
+    const askable = this.passAndPlay()
+      ? this.localHumans().filter((p) => {
+          const seat = this.seatOf(p);
+          return seat !== phase.discarder && !this.game.seats[seat].dead;
+        })
+      : [];
+    const waitsForPeople = askable.length > 0 || pendingSeats(this.game).some((s) => !this.isBot(this.playerAt(s)));
+    const { callTimerMs } = this.config;
+    this.window = {
+      key,
+      tile: phase.tile,
+      openedAt: this.clock.now(),
+      pauseMs: this.pace('claim'),
+      prompt: askable.length ? new Set(askable) : null,
+      closing: false,
+      expired: false,
+      held: false,
+      countdown: callTimerMs !== null && waitsForPeople ? this.countdownFor(key, callTimerMs) : null,
+    };
+  }
+
+  private arrangeScreens(): void {
+    const screens = this.screens;
+    const humans = this.localHumans();
+    if (humans.length < 2) {
+      screens.revealed = humans[0] ?? null;
+      screens.handoff = null;
+      screens.perspective = humans[0] ?? 0;
+      return;
+    }
+    const { phase } = this.game;
+    switch (phase.type) {
+      case 'gameOver':
+        screens.cover();
+        return;
+      case 'callWindow':
+        if (screens.claimant !== null && !this.window?.prompt?.has(screens.claimant)) screens.claimant = null;
+        screens.updateCallWindow();
+        return;
+      default: {
+        const drawsItself = phase.type === 'draw' && this.config.autoDraw;
+        const needed = drawsItself
+          ? []
+          : pendingSeats(this.game)
+              .map((seat) => this.playerAt(seat))
+              .filter((p) => humans.includes(p));
+        const reason: HandoffReason =
+          phase.type === 'charleston' || phase.type === 'courtesy'
+            ? phase.type
+            : phase.type === 'charlestonVote'
+              ? 'vote'
+              : 'turn';
+        screens.update(needed, reason);
+      }
+    }
+  }
+
+  private autoMove(pending: Seat[]): AutoMove | null {
+    const { phase } = this.game;
+    if (phase.type === 'draw') {
+      const player = this.playerAt(phase.seat);
+      if (!this.isBot(player) && !this.config.autoDraw) return null;
+      const key = `draw:${this.gameNumber}:${this.game.log.length}`;
+      return { key, delayMs: this.pace('draw'), action: { type: 'draw', seat: phase.seat } };
+    }
+    const window = this.window;
+    if (phase.type !== 'callWindow' || !window || window.prompt) return null;
+    let delayMs: number;
+    if (window.closing) {
+      const waiting = pending.some((seat) => {
+        const player = this.playerAt(seat);
+        if (this.isBot(player)) return true;
+        return !window.expired && this.controllers[player].kind === 'remote' && this.connected[player];
+      });
+      if (waiting) return null;
+      delayMs = 0;
+    } else {
+      if (pending.length > 0) return null;
+      delayMs = Math.max(0, window.openedAt + window.pauseMs - this.clock.now());
+    }
+    return { key: `close:${window.key}`, delayMs, action: { type: 'closeCallWindow', tile: window.tile } };
+  }
+
+  /** Keep the running timer if it is for the same move. */
+  private schedule(move: AutoMove | null): void {
+    if (move && this.auto?.key === move.key) return;
+    if (this.auto) this.clock.clearTimeout(this.auto.handle);
+    this.auto = null;
+    if (!move) return;
+    const handle = this.clock.setTimeout(() => {
+      this.auto = null;
+      if (this.apply(move.action).ok) this.commit();
+    }, move.delayMs);
+    this.auto = { key: move.key, handle };
+  }
+
+  private askControllers(pending: Seat[]): void {
+    for (const player of PLAYERS) {
+      if (!this.wantsDecision(player, pending)) {
+        this.withdraw(player);
+        continue;
+      }
+      const key = this.decisionKey(player);
+      if (this.requests.get(player)?.key === key) continue;
+      this.withdraw(player);
+      this.ask(player, key, 0);
+    }
+  }
+
+  private wantsDecision(player: PlayerIndex, pending: Seat[]): boolean {
+    const { phase } = this.game;
+    const seat = this.seatOf(player);
+    const kind = this.controllers[player].kind;
+    if (phase.type === 'gameOver') return false;
+    // Forced draws are made by the session itself.
+    if (phase.type === 'draw' && (kind === 'bot' || this.config.autoDraw)) return false;
+    const window = this.window;
+    if (window) {
+      // While the prompt is open, local humans answer through it and bots wait, so nobody is cut short.
+      if (window.prompt && kind !== 'remote') return false;
+      if (window.expired && kind !== 'bot') return false;
+      // With manual dead hands a guest may challenge even when the game is not waiting for them.
+      if (kind === 'remote') return pending.includes(seat) || legalActions(this.game, seat).length > 0;
+    }
+    return pending.includes(seat);
+  }
+
+  /** Changes whenever an outstanding answer would be out of date. */
+  private decisionKey(player: PlayerIndex): string {
+    const { phase, log } = this.game;
+    const base = `${this.gameNumber}:${this.connected[player]}:${phase.type}`;
+    switch (phase.type) {
+      case 'charleston':
+        return `${base}:${phase.round}:${phase.direction}:${phase.mustPassOwn}`;
+      case 'charlestonVote':
+      case 'courtesy':
+        return base;
+      case 'callWindow':
+        return `${base}:${this.window?.key}:${this.window?.closing}`;
+      default:
+        return `${base}:${log.length}`;
+    }
+  }
+
+  private withdraw(player: PlayerIndex): void {
+    const request = this.requests.get(player);
+    if (!request) return;
+    this.requests.delete(player);
+    request.abort.abort();
+  }
+
+  private ask(player: PlayerIndex, key: string, attempts: number): void {
+    const request: Request = { key, attempts, abort: new AbortController() };
+    this.requests.set(player, request);
+    const dropped = !this.connected[player] && !this.isBot(player);
+    const controller = dropped ? this.fallback : this.controllers[player];
+    const actionRequest = {
+      view: viewFor(this.game, this.seatOf(player)),
+      card: this.config.card,
+      deadline: this.window?.countdown?.endsAt ?? null,
+    };
+    let answer: Promise<SeatAction>;
+    try {
+      answer = controller.requestAction(actionRequest, request.abort.signal);
+    } catch (error) {
+      answer = Promise.reject(error);
+    }
+    answer.then(
+      (action) => this.answered(player, request, action),
+      (error: unknown) => {
+        if (!request.abort.signal.aborted) console.error(error);
+        this.answered(player, request, null);
+      },
+    );
+  }
+
+  private answered(player: PlayerIndex, request: Request, action: SeatAction | null): void {
+    if (this.disposed || this.requests.get(player) !== request || request.abort.signal.aborted) return;
+    this.requests.delete(player);
+    const seat = this.seatOf(player);
+    const mine = action !== null && (action as Action).type !== 'closeCallWindow' && action.seat === seat;
+    if (mine && this.apply(action).ok) return this.commit();
+    if (request.attempts + 1 < MAX_ATTEMPTS) return this.ask(player, request.key, request.attempts + 1);
+    // A guest who was only free to challenge is not owed a move.
+    if (!pendingSeats(this.game).includes(seat) || !this.playFallback(seat)) {
+      // Keep the entry so this is not asked for again and again.
+      this.requests.set(player, request);
+      return;
+    }
+    this.commit();
+  }
+
+  private playFallback(seat: Seat): boolean {
+    try {
+      if (this.apply(fallbackAction(viewFor(this.game, seat))).ok) return true;
+    } catch (error) {
+      console.error(error);
+    }
+    const { phase } = this.game;
+    if (phase.type === 'callWindow' && this.apply({ type: 'closeCallWindow', tile: phase.tile }).ok) return true;
+    console.error(`No move could be made for seat ${seat}.`);
+    return false;
+  }
+
+  // ───────────────────────────── Publishing
+
+  private publish(recap?: GameEvent[]): void {
+    if (this.disposed) return;
+    // Nothing is dealt, as far as listeners know, until start().
+    const fresh = this.started ? this.game.log.slice(this.published) : [];
+    if (this.started) this.published = this.game.log.length;
+    this.snapshot = this.localSnapshot();
+    const viewer = this.screens.revealed;
+    const seat = viewer === null ? null : this.seatOf(viewer);
+    if (viewer !== null) this.screens.markSeen(viewer, this.game.log.length);
+
+    const events = recap ?? fresh.map((event) => redactEvent(event, seat));
+    const forControllers = this.controllerUpdates(fresh);
+    this.persist();
+    this.emitter.emit(
+      recap || events.length ? { seat, recap: recap !== undefined, events, snapshot: this.snapshot } : null,
+      () => forControllers.forEach((send) => send()),
+    );
+  }
+
+  /** Built now, delivered in order with the listeners. */
+  private controllerUpdates(fresh: GameEvent[]): (() => void)[] {
+    return PLAYERS.flatMap((player) => {
+      const controller = this.controllers[player];
+      if (!controller.onUpdate) return [];
+      const seat = this.seatOf(player);
+      const update: TableUpdate = {
+        seat,
+        recap: false,
+        events: fresh.map((event) => redactEvent(event, seat)),
+        snapshot: this.playerSnapshot(player),
+      };
+      return [() => controller.onUpdate?.(update)];
+    });
+  }
+
+  /** Remote games are not saved: the guests' places cannot be restored. */
+  private persist(): void {
+    if (this.started && this.deps.persist !== false && !this.hasRemote()) writeSavedSession(this.save());
+  }
+
+  // ───────────────────────────── Snapshots
+
+  /** What this device's screen may show. */
+  private localSnapshot(): TableSnapshot {
+    const { revealed, handoff, perspective, claimant } = this.screens;
+    const window = this.window;
+    // In pass-and-play the countdown belongs to the public prompt; otherwise to a viewer who still has to answer.
+    const timed =
+      !!window &&
+      (this.passAndPlay()
+        ? window.prompt !== null && claimant === null
+        : revealed !== null && pendingSeats(this.game).includes(this.seatOf(revealed)));
+    return {
+      ...this.sharedSnapshot(timed),
+      view: revealed === null ? null : viewFor(this.game, this.seatOf(revealed)),
+      viewer: revealed,
+      perspective,
+      handoff,
+      claimPrompt: window?.prompt && claimant === null ? { players: [...window.prompt] } : null,
+      canStartNextGame: true,
+    };
+  }
+
+  /** What a remote player's screen may show. */
+  private playerSnapshot(player: PlayerIndex): TableSnapshot {
+    const seat = this.seatOf(player);
+    return {
+      ...this.sharedSnapshot(!!this.window && pendingSeats(this.game).includes(seat)),
+      view: viewFor(this.game, seat),
+      viewer: player,
+      perspective: player,
+      handoff: null,
+      claimPrompt: null,
+      canStartNextGame: false,
+    };
+  }
+
+  private sharedSnapshot(timed: boolean) {
+    const countdown = this.window?.countdown;
+    const players = PLAYERS.map((index): TablePlayer => {
+      const setup = this.config.players[index];
+      const kind = this.controllers[index].kind;
+      return {
+        index,
+        name: setup.name,
+        ...(setup.avatar === undefined ? {} : { avatar: setup.avatar }),
+        kind,
+        ...(kind === 'bot' && setup.kind === 'bot' ? { difficulty: setup.difficulty } : {}),
+        seat: this.seatOf(index),
+        score: this.scores[index],
+        connected: this.connected[index],
+      };
+    }) as TableSnapshot['players'];
+    return {
+      table: tableViewFor(this.game),
+      history: this.history,
+      players,
+      playerAtSeat: playersBySeat(this.dealer),
+      card: this.config.card,
+      gameNumber: this.gameNumber,
+      timer:
+        timed && countdown && countdown.endsAt !== null
+          ? { endsAt: countdown.endsAt, durationMs: countdown.durationMs }
+          : null,
+      speed: this.config.speed,
+      paused: this.paused,
+    };
+  }
+}
