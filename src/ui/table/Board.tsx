@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { acrossFrom, isJoker, leftOf, rightOf, tileName } from '../../core';
 import type { TileId } from '../../core';
@@ -61,12 +61,18 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const [selected, setSelected] = useState<TileId | null>(null);
   const [hovering, setHovering] = useState<TileId | null>(null);
   const call = useCall();
+  const calling = call?.tile ?? null;
+  // A tile lifted before the call must not be one tap from the table after it.
+  useEffect(() => {
+    if (calling !== null) setSelected(null);
+  }, [calling]);
 
   const phase = view?.phase ?? table.phase;
   const myTurn = view !== null && phase.type === 'turn' && phase.seat === view.seat;
   const discards = legalOf(view, 'discard');
   const mahjong = legalOf(view, 'mahjong');
-  const canDraw = legalOf(view, 'draw');
+  // With autoDraw the session takes the tile in a moment: a Draw button would only flash up.
+  const canDraw = snapshot.autoDraw ? null : legalOf(view, 'draw');
   const blanks = legalOf(view, 'exchangeBlank');
   const swaps = jokerSwaps(view);
   const swapCount = swaps.length + (blanks?.blanks.length ? 1 : 0);

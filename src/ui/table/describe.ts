@@ -135,7 +135,7 @@ export function describeStatus(snapshot: TableSnapshot): Status {
     case 'courtesy':
       return { title: 'The Charleston', detail: waitingFor(phase.ready, snapshot, names) };
     case 'draw':
-      if (view && phase.seat === view.seat) return { title: 'Your turn', detail: 'Tap Draw to take a tile' };
+      if (view && phase.seat === view.seat) return { title: 'Your turn', detail: snapshot.autoDraw ? 'Drawing' : 'Tap Draw to take a tile' };
       return { title: `${possessive(names[phase.seat])} turn`, detail: 'Drawing' };
     case 'turn': {
       if (!view || phase.seat !== view.seat) {

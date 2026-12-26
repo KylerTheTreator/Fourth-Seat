@@ -6,7 +6,7 @@ import { ATOMIC_HAND_ID } from '../../engine';
 import type { GameResult } from '../../engine/types';
 import { Button } from '../kit';
 import { Tile } from '../Tile';
-import { useTable } from './context';
+import { useSettled, useTable } from './context';
 import { possessive } from './describe';
 import { MenuButton } from './Hud';
 import { layOutWin, scoreRows, signed } from './outcome';
@@ -57,6 +57,8 @@ function howItWasWon(win: Win, names: readonly string[]): string {
 /** Winning hand, payments, totals and everyone's racks; or the wall game. */
 export function Results({ result, onSeeTable, onExit }: { result: GameResult; onSeeTable: () => void; onExit: () => void }) {
   const { client, snapshot, names, me, passAndPlay } = useTable();
+  // 'Next game' can appear under a finger that has just declared Mahjong.
+  const settled = useSettled(snapshot.gameNumber);
   const win = result.type === 'mahjong' ? result : null;
   const hand = win && snapshot.card.hands.find((h) => h.id === win.match.handId);
   const section = win && snapshot.card.sections.find((s) => s.id === win.match.section);
@@ -153,7 +155,7 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
           See the table
         </Button>
         {snapshot.canStartNextGame ? (
-          <Button variant="primary" onClick={client.nextGame}>
+          <Button variant="primary" onClick={() => settled() && client.nextGame()}>
             Next game
           </Button>
         ) : (

@@ -35,7 +35,7 @@ export function CoachButton({ coach }: { coach: CoachToggle | null }): ReactNode
 export function Hud({ coach }: { coach: CoachToggle | null }) {
   const { snapshot, act } = useTable();
   const { wallCount, rules } = snapshot.table;
-  const canDraw = snapshot.view && legalOf(snapshot.view, 'draw');
+  const canDraw = snapshot.view && !snapshot.autoDraw && legalOf(snapshot.view, 'draw');
   const wall = (
     <>
       <span className="tbl-stack" aria-hidden="true">
