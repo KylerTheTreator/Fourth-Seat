@@ -132,16 +132,29 @@ the small example card, and half the games use random rule options. Tile conserv
 of `legalActions` with `applyAction`, and secrecy, are sampled along the way. The games held 19,333 calls, 11,353 joker exchanges, 6,309 dead hands,
 40,063 challenges, 693 wins (462 on a discard, 231 self-picked), 2,991 empty walls and 316 games with all four hands dead.
 
-## Gaps outside src/engine and src/card (reported, not changed)
+## Saved games and custom cards
 
-1. **Saved games** (`src/session/persistence.ts`, `parseSavedSession`). Each of these altered saves was accepted:
-   - `game.options.card` differs from the validated `config.card`: only the id is compared, and the engine plays with the unvalidated copy.
-   - `game.options.rules` differs from `config.rules`.
-   - Racks of the wrong size (27 and 0 tiles). Only the total over all places is checked.
-   - Charleston submissions that are not selections: the next pass throws a TypeError. Submissions naming tiles from the wall: accepted, and 9 tiles then exist twice.
-   - An exposure whose `kind` is not a tile, `dead: {}`, a `draw` phase with an empty wall, a call window for a tile that was not just discarded, and a `gameOver` result without a score.
-2. **Custom cards** (`src/features/cards/validation.ts`, `playableCard`). It promises a card that passes `validateCard` but checks hands one by one, so the limit on the whole card's number of versions is skipped. A card with 10 hands full of "any" choices was offered as playable while `validateCard` refused it; its first discard took 0.5 s here. The time grows with the number of hands, and a card may hold 200. Such a game also cannot be resumed, because loading does run `validateCard`.
-3. **Call warning** (`src/ui/table/useCall.ts`). The "Call anyway?" warning looks only at the group size. A player who swaps a joker for a real tile can pick a mix that kills the hand without being warned. It should also warn when the picked mix has fewer jokers than `current.jokers`.
+**Fixed: saved games** (`src/session/gameCheck.ts`, used by `parseSavedSession` in `persistence.ts`; done at the CEO's request). A save is now refused, and the
+stored copy removed, unless the whole game holds together. These altered saves used to be accepted:
+
+- a card or rules inside the game that differ from the checked ones in the settings (only the card id was compared);
+- racks of the wrong size (only the total over all places was checked);
+- Charleston passes, votes, courtesy offers or claims that are junk (the next pass threw a TypeError) or name tiles the player does not hold (nine tiles
+  then existed twice);
+- an exposure whose `kind` is not its tiles' kind, a dead mark without a reason, a draw from an empty wall, a call window for a tile that was not just
+  discarded, a finished game without a score, junk in the log.
+
+`gameCheck.test.ts` checks that states from real games under four rule sets are accepted and that 24 altered saves are refused. This covers everything
+`src/app/savedGame.ts` checks, so that file can go.
+
+**Open: gaps in other folders** (reported, not changed)
+
+1. **Custom cards** (`src/features/cards/validation.ts`, `playableCard`). It promises a card that passes `validateCard` but checks hands one by one, so the
+   limit on the whole card's number of versions is skipped. A card with 10 hands full of "any" choices was offered as playable while `validateCard` refused it;
+   its first discard took 0.5 s here. The time grows with the number of hands, and a card may hold 200. Such a game also cannot be resumed, because loading
+   does run `validateCard`. Fix: return null when `validateCard` refuses the result.
+2. **Call warning** (`src/ui/table/useCall.ts`, `CallPrompt.tsx`). The "Call anyway?" warning looks only at the group size. A player who swaps a joker for a real
+   tile can pick a mix that kills the hand without being warned. Fix: also warn when the picked mix has fewer jokers than `current.jokers`.
 
 ## Notes
 
