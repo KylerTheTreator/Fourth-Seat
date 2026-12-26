@@ -6,7 +6,7 @@ import { Avatar, Button, Icon, SegmentedControl } from '../kit';
 import type { IconName } from '../kit';
 import { Tile } from '../Tile';
 import { CardTool, SortTool } from './Board';
-import { useReportSelection, useTable } from './context';
+import { useReportSelection, useSettled, useTable } from './context';
 import { listNames } from './describe';
 import { CoachButton, MenuButton } from './Hud';
 import type { CoachToggle } from './Hud';
@@ -101,6 +101,8 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
   const [choice, setChoice] = useState<{ step: string; tiles: TileId[]; blind: Blind }>({ step: '', tiles: [], blind: 0 });
   const current = choice.step === step ? choice : { step, tiles: [], blind: 0 as Blind };
   useReportSelection(current.tiles, current.blind);
+  // Quick bots answer at once, and the next step puts its own button under the finger.
+  const settled = useSettled(step);
   if (phase.type !== 'charleston' && phase.type !== 'charlestonVote' && phase.type !== 'courtesy') return null;
 
   const pass = legalOf(view, 'pass');
@@ -124,8 +126,13 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
     else if (allowed.has(id) && tiles.length < limit) setChoice({ ...current, tiles: [...tiles, id] });
   };
   const send = () => {
+    if (!settled()) return;
     if (pass) void act({ type: 'pass', seat: view.seat, tiles: [...tiles], blind });
     else if (courtesy) void act({ type: 'courtesy', seat: view.seat, tiles: [...tiles] });
+  };
+
+  const answer = (stop: boolean) => {
+    if (settled()) void act({ type: 'charlestonVote', seat: view.seat, stop });
   };
 
   const missing = limit - tiles.length;
@@ -137,6 +144,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
     now = (phase.round === 1 ? ['right', 'across', 'left'] : ['left', 'across', 'right']).indexOf(phase.direction) + (phase.round - 1) * 3;
     if (done) message = waiting;
     else if (phase.mustPassOwn === me) message = 'Everyone went blind, so nothing can move. Choose three of your own';
+    else if (blind === 3) message = <>Passing three on to <b>{receiver}</b> unseen</>;
     else if (tiles.length === 0) message = <>Choose {WORDS[missing].toLowerCase()} for <b>{receiver}</b></>;
     else if (missing > 0) {
       message = (
@@ -225,8 +233,8 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
         <CardTool />
         {vote ? (
           <>
-            <Button data-anchor="vote-stop" onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: true })}>Stop here</Button>
-            <Button variant="primary" data-anchor="vote-continue" onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: false })}>
+            <Button data-anchor="vote-stop" onClick={() => answer(true)}>Stop here</Button>
+            <Button variant="primary" data-anchor="vote-continue" onClick={() => answer(false)}>
               Go again
             </Button>
           </>
