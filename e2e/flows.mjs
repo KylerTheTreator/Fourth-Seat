@@ -114,6 +114,43 @@ const flows = {
     await check('lesson');
   },
 
+  // Every lesson opens and its "Next" steps run without an error. The steps that ask for a tap are the unit tests' job.
+  async tutorial({ page, url, check, expect }) {
+    await page.goto(`${url}#/learn`);
+    await page.waitForSelector('a.tut-item');
+    const lessons = await page.$$eval('a.tut-item', (links) => links.map((a) => a.getAttribute('href')));
+    expect(lessons.length >= 6, `only ${lessons.length} lessons listed`);
+    const walked = [];
+    for (const [i, lesson] of lessons.entries()) {
+      await page.goto(url + lesson);
+      await page.waitForSelector('.tut-bubble');
+      const next = page.locator('.tut-actions button.is-primary');
+      // While the lesson plays a scripted move, "Next" is off or says "One moment…".
+      const settled = () => {
+        const actions = document.querySelector('.tut-actions');
+        return !actions?.querySelector('.tut-wait, button.is-primary:disabled');
+      };
+      let steps = 0;
+      while (steps < 30) {
+        try {
+          await page.waitForFunction(settled, null, { timeout: 15_000 });
+        } catch {
+          await check(`lesson-stuck-${i + 1}`);
+          expect(false, `${lesson}: stuck at "${await page.locator('.tut-count').innerText()}"`);
+          break;
+        }
+        if (!(await next.isVisible())) break;
+        await next.click();
+        steps++;
+        await page.waitForTimeout(450);
+      }
+      walked.push(steps);
+      if (i < 2) await check(`lesson-${i + 1}`);
+    }
+    console.log(`  tutorial: ${lessons.length} lessons opened, steps taken ${walked}`);
+    expect(walked.some((n) => n > 0), 'no lesson could be stepped through');
+  },
+
   async offline({ page, url, check, report }) {
     await page.goto(url);
     await page.evaluate(() => navigator.serviceWorker.ready);

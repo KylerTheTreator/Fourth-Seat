@@ -19,5 +19,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Some whole-game tests take several seconds on a slow or busy machine (the deploy workflow runs them too).
+    testTimeout: 30_000,
   },
 });
