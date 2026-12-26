@@ -16,6 +16,26 @@ export interface Box {
 /** Parts of the table that have no `data-anchor` of their own yet. */
 const STAND_INS: Partial<Record<Anchor, string>> = { 'call-options': '.tbl-options', 'winning-hand': '.tbl-won', payments: '.tbl-score' };
 
+/** The player's own tiles: the rack and the Charleston tray. */
+const OWN = '[data-anchor="rack"], .tbl-tray:not(.is-question)';
+
+export interface Spot {
+  /** What the step is about. */
+  lit: Box[];
+  /** Better not covered either. */
+  own: Box[];
+}
+const DARK: Spot = { lit: [], own: [] };
+
+const boxOf = (e: Element, pad: number): Box => {
+  const r = e.getBoundingClientRect();
+  return { x: Math.round(r.x) - pad, y: Math.round(r.y) - pad, w: Math.round(r.width) + 2 * pad, h: Math.round(r.height) + 2 * pad };
+};
+const visible = (e: Element): boolean => {
+  const r = e.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+};
+
 /** Elements a glow points at. Anything not on screen is simply left out. */
 function targets(root: HTMLElement, glow: Glow, table: ScriptedTable): Element[] {
   const { rack, seats } = table.view;
@@ -49,32 +69,30 @@ function merge(boxes: Box[]): Box[] {
 }
 
 /** Follows the targets while tiles move. */
-export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | undefined, table: ScriptedTable | null): Box[] {
-  const [boxes, setBoxes] = useState<Box[]>([]);
+export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | undefined, table: ScriptedTable | null): Spot {
+  const [spot, setSpot] = useState(DARK);
   useEffect(() => {
-    if (!glow || !table) {
-      setBoxes([]);
+    if (!table) {
+      setSpot(DARK);
       return;
     }
     let last = '';
     let shown = false;
     const measure = () => {
       if (!root.current) return;
-      const found = targets(root.current, glow, table);
+      const found = glow ? targets(root.current, glow, table) : [];
       // The results scroll: bring the part we talk about into view, once.
       if (!shown && found.length > 0) {
         shown = true;
         const { top, bottom } = found[0].getBoundingClientRect();
         if (top < 0 || bottom > window.innerHeight) found[0].scrollIntoView({ block: 'center' });
       }
-      const next = merge(
-        found
-          .map((e) => e.getBoundingClientRect())
-          .filter((r) => r.width > 0 && r.height > 0)
-          .map((r) => ({ x: Math.round(r.x) - PAD, y: Math.round(r.y) - PAD, w: Math.round(r.width) + 2 * PAD, h: Math.round(r.height) + 2 * PAD })),
-      );
+      const next: Spot = {
+        lit: merge(found.filter(visible).map((e) => boxOf(e, PAD))),
+        own: [...root.current.querySelectorAll(OWN)].filter(visible).map((e) => boxOf(e, 0)),
+      };
       const key = JSON.stringify(next);
-      if (key !== last) setBoxes(next);
+      if (key !== last) setSpot(next);
       last = key;
     };
     measure();
@@ -85,7 +103,7 @@ export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | u
       window.removeEventListener('resize', measure);
     };
   }, [root, glow, table]);
-  return boxes;
+  return spot;
 }
 
 /** `act`: the lit parts are to be tapped. They get the brass outline, which means just that all over the app. */
