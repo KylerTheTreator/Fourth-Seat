@@ -1,0 +1,194 @@
+/* Card view and card sheet. Colours come from theme.css; the three suit colours are local until the theme has them. */
+.cv-card,
+.cv-suits {
+  --cv-suit1: #15803d;
+  --cv-suit2: #c81e1e;
+  --cv-suit3: #1d4ed8;
+}
+:root[data-theme='dark'] .cv-card,
+:root[data-theme='dark'] .cv-suits {
+  --cv-suit1: #4ade80;
+  --cv-suit2: #f87171;
+  --cv-suit3: #93c5fd;
+}
+
+.cv-card {
+  text-align: left;
+}
+.cv-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.cv-chip {
+  flex: none;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.cv-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 700;
+}
+.cv-heading {
+  margin: 8px 0 2px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.cv-hands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cv-hand {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: 'notation notation score' 'note away away';
+  column-gap: 8px;
+  align-items: baseline;
+  align-content: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 8px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.cv-highlight {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.cv-dimmed > * {
+  opacity: 0.45;
+}
+.cv-notation {
+  grid-area: notation;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cv-token {
+  white-space: pre-wrap;
+}
+/* Underlines tell the suits apart without colour. */
+.cv-suit1 {
+  color: var(--cv-suit1);
+}
+.cv-suit2 {
+  color: var(--cv-suit2);
+  text-decoration: underline solid 1px;
+  text-underline-offset: 3px;
+}
+.cv-suit3 {
+  color: var(--cv-suit3);
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 3px;
+}
+.cv-neutral {
+  color: var(--text);
+}
+.cv-score {
+  grid-area: score;
+  justify-self: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cv-type {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.cv-note {
+  grid-area: note;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.6875rem;
+  opacity: 0.75;
+}
+.cv-away {
+  grid-area: away;
+  justify-self: end;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.cv-detail {
+  padding: 8px;
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+}
+.cv-detail-note,
+.cv-detail-rules {
+  margin: 4px 0;
+  font-size: 0.8125rem;
+}
+.cv-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cv-tile-group {
+  display: inline-flex;
+  gap: 1px;
+}
+.cv-empty {
+  text-align: center;
+  opacity: 0.7;
+}
+
+.cv-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cv-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+.cv-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 88dvh;
+  margin: 0 auto;
+  border-radius: 16px 16px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cv-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.cv-sheet-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.cv-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+}
