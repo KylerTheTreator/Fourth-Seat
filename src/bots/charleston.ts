@@ -5,6 +5,7 @@ import type { LegalAction, PhaseView, SeatAction } from '../engine/types';
 import { BLANK, kindAt } from './know';
 import { tileOfKind, without } from './mind';
 import type { Mind } from './mind';
+import { BLUNDER } from './profiles';
 
 /** A tile to give away and the share of the rack's worth lost once it and the gifts before it are gone (0..1). */
 interface Gift {
@@ -37,7 +38,8 @@ function gifts(mind: Mind, legal: readonly TileId[], count: number, passesLeft: 
         return { k, share, rank: share - generous + 1e-4 * rng.next() };
       })
       .sort((a, b) => b.rank - a.rank);
-    const choice = ranked.length > 1 && rng.next() < profile.slip ? ranked[1] : ranked[0];
+    const slips = rng.next() < profile.slip && ranked.length > 1 && ranked[1].k !== BLANK && ranked[1].rank > ranked[0].rank * BLUNDER;
+    const choice = slips ? ranked[1] : ranked[0];
     const tile = tileOfKind(tiles, choice.k)!;
     out.push({ tile, loss: 1 - choice.share });
     have[choice.k]--;
