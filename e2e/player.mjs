@@ -56,6 +56,7 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
   let moves = 0;
   let waited = 0;
   let turn = 0;
+  let refused = 0; // tries in a row where no tile could be discarded
   let declined = false; // the table warned that a call would kill the hand
   while (moves < maxMoves) {
     const state = await page.evaluate(look);
@@ -128,7 +129,11 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
           await page.click('[data-anchor="discard"]');
           break;
         case 'discard':
-          if (!(await tapTiles(page, () => page.isEnabled('[data-anchor="discard"]'), turn++ * 5))) {
+          // The button also shows, unavailable, while a bot is still thinking: only a long refusal is a fault.
+          if (await tapTiles(page, () => page.isEnabled('[data-anchor="discard"]'), turn++ * 5)) refused = 0;
+          else if (++refused <= 20) await page.waitForTimeout(500);
+          else {
+            await shot(page, `${label}-blocked`);
             report(`[${label}] no tile can be chosen to discard`);
             return { done: false, moves, seen };
           }
