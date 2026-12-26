@@ -270,7 +270,10 @@ export interface ExposureOption {
   /** Ready-to-send Claim.tiles: as many real tiles as possible (fewer if only that keeps the hand alive), then jokers. */
   tiles: TileId[];
   jokers: number;
-  /** false = legal, but no mix of this size fits a hand on the card, so it would kill yours: the UI warns, bots never do it (R10.5). */
+  /**
+   * false = legal, but no mix of this size fits a hand on the card, so it would kill yours: the UI warns, bots never do
+   * it (R10.5). When true, a mix picked by hand is safe too if it has at least `jokers` jokers; with fewer it is not.
+   */
   fitsCard: boolean;
 }
 
