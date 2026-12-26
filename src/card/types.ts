@@ -7,7 +7,8 @@
  * THE ONE RULE TO REMEMBER — placeholders: a group's tile may refer to a placeholder (suit 'a', number 'x',
  * wind 'any1', ...). Within one hand, the SAME placeholder always resolves to the SAME thing, and DIFFERENT
  * placeholders of the same type always resolve to DIFFERENT things. Literals ('bam', 'N', 'red') count as
- * placeholders already filled in, so suit 'a' is never bam in a hand that also names 'bam'.
+ * placeholders already filled in, so suit 'a' is never bam in a hand that also names 'bam', and number 'x' (the
+ * placeholder itself, plus = 0) is never 5 in a hand that also names 5.
  *
  * How familiar card wording maps to the schema:
  *   any 1 suit                 every suited group uses suit 'a'
@@ -126,7 +127,10 @@ export type CardValidation = { ok: true; card: Card; issues: CardIssue[] } | { o
 /** One coloured chunk of a printed hand; e.g. "FF", "2222", "NEWS" (4 joined tokens). */
 export interface NotationToken {
   groupIndex: number;
-  /** Text such as '2222', 'FF', 'DDD', 'N', '0'. Number placeholders print a sample (x -> 1, 2, 3 ...). */
+  /**
+   * Text such as '2222', 'FF', 'DDD', 'N', '0'. Number and wind placeholders print a sample (x -> 1, 2, 3 ...).
+   * Named dragons print R, G and 0 (Soap); every other dragon prints D.
+   */
   text: string;
   /** Colour by suit placeholder: each distinct SuitRef in order of appearance gets the next colour. Rest neutral. */
   color: 'neutral' | 'suit1' | 'suit2' | 'suit3';
@@ -159,7 +163,7 @@ export interface GroupAssignment extends ConcreteGroup {
   exposed: boolean;
 }
 
-/** A complete, valid Mahjong. */
+/** A complete, valid Mahjong. At most one per card hand: different readings of the same 14 tiles score the same. */
 export interface WinMatch {
   handId: string;
   section: string;
@@ -176,6 +180,7 @@ export interface WinMatch {
 
 // ───────────────────────────── Analysis
 
+/** Counts add up to `distance`. A kind needed both for a pair and for a group of 3+ appears twice (jokerOk differs). */
 export interface TileNeed {
   kind: TileKind;
   /** Copies still missing for this variant. */
@@ -206,7 +211,13 @@ export interface HandAnalysis {
   blockedBy?: 'exposures' | 'concealed' | 'tiles';
   /** Fields below describe the best variant; empty / null when !possible. */
   variant: HandVariant | null;
+  /** One shopping list. Jokers you hold are placed where naturals are scarcest, so other tiles may help too: see `improves`. */
   needed: TileNeed[];
+  /**
+   * Every kind (and 'J') that would bring this variant one tile closer right now, even if none is live.
+   * Always set by the analyzer; optional only so that hand-made test objects stay short.
+   */
+  improves?: TileKind[];
   /** Tiles from `tiles` this variant uses (including jokers). */
   keep: TileKind[];
   /** Tiles from `tiles` it has no use for: safe to pass or discard for this hand. */
