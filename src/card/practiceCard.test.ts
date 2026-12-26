@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../core';
 import type { TileKind } from '../core';
 import { BUNDLED_CARDS, analyzeCard, expandHand, handNote, handText, isSinglesAndPairs } from './index';
-import { PRACTICE_CARD, line } from './practiceCard';
+import { PRACTICE_CARD } from './practiceCard';
+import { line } from './shorthand';
 import { WALL } from './testing';
 
 const HANDS = PRACTICE_CARD.hands;
