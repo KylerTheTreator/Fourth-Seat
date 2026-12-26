@@ -2,12 +2,13 @@
  * The host's side of a room: the lobby, who sits where, and the bridge between guests and the GameSession.
  * The host's browser is the authority; guests get only what the session redacted for their chair.
  */
+import { chooseBotAction, fallbackAction } from '../bots';
 import type { BotDifficulty } from '../bots/types';
 import { validateCard } from '../card';
 import type { Card } from '../card/types';
 import { createRng } from '../core';
 import { DEFAULT_RULES } from '../engine';
-import type { HouseRules } from '../engine/types';
+import type { HouseRules, SeatAction, SeatView } from '../engine/types';
 import { BOT_DELAY_MS, createBotController, createSession } from '../session';
 import type {
   GameSession,
@@ -19,7 +20,7 @@ import type {
   TableSnapshot,
   TableUpdate,
 } from '../session/types';
-import { COVER_AFTER_MS, NAME_LIMIT, SILENCE_MS, cleanName, makeToken, parseGuestMessage } from './protocol';
+import { COVER_AFTER_MS, IDLE_MOVE_MS, NAME_LIMIT, SILENCE_MS, cleanName, makeToken, parseGuestMessage } from './protocol';
 import { createGuestController } from './remoteController';
 import type { GuestController } from './remoteController';
 import { PROTOCOL_VERSION } from './types';
@@ -71,6 +72,8 @@ export interface StartOptions {
 /** The host's table. Call `start()` once something is listening; `dispose()` also closes the room. */
 export interface HostTable extends TableClient {
   start(): void;
+  /** A bot made one move for a connected guest who took too long. */
+  onPlayedFor(listener: (player: PlayerIndex) => void): () => void;
 }
 
 interface Connection {
@@ -99,6 +102,11 @@ interface Guest {
   covered: boolean;
   coverTimer: unknown;
   lastUpdate: TableUpdate | null;
+  /** The move the game is waiting for, and since when they have done nothing about it. */
+  owed: SeatView | null;
+  owedSince: number;
+  /** A bot has just called or exchanged for them, which leaves the rest of that turn to play. */
+  unfinished: 'call' | 'exchange' | null;
 }
 
 export class HostRoom {
@@ -121,6 +129,7 @@ export class HostRoom {
   /** Fired when a guest drops or returns during a game. */
   private readonly awayListeners = new Set<() => void>();
   private awayVersion = 0;
+  private readonly playedForListeners = new Set<(player: PlayerIndex) => void>();
   private tickTimer: unknown = null;
   private lastTick: number;
   private closed = false;
@@ -261,6 +270,10 @@ export class HostRoom {
       setSpeed: session.setSpeed,
       nextGame: session.nextGame,
       start: session.start,
+      onPlayedFor: (listener) => {
+        this.playedForListeners.add(listener);
+        return () => void this.playedForListeners.delete(listener);
+      },
       dispose: () => this.close(),
     };
   }
@@ -286,6 +299,7 @@ export class HostRoom {
     this.session?.dispose();
     this.listeners.clear();
     this.awayListeners.clear();
+    this.playedForListeners.clear();
   }
 
   // ───────────────────────────── Connections
@@ -356,6 +370,7 @@ export class HostRoom {
       const mute = connection.player === null && now - connection.openedAt > HELLO_MS && !slept;
       if (silent || mute) this.cut(connection.peer);
     }
+    for (const guest of [...this.guests]) this.checkIdle(guest, now, slept);
     this.tickTimer = this.clock.setTimeout(() => this.tick(), TICK_MS);
   }
 
@@ -387,8 +402,10 @@ export class HostRoom {
       case 'seat':
         return this.moveGuest(connection, guest, message.player);
       case 'action':
+        this.stirred(guest);
         return this.action(connection, guest, message);
       case 'holdTimer':
+        this.stirred(guest);
         if (guest.controller?.awaitingClaim()) this.session?.holdTimer();
         return;
       case 'resync':
@@ -423,6 +440,9 @@ export class HostRoom {
       covered: false,
       coverTimer: null,
       lastUpdate: null,
+      owed: null,
+      owedSince: this.clock.now(),
+      unfinished: null,
     });
     connection.player = player;
     this.send(peer, { type: 'welcome', protocol: PROTOCOL_VERSION, player });
@@ -433,6 +453,7 @@ export class HostRoom {
     const previous = guest.peer;
     if (previous !== null && previous !== connection.peer) this.reject(previous, 'replaced');
     this.clearCover(guest);
+    this.stirred(guest);
     guest.peer = connection.peer;
     connection.player = guest.player;
     this.send(connection.peer, { type: 'welcome', protocol: PROTOCOL_VERSION, player: guest.player });
@@ -573,6 +594,58 @@ export class HostRoom {
       }),
     );
     session.setConnected(guest.player, false);
+  }
+
+  // ───────────────────────────── Players who are there but do nothing
+
+  /**
+   * Connected, so nobody covers the chair, yet the game waits for them: after a while a bot makes this one move. It
+   * answers the session's open request, as the guest would, and all in one go: a drop, a cover or the guest's own move
+   * comes entirely before it or after it.
+   */
+  private checkIdle(guest: Guest, now: number, slept: boolean): void {
+    const { options } = this;
+    const owed = guest.peer === null || !guest.controller ? null : guest.controller.owes();
+    const { unfinished } = guest;
+    const phase = owed?.phase;
+    const sameTurn =
+      phase?.type === 'turn' && (unfinished === 'exchange' || (unfinished === 'call' && phase.after === 'call'));
+    if (owed !== guest.owed || slept) {
+      guest.owed = owed;
+      guest.owedSince = now;
+      if (owed && !sameTurn) guest.unfinished = null;
+      if (!sameTurn) return;
+    }
+    if (!owed || !options || (!sameTurn && now - guest.owedSince < IDLE_MOVE_MS)) return;
+
+    const action = this.botMove(owed, options.card, guest.player);
+    guest.owed = null;
+    guest.unfinished =
+      action.type === 'exchangeJoker' || action.type === 'exchangeBlank'
+        ? 'exchange'
+        : action.type === 'claim' && action.claim.type === 'expose'
+          ? 'call'
+          : null;
+    guest.controller!.playFor(action);
+    if (sameTurn) return;
+    for (const other of this.guests) if (other.peer !== null) this.send(other.peer, { type: 'playedFor', player: guest.player });
+    for (const listener of [...this.playedForListeners]) listener(guest.player);
+  }
+
+  private botMove(view: SeatView, card: Card, player: PlayerIndex): SeatAction {
+    try {
+      const rng = createRng(`${this.seed}:idle:${player}:${this.session!.getSnapshot().table.eventCount}`);
+      return chooseBotAction({ view, card, difficulty: 'intermediate', rng });
+    } catch (error) {
+      console.error(error);
+      return fallbackAction(view);
+    }
+  }
+
+  /** The guest did something: the wait starts over, and what is left of a turn is theirs again. */
+  private stirred(guest: Guest): void {
+    guest.owed = null;
+    guest.unfinished = null;
   }
 
   // ───────────────────────────── Bookkeeping

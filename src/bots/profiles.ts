@@ -32,6 +32,8 @@ export interface Profile {
   slip: number;
   /** Weight of the danger of a discard (0 = never defends). */
   caution: number;
+  /** Notices danger only from players with at least this many exposed tiles. */
+  wary: number;
   /** Largest share of the position it gives up for one own tile rather than passing blind. */
   blindAt: number;
   /** Stops the Charleston when giving up three tiles would cost more than this. */
@@ -40,22 +42,30 @@ export interface Profile {
   courtesyAt: number;
   /** Chance per turn of pointing out a dead hand (manual mode). Keep below 1. */
   vigilance: number;
+  /** Also notices hands that died because their tiles are gone. */
+  countsDead: boolean;
 }
+
+/**
+ * A slip never costs more than this. A step back from a hand that lacks one or two tiles costs more, whatever the
+ * taste (it leaves at most 0.45 x 1.5 of the worth): even beginners do not break such a hand up by accident.
+ */
+export const BLUNDER = 0.7;
 
 export const PROFILES: Record<BotDifficulty, Profile> = {
   beginner: {
-    judge: 'count', decay: 0.45, scarcity: 0, greed: 0.3, focus: 12, passFocus: 12, taste: 1.6, horizon: 1, lateHorizon: 1,
-    callEdge: 1, missCall: 0.5, missExchange: 0.5, slip: 0.25, caution: 0, blindAt: 0.5, stopAt: 0.6,
-    courtesyAt: 0.3, vigilance: 0.2,
+    judge: 'count', decay: 0.45, scarcity: 0, greed: 0.3, focus: 12, passFocus: 12, taste: 2.2, horizon: 1, lateHorizon: 1,
+    callEdge: 1, missCall: 0.6, missExchange: 0.5, slip: 0.3, caution: 0, wary: 0, blindAt: 0.5, stopAt: 0.6,
+    courtesyAt: 0.3, vigilance: 0.2, countsDead: false,
   },
   intermediate: {
     judge: 'count', decay: 0.35, scarcity: 0.5, greed: 0.5, focus: 3, passFocus: 2, taste: 0.2, horizon: 1, lateHorizon: 1,
-    callEdge: 1, missCall: 0.05, missExchange: 0.05, slip: 0.02, caution: 0, blindAt: 0.3, stopAt: 0.5,
-    courtesyAt: 0.2, vigilance: 0.7,
+    callEdge: 1, missCall: 0.05, missExchange: 0.05, slip: 0.02, caution: 0.4, wary: 6, blindAt: 0.3, stopAt: 0.5,
+    courtesyAt: 0.2, vigilance: 0.7, countsDead: false,
   },
   expert: {
     judge: 'odds', decay: 0, scarcity: 1, greed: 0.8, focus: 2, passFocus: 1.3, taste: 0, horizon: 0.7, lateHorizon: 0.7,
-    callEdge: 1, missCall: 0, missExchange: 0, slip: 0, caution: 1, blindAt: 0.25, stopAt: 0.4,
-    courtesyAt: 0.15, vigilance: 0.9,
+    callEdge: 1, missCall: 0, missExchange: 0, slip: 0, caution: 1, wary: 0, blindAt: 0.25, stopAt: 0.4,
+    courtesyAt: 0.15, vigilance: 0.9, countsDead: true,
   },
 };

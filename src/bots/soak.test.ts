@@ -54,7 +54,7 @@ function play(seed: string, table: Table, rules: HouseRules, card: Card = BUNDLE
       const view = viewFor(state, seat);
       const difficulty = table[seat];
       const start = performance.now();
-      const choice = chooseBotAction({ view, card, difficulty, rng: rngs[seat] });
+      const choice = chooseBotAction({ view, card, difficulty, rng: rngs[seat], temper: `${seed}:bot${seat}` });
       const ms = performance.now() - start;
       if (!isOffered(view, choice)) throw new Error(`${seed}: not offered ${JSON.stringify(choice)}`);
       if (choice.type !== 'draw') {
