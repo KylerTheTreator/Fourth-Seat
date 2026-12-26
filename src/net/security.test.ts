@@ -1,0 +1,123 @@
+/** A guest is untrusted: whatever it sends, the game only moves by its own legal actions. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SEATS } from '../core';
+import { parseAction, parseGuestMessage, parseHostMessage, parseRoomCode, makeRoomCode } from './protocol';
+import { PROTOCOL_VERSION } from './types';
+import type { NetMessage, Transport } from './types';
+import { CODE, advance, openRoom, startOptions, token } from './testing/kit';
+
+vi.mock('../bots', () => import('./testing/fakeBots'));
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+/** A guest that says whatever it likes. */
+async function rogueTable() {
+  const { network, room } = await openRoom();
+  const link: Transport = await network.join(CODE);
+  const heard: any[] = [];
+  link.onMessage((message) => heard.push(message));
+  const say = async (message: unknown) => {
+    link.send(message as NetMessage);
+    await advance();
+  };
+  await say({ type: 'hello', protocol: PROTOCOL_VERSION, name: 'Mallory', token: token(1) });
+  const table = room.start(startOptions());
+  table.start();
+  await advance();
+  const view = () => heard.filter((m) => m.type === 'update').at(-1).update.snapshot.view;
+  const results = () => heard.filter((m) => m.type === 'actionResult');
+  return { network, table, link, heard, say, view, results };
+}
+
+describe('a malicious guest', () => {
+  it('cannot act for another seat, close windows or send nonsense', async () => {
+    const { table, say, view, results } = await rogueTable();
+    const events = table.getSnapshot().table.eventCount;
+    const ready = () => (table.getSnapshot().table.phase as { ready: boolean[] }).ready;
+    const theirs = view();
+    const hostTiles = table.getSnapshot().view!.rack.slice(0, 3);
+
+    let requestId = 0;
+    const attempt = (action: unknown) => say({ type: 'action', requestId: ++requestId, action });
+    for (const seat of SEATS) {
+      if (seat !== theirs.seat) await attempt({ type: 'pass', seat, tiles: hostTiles, blind: 0 });
+    }
+    // Their own seat, somebody else's tiles; too few; a move from another phase.
+    await attempt({ type: 'pass', seat: theirs.seat, tiles: hostTiles, blind: 0 });
+    await attempt({ type: 'pass', seat: theirs.seat, tiles: [theirs.rack[0]], blind: 0 });
+    await attempt({ type: 'discard', seat: theirs.seat, tile: theirs.rack[0] });
+    await attempt({ type: 'mahjong', seat: theirs.seat });
+    expect(results()).toHaveLength(7);
+    expect(results().every((r) => !r.result.ok)).toBe(true);
+
+    for (const junk of [
+      null, 1, 'hi', [], {}, { type: 'nope' }, { type: 'action' },
+      { type: 'action', requestId: 99, action: { type: 'closeCallWindow', tile: 1 } },
+      { type: 'action', requestId: 'x', action: { type: 'draw', seat: theirs.seat } },
+      { type: 'welcome', protocol: 1, player: 0 },
+      { type: 'seat', player: 9 },
+    ]) {
+      await say(junk);
+    }
+    expect(table.getSnapshot().table.eventCount).toBe(events);
+    expect(ready()[theirs.seat]).toBe(false);
+  });
+
+  it('cannot replay an action, and keeps its turn after refused ones', async () => {
+    const { table, say, view, results } = await rogueTable();
+    const theirs = view();
+    const action = { type: 'pass', seat: theirs.seat, tiles: theirs.rack.filter((t: number) => t < 144).slice(0, 3), blind: 0 };
+    for (let i = 0; i < 5; i++) await say({ type: 'action', requestId: i + 1, action: { ...action, tiles: [] } });
+    await say({ type: 'action', requestId: 9, action: { ...action, extra: 'ignored' } });
+    expect(results().at(-1)).toMatchObject({ requestId: 9, result: { ok: true } });
+    const count = results().length;
+    await say({ type: 'action', requestId: 9, action });
+    expect(results()).toHaveLength(count);
+    expect((table.getSnapshot().table.phase as { ready: boolean[] }).ready[theirs.seat]).toBe(true);
+  });
+
+  it('is rate limited, and cut off for persistent junk', async () => {
+    const { table, say, heard, link } = await rogueTable();
+    let left = false;
+    link.onPeer((e) => (left ||= e.type === 'left'));
+    const before = heard.length;
+    for (let i = 0; i < 500; i++) link.send({ type: 'ping' });
+    await advance();
+    expect(heard.filter((m, i) => i >= before && m.type === 'pong').length).toBeLessThanOrEqual(40);
+    await advance(5_000);
+    for (let i = 0; i < 30; i++) await say({ type: 'garbage' });
+    expect(left).toBe(true);
+    expect(table.getSnapshot().players[1].connected).toBe(false);
+  });
+
+  it('is turned away with the wrong protocol version', async () => {
+    const { network } = await openRoom();
+    const link = await network.join(CODE);
+    const heard: unknown[] = [];
+    link.onMessage((m) => heard.push(m));
+    link.send({ type: 'hello', protocol: 99, name: 'Old', token: token(2) });
+    await advance();
+    expect(heard).toContainEqual({ type: 'rejected', reason: 'version' });
+  });
+});
+
+describe('parsing', () => {
+  it('drops extra fields and refuses bad shapes', () => {
+    expect(parseAction({ type: 'discard', seat: 1, tile: 5, evil: true })).toEqual({ type: 'discard', seat: 1, tile: 5 });
+    expect(parseAction({ type: 'discard', seat: 4, tile: 5 })).toBeNull();
+    expect(parseAction({ type: 'discard', seat: 1, tile: 500 })).toBeNull();
+    expect(parseAction({ type: 'pass', seat: 1, tiles: [1, 1, 2], blind: 0 })).toBeNull();
+    expect(parseAction({ type: 'closeCallWindow', seat: 1, tile: 1 })).toBeNull();
+    expect(parseGuestMessage({ type: 'hello', protocol: 1, name: 'A', token: 'short' })).toBeNull();
+    expect(parseHostMessage({ type: 'update', seq: 1, full: true, update: { events: [], snapshot: {} } })).toBeNull();
+    expect(parseHostMessage({ type: 'rejected', reason: 'because' })).toBeNull();
+  });
+
+  it('reads room codes the way people type them', () => {
+    const code = makeRoomCode();
+    expect(parseRoomCode(` ${code.toLowerCase().slice(0, 2)}-${code.slice(2)} `)).toBe(code);
+    expect(parseRoomCode('ABC')).toBeNull();
+    expect(parseRoomCode('AAAAA')).toBeNull();
+  });
+});

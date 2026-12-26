@@ -1,0 +1,25 @@
+import { Suspense, lazy } from 'react';
+import type { TableClient } from '../../session/types';
+
+export interface LobbyScreenProps {
+  /** Room code from an invitation link. */
+  room?: string;
+  /** The game is ready: show the table for this client, and dispose it on exit. */
+  onPlay: (client: TableClient) => void;
+  /**
+   * Optional: leave the table and dispose the client, offered when a guest's game has ended for good. Without it the
+   * guest is only taken home.
+   */
+  onEnd?: () => void;
+}
+
+const Lobby = lazy(() => import('./Lobby').then((module) => ({ default: module.Lobby })));
+
+/** Online play: create or join a room. */
+export function LobbyScreen(props: LobbyScreenProps) {
+  return (
+    <Suspense fallback={<p role="status">Loading online play…</p>}>
+      <Lobby {...props} />
+    </Suspense>
+  );
+}
