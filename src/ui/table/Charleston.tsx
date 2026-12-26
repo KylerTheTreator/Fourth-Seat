@@ -6,7 +6,7 @@ import { Avatar, Button, Icon, SegmentedControl } from '../kit';
 import type { IconName } from '../kit';
 import { Tile } from '../Tile';
 import { CardTool, SortTool } from './Board';
-import { useTable } from './context';
+import { useReportSelection, useTable } from './context';
 import { listNames } from './describe';
 import { CoachButton, MenuButton } from './Hud';
 import type { CoachToggle } from './Hud';
@@ -56,7 +56,7 @@ function Plan({ to, ready, children }: { to: PassDirection | null; ready: readon
     const player = playerAt(snapshot, at);
     const position = relativePosition(me, at);
     return (
-      <div className={`tbl-plan-seat is-${place}${position === to ? ' is-to' : ''}`}>
+      <div data-anchor={`seat-${at}`} className={`tbl-plan-seat is-${place}${position === to ? ' is-to' : ''}`}>
         <Avatar name={player.name} avatar={player.avatar} chair={player.index} wind={windOf(at)} />
         <span>
           {player.name}
@@ -97,9 +97,10 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
   const phase = view.phase;
   const step = phase.type === 'charleston' ? `${phase.round}${phase.direction}${phase.mustPassOwn}` : phase.type;
   const [choice, setChoice] = useState<{ step: string; tiles: TileId[]; blind: Blind }>({ step: '', tiles: [], blind: 0 });
+  const current = choice.step === step ? choice : { step, tiles: [], blind: 0 as Blind };
+  useReportSelection(current.tiles, current.blind);
   if (phase.type !== 'charleston' && phase.type !== 'charlestonVote' && phase.type !== 'courtesy') return null;
 
-  const current = choice.step === step ? choice : { step, tiles: [], blind: 0 as Blind };
   const pass = legalOf(view, 'pass');
   const courtesy = legalOf(view, 'courtesy');
   const vote = legalOf(view, 'charlestonVote');
@@ -181,7 +182,7 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
           </div>
         )}
         {pass && pass.maxBlind > 0 && !done && (
-          <div className="tbl-blind">
+          <div className="tbl-blind" data-anchor="blind">
             <p>Pass on tiles from {giver} without looking</p>
             <SegmentedControl<Blind>
               label="Blind tiles"
@@ -212,8 +213,8 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
         <CardTool />
         {vote ? (
           <>
-            <Button onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: true })}>Stop here</Button>
-            <Button variant="primary" onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: false })}>
+            <Button data-anchor="vote-stop" onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: true })}>Stop here</Button>
+            <Button variant="primary" data-anchor="vote-continue" onClick={() => void act({ type: 'charlestonVote', seat: view.seat, stop: false })}>
               Go again
             </Button>
           </>
@@ -226,7 +227,7 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
             </Button>
           )
         ) : (
-          <Button variant="primary" disabled={phase.type === 'charleston' && missing !== 0} onClick={send}>
+          <Button variant="primary" data-anchor={phase.type === 'courtesy' ? 'courtesy' : 'pass'} disabled={phase.type === 'charleston' && missing !== 0} onClick={send}>
             {phase.type === 'courtesy'
               ? tiles.length
                 ? `Offer ${tiles.length} ${tiles.length === 1 ? 'tile' : 'tiles'}`

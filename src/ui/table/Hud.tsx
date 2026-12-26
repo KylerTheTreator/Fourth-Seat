@@ -51,11 +51,11 @@ export function Hud({ coach }: { coach: CoachToggle | null }) {
     <header className="tbl-hud">
       <MenuButton />
       {canDraw ? (
-        <button type="button" className={`${className} can-draw`} onClick={() => void act({ type: 'draw', seat: snapshot.view!.seat })}>
+        <button type="button" data-anchor="wall" className={`${className} can-draw`} onClick={() => void act({ type: 'draw', seat: snapshot.view!.seat })}>
           {wall}
         </button>
       ) : (
-        <div className={className}>{wall}</div>
+        <div data-anchor="wall" className={className}>{wall}</div>
       )}
       <CoachButton coach={coach} />
     </header>

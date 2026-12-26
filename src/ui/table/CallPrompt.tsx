@@ -22,7 +22,7 @@ export function CallPrompt({ call }: { call: CallState }) {
   const { options, current } = call;
   return (
     <div className="tbl-prompt" role="dialog" aria-label={`Call ${tileName(call.tile)}?`}>
-      <div className="tbl-prompt-head">
+      <div className="tbl-prompt-head" data-anchor="last-discard">
         <Tile kind={kindOf(call.tile)} id={call.tile} size="lg" />
         <div>
           <h2>{tileName(call.tile)}</h2>
@@ -73,14 +73,14 @@ export function CallActions({ call }: { call: CallState }) {
   const { passAndPlay } = useTable();
   return (
     <footer className="tbl-acts is-call">
-      <Button onClick={call.pass}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
+      <Button data-anchor="claim-pass" onClick={call.pass}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
       {call.options.length > 0 && (
-        <Button variant="primary" disabled={!call.current} onClick={call.call}>
+        <Button variant="primary" data-anchor="call" disabled={!call.current} onClick={call.call}>
           {call.current ? `Call ${GROUP_NAMES[call.current.size]}` : 'Call'}
         </Button>
       )}
       {call.canMahjong && (
-        <Button variant="mahjong" onClick={call.mahjong}>
+        <Button variant="mahjong" data-anchor="mahjong" onClick={call.mahjong}>
           Mahjong!
         </Button>
       )}

@@ -152,7 +152,7 @@ export function Rack(props: RackProps) {
   if (tiers.length > 2) tiers.splice(1, tiers.length - 1, slots.slice(TIER));
 
   return (
-    <div ref={root} className={`tbl-rack${drag ? ' is-dragging' : ''}`} role="group" aria-label="Your rack">
+    <div ref={root} data-anchor="rack" className={`tbl-rack${drag ? ' is-dragging' : ''}`} role="group" aria-label="Your rack">
       {tiers.map((tier, t) => (
         <div key={t} className="tbl-tier">
           {tier.map((tile, i) => cell(tile, t * TIER + i))}

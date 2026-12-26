@@ -1,0 +1,220 @@
+/* After design/mockups/css/home.css: four tiles, then menu slabs cut like the tiles. */
+.app-home {
+  gap: 8px;
+  padding-top: 6px;
+}
+.app-home-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-sm);
+  color: var(--on-felt-2);
+  font-variant-numeric: tabular-nums;
+}
+.app-home-settings {
+  display: grid;
+  place-items: center;
+  width: var(--app-touch);
+  height: var(--app-touch);
+  border-radius: var(--r-full);
+  background: var(--felt-well);
+  color: var(--on-felt);
+}
+.app-home-settings svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.app-home-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+.app-home-deal {
+  --tw: clamp(48px, 16vw, 72px);
+  display: flex;
+  gap: 7px;
+  margin-top: 16px;
+}
+.app-home-deal .tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.app-home-deal .tile:nth-child(1) {
+  rotate: -3deg;
+}
+.app-home-deal .tile:nth-child(3) {
+  rotate: 2deg;
+}
+/* The fourth is still taking its seat. */
+.app-home-deal .tile:nth-child(4) {
+  translate: 5px -14px;
+  rotate: 11deg;
+}
+.app-home-hero h1 {
+  margin: 8px 0 0;
+  font: 400 clamp(2.4rem, 13vw, 3.6rem) / 1 var(--font-display);
+}
+.app-home-hero p {
+  margin: 0;
+  color: var(--on-felt-2);
+}
+
+.app-home-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 11px;
+}
+.app-slab {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 68px;
+  padding: 10px 13px;
+  border-radius: 17px;
+  color: var(--text);
+  text-decoration: none;
+  background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 60%, var(--tile-face-lo));
+  box-shadow:
+    0 3px 0 var(--tile-lip),
+    0 7px 0 var(--tile-base),
+    0 12px 18px var(--shadow-cast);
+  margin-bottom: 4px;
+}
+:root[data-theme='dark'] .app-slab {
+  background: linear-gradient(168deg, var(--surface-2), var(--surface));
+  box-shadow:
+    0 3px 0 var(--felt-lo),
+    0 6px 0 var(--tile-base-deep),
+    0 12px 18px var(--shadow-cast);
+}
+.app-slab:active {
+  translate: 0 3px;
+}
+.app-slab b {
+  font: 400 1.15rem / 1.1 var(--font-display);
+}
+.app-slab small {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+/* Beats the dark-theme slab rule above. */
+.app-home-menu .app-slab.app-slab-soon {
+  background: var(--felt-well);
+  color: var(--on-felt);
+  box-shadow: inset 0 0 0 1.5px var(--felt-line);
+}
+.app-slab-soon small {
+  color: var(--on-felt-2);
+}
+.app-slab-big {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  align-content: center;
+  min-height: 80px;
+  padding-inline: 16px;
+}
+.app-slab-big b {
+  grid-column: 1;
+  font-size: 1.65rem;
+}
+.app-slab-big small {
+  grid-column: 1;
+}
+.app-slab-go {
+  grid-area: 1 / 2 / span 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--on-brass);
+  background: linear-gradient(var(--brass-hi), var(--brass) 60%);
+  box-shadow: 0 3px 0 var(--brass-lo);
+}
+.app-slab-go svg {
+  width: 24px;
+  height: 24px;
+}
+.app-home-resume,
+.app-home-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--app-touch);
+  border: 0;
+  border-radius: var(--app-radius);
+  background: none;
+  color: var(--on-felt);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.app-home-resume {
+  grid-column: 1 / -1;
+}
+.app-home-resume small {
+  font-weight: 400;
+  color: var(--on-felt-2);
+}
+.app-home-menu .app-error {
+  grid-column: 1 / -1;
+}
+.app-home-link {
+  background: var(--felt-well);
+}
+:is(.app-slab, .app-home-resume, .app-home-link, .app-home-settings):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Short phones: keep the whole menu on screen. */
+@media (max-height: 700px) {
+  .app-home-deal {
+    --tw: 44px;
+    margin-top: 4px;
+  }
+  .app-home-hero h1 {
+    margin-top: 0;
+    font-size: 2.4rem;
+  }
+  .app-home-menu {
+    gap: 10px;
+  }
+  .app-slab {
+    min-height: 60px;
+  }
+  .app-slab-big {
+    min-height: 72px;
+  }
+}
+
+/* Landscape phones: title beside the menu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-screen > .app-home {
+    max-width: 48rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+  }
+  .app-home-top {
+    grid-column: 1 / -1;
+  }
+}

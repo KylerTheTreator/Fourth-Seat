@@ -58,7 +58,7 @@ export function Opponent({ seat, position, swappable }: OpponentProps) {
     </span>
   );
   const melds = exposures.length > 0 && (
-    <span className="tbl-melds">
+    <span className="tbl-melds" data-anchor={`exposures-${seat}`}>
       {exposures.map((exposure) => (
         <Meld key={exposure.id} exposure={exposure} canSwap={swappable.has(exposure.id)} />
       ))}
@@ -68,6 +68,7 @@ export function Opponent({ seat, position, swappable }: OpponentProps) {
   return (
     <button
       type="button"
+      data-anchor={`seat-${seat}`}
       className={classes.join(' ')}
       aria-label={`${player.name}, ${position}: ${note}, ${rackCount} concealed tiles, ${exposures.length} exposed groups. Look closer`}
       onClick={() => openSheet({ type: 'seat', seat })}

@@ -114,6 +114,7 @@ function CardSheet({ onClose }: { onClose: () => void }) {
   const { view, card, table } = snapshot;
   const analysis = view && view.phase.type !== 'gameOver' ? analyzeCard(card, view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)) : [];
   const possible = analysis.filter((hand) => hand.possible);
+  const impossible = analysis.filter((hand) => !hand.possible).map((hand) => hand.handId);
   const mineExposed = table.seats[me].exposures.length > 0;
   return (
     <Sheet
@@ -124,11 +125,7 @@ function CardSheet({ onClose }: { onClose: () => void }) {
       tall
       className="tbl-card-sheet"
     >
-      <CardView
-        card={card}
-        dimmed={analysis.filter((hand) => !hand.possible).map((hand) => hand.handId)}
-        highlight={settings.coach ? possible.slice(0, 3).map((hand) => hand.handId) : undefined}
-      />
+      <CardView card={card} filterable analysis={settings.coach && analysis.length ? analysis : undefined} dimmed={impossible} />
     </Sheet>
   );
 }

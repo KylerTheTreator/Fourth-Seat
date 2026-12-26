@@ -11,7 +11,7 @@ export interface TileProps {
    * A container that sets the CSS variable --tw decides the width instead (rows of tiles that must fit do this).
    */
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  /** Physical tile; only used to vary the flower drawing. */
+  /** Physical tile: picks one of the eight flower drawings and is exposed as data-tile-id. */
   id?: TileId;
   /** Lifted, with a brass outline. */
   selected?: boolean;
@@ -50,6 +50,7 @@ export function Tile(props: TileProps) {
   ]
     .filter(Boolean)
     .join(' ');
+  const tileId = kind !== null && id !== undefined && id >= 0 ? id : undefined;
   const art = symbol && (
     <svg aria-hidden="true" focusable="false">
       <use href={`#${symbol}`} />
@@ -57,13 +58,13 @@ export function Tile(props: TileProps) {
   );
   if (onClick) {
     return (
-      <button type="button" className={classes} aria-label={label} aria-pressed={selected} disabled={disabled} onClick={onClick}>
+      <button type="button" data-tile-id={tileId} className={classes} aria-label={label} aria-pressed={selected} disabled={disabled} onClick={onClick}>
         {art}
       </button>
     );
   }
   return (
-    <span className={classes} role="img" aria-label={label}>
+    <span data-tile-id={tileId} className={classes} role="img" aria-label={label}>
       {art}
     </span>
   );

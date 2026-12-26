@@ -36,7 +36,7 @@ export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
 
   return (
     <section className={`tbl-pool${hovering !== null ? ' is-drop' : ''}`} aria-label="Discards">
-      <div ref={grid} className="tbl-discards" style={style} role="list" aria-label={`${settled.length} earlier discards`}>
+      <div ref={grid} data-anchor="discards" className="tbl-discards" style={style} role="list" aria-label={`${settled.length} earlier discards`}>
         {settled.map(({ id }) => (
           <span key={id} role="listitem">
             <Tile kind={kindOf(id)} id={id} size="sm" flat />
@@ -44,7 +44,7 @@ export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
         ))}
       </div>
       {latest && !hideLatest && (
-        <div key={latest.id} className={`tbl-latest from-${relativePosition(me, latest.by)}`}>
+        <div key={latest.id} data-anchor="last-discard" className={`tbl-latest from-${relativePosition(me, latest.by)}`}>
           <Tile kind={kindOf(latest.id)} id={latest.id} size="lg" className="is-latest" />
           <p>
             {name} discarded <b>{tileName(latest.id)}</b>

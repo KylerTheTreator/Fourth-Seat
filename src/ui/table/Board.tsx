@@ -5,7 +5,7 @@ import type { TileId } from '../../core';
 import { Avatar, Button, Icon, toast } from '../kit';
 import type { IconName } from '../kit';
 import { CallActions, CallPrompt, ClaimButtons } from './CallPrompt';
-import { useTable } from './context';
+import { useReportSelection, useTable } from './context';
 import { describeStatus } from './describe';
 import { Hud } from './Hud';
 import type { CoachToggle } from './Hud';
@@ -20,9 +20,9 @@ import './table.css';
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 
-export function Tool({ icon, badge, label, onClick, glow }: { icon: IconName; label: string; badge?: number; glow?: boolean; onClick: () => void }) {
+export function Tool({ icon, badge, label, onClick, glow, anchor }: { icon: IconName; label: string; badge?: number; glow?: boolean; anchor?: string; onClick: () => void }) {
   return (
-    <button type="button" className={`tbl-tool${glow ? ' is-glow' : ''}`} onClick={onClick}>
+    <button type="button" data-anchor={anchor} className={`tbl-tool${glow ? ' is-glow' : ''}`} onClick={onClick}>
       <Icon name={icon} />
       {label}
       {badge ? <span className="ui-badge">{badge}</span> : null}
@@ -34,6 +34,7 @@ export function SortTool({ rack }: { rack: RackControl }) {
   return (
     <Tool
       icon="sort"
+      anchor="sort"
       label="Sort"
       onClick={() => toast(rack.pressSort() === 'suit' ? 'Sorted by suit' : 'Sorted by number', { durationMs: 1400 })}
     />
@@ -42,7 +43,7 @@ export function SortTool({ rack }: { rack: RackControl }) {
 
 export function CardTool() {
   const { openSheet } = useTable();
-  return <Tool icon="card" label="Card" onClick={() => openSheet({ type: 'card' })} />;
+  return <Tool icon="card" anchor="card" label="Card" onClick={() => openSheet({ type: 'card' })} />;
 }
 
 export interface BoardProps {
@@ -72,6 +73,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const strict = table.rules.mahjongMode === 'strict';
   const lifted = selected !== null && view?.rack.includes(selected) ? selected : null;
   const status = describeStatus(snapshot);
+  useReportSelection(call ? [...call.picked] : lifted !== null ? [lifted] : []);
   const mine = table.seats[me];
   const self = playerAt(snapshot, me);
 
@@ -142,14 +144,14 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
       <Opponent seat={rightOf(me)} position="right" swappable={swapIds} />
       {call && <div className="tbl-scrim" />}
 
-      <section className={`tbl-mine${mine.exposures.length > 1 ? ' is-stacked' : ''}${mine.exposures.length > 2 ? ' is-crowded' : ''}${myTurn ? ' is-turn' : ''}`}>
+      <section data-anchor={`seat-${me}`} className={`tbl-mine${mine.exposures.length > 1 ? ' is-stacked' : ''}${mine.exposures.length > 2 ? ' is-crowded' : ''}${myTurn ? ' is-turn' : ''}`}>
         {!view && <Avatar name={self.name} avatar={self.avatar} chair={self.index} wind={windOf(me)} />}
         <div className="tbl-say" role="status">
           <b>{view ? status.title : self.name}</b>
           <span>{view ? status.detail : `${signed(self.score)} · ${status.title}`}</span>
         </div>
         {mine.exposures.length > 0 && (
-          <button type="button" className="tbl-melds" aria-label="Your exposed groups. Look closer" onClick={() => openSheet({ type: 'seat', seat: me })}>
+          <button type="button" data-anchor={`exposures-${me}`} className="tbl-melds" aria-label="Your exposed groups. Look closer" onClick={() => openSheet({ type: 'seat', seat: me })}>
             {mine.exposures.map((exposure) => (
               <Meld key={exposure.id} exposure={exposure} canSwap={swapIds.has(exposure.id)} />
             ))}
@@ -201,6 +203,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
             <Button onClick={client.hideRack}>Hide my tiles</Button>
           ) : (
             <Button
+              data-anchor="discard"
               variant={mahjong ? 'plain' : 'primary'}
               icon={mahjong ? undefined : 'up'}
               disabled={!discards || lifted === null || !discards.tiles.includes(lifted)}
@@ -211,7 +214,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
             </Button>
           )}
           {mahjong && (
-            <Button variant="mahjong" onClick={declare}>
+            <Button variant="mahjong" data-anchor="mahjong" onClick={declare}>
               Mahjong!
             </Button>
           )}

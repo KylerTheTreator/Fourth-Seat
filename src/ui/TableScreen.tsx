@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { TileId } from '../core';
 import type { SeatAction } from '../engine/types';
 import type { TableClient, TableSnapshot } from '../session/types';
-import { useDisplaySettings } from './display';
+import { useSettings } from '../shared';
 import { playSound, vibrate } from './feedback';
 import { ConfirmDialog, Toaster, toast } from './kit';
 import { Board } from './table/Board';
@@ -28,6 +28,8 @@ export interface TableScreenProps {
    * snapshot.view is not null. Call `onSuggest` with rack tile ids to highlight.
    */
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void) => ReactNode;
+  /** Called when the selected rack tiles or the number of blind tiles change (tutorial steps wait for this). */
+  onSelectionChange?: (selection: { tiles: TileId[]; blind: number }) => void;
 }
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
@@ -53,8 +55,8 @@ function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: ()
 }
 
 /** The whole in-game screen for every mode, including the handoff, public and results screens. */
-export function TableScreen({ client, onExit, renderCoach }: TableScreenProps) {
-  useDisplaySettings();
+export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: TableScreenProps) {
+  const settings = useSettings();
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   const events = useTableEvents(client);
   const rack = useRack(snapshot);
@@ -109,6 +111,18 @@ export function TableScreen({ client, onExit, renderCoach }: TableScreenProps) {
     [client],
   );
 
+  const selectionListener = useRef(onSelectionChange);
+  useEffect(() => {
+    selectionListener.current = onSelectionChange;
+  });
+  const reported = useRef('|0');
+  const reportSelection = useCallback((tiles: readonly TileId[], blind: number) => {
+    const key = `${tiles.join()}|${blind}`;
+    if (key === reported.current) return;
+    reported.current = key;
+    selectionListener.current?.({ tiles: [...tiles], blind });
+  }, []);
+
   const value = useMemo<TableContextValue>(
     () => ({
       client,
@@ -120,8 +134,9 @@ export function TableScreen({ client, onExit, renderCoach }: TableScreenProps) {
       ask: setQuestion,
       openSheet,
       suggested,
+      reportSelection,
     }),
-    [client, snapshot, act, openSheet, suggested],
+    [client, snapshot, act, openSheet, suggested, reportSelection],
   );
 
   const suggest = useCallback((tiles: number[]) => {
@@ -163,7 +178,11 @@ export function TableScreen({ client, onExit, renderCoach }: TableScreenProps) {
 
   return (
     <TableContext.Provider value={value}>
-      <div className="tbl-screen" data-motion={snapshot.speed === 'instant' ? 'off' : undefined}>
+      <div
+        className="tbl-screen"
+        data-motion={snapshot.speed === 'instant' ? 'off' : undefined}
+        data-labels={settings.tileLabels || settings.largeTiles ? undefined : 'off'}
+      >
         {screen}
         <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} onExit={onExit} />
         <ConfirmDialog
