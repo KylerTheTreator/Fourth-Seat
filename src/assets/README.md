@@ -1,0 +1,1 @@
+Imported static assets (SVG, audio), fingerprinted by Vite. Original or licence-free work only. One subfolder per team: `tiles/` and `sounds/` (UI), `app/` (App), `tutorial/` (Tutorial). Files that need a fixed URL (PWA icons) go in `/public`.

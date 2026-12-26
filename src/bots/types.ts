@@ -1,0 +1,23 @@
+/** BOT CONTRACTS.  Owner: Bots team. */
+import type { Card } from '../card/types';
+import type { Rng } from '../core';
+import type { SeatAction, SeatView } from '../engine/types';
+
+export type BotDifficulty = 'beginner' | 'intermediate' | 'expert';
+
+/** All a bot may use. It must not import GameState or touch the engine's hidden data. */
+export interface BotContext {
+  view: SeatView;
+  /** The card in play (view.cardId === card.id). */
+  card: Card;
+  difficulty: BotDifficulty;
+  /** Seeded by the session. The only allowed source of randomness, so games can be replayed. */
+  rng: Rng;
+}
+
+/**
+ * Synchronous and stateless: same view + card + rng state = same action.
+ * Called only when view.legal is not empty; must return an action allowed by view.legal, with seat = view.seat.
+ * Budget: about 50 ms on a mid-range phone. Pacing ("thinking" time) is the session's job, not the bot's.
+ */
+export type ChooseAction = (ctx: BotContext) => SeatAction;

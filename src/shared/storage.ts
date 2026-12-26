@@ -1,0 +1,46 @@
+/** All localStorage access goes through here: prefixed keys, JSON, and never throws (private mode, quota). */
+
+export const STORAGE_KEYS = {
+  settings: 'amj.settings.v1',
+  /** User-made and imported cards: Card[] (features/cards). */
+  cards: 'amj.cards.v1',
+  /** SavedSession (session). */
+  resumableGame: 'amj.game.v1',
+  /** Games played/won etc. (app). */
+  stats: 'amj.stats.v1',
+  /** Last new-game choices (app). */
+  newGame: 'amj.newGame.v1',
+  /** Finished lessons (features/tutorial). */
+  tutorial: 'amj.tutorial.v1',
+  /** Name and reconnect token (net). */
+  net: 'amj.net.v1',
+} as const;
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+
+/** Parsed value, or null if missing or unreadable. The caller must validate it: it may come from an older version. */
+export function loadJson(key: StorageKey): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** false if it could not be saved. */
+export function saveJson(key: StorageKey, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeKey(key: StorageKey): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage unavailable: nothing to remove.
+  }
+}

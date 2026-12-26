@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, href, loadJson, parseHash, parseSettings, saveJson, STORAGE_KEYS } from './index';
+import type { Route } from './index';
+
+describe('routes', () => {
+  it('round-trips every route', () => {
+    const routes: Route[] = [
+      { name: 'home' }, { name: 'newGame' }, { name: 'table' }, { name: 'cards' },
+      { name: 'cardEditor', cardId: 'user:a/b c' }, { name: 'importCard', code: 'x+/=' },
+      { name: 'tutorial' }, { name: 'tutorial', lessonId: 'tiles' }, { name: 'settings' },
+      { name: 'online' }, { name: 'online', room: 'ABCD' },
+    ];
+    for (const route of routes) expect(parseHash(href(route))).toEqual(route);
+  });
+  it('falls back to home', () => {
+    for (const hash of ['', '#', '#/nope', '#/%E0%A4%A']) expect(parseHash(hash)).toEqual({ name: 'home' });
+  });
+});
+
+describe('settings', () => {
+  it('ignores bad stored values', () => {
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings({ sound: 'no', theme: 'pink', haptics: false, extra: 1 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      haptics: false,
+    });
+  });
+});
+
+describe('storage', () => {
+  it('never throws when localStorage is unusable', () => {
+    expect(loadJson(STORAGE_KEYS.stats)).toBeNull();
+    expect(() => saveJson(STORAGE_KEYS.stats, {})).not.toThrow();
+  });
+});
