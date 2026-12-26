@@ -46,7 +46,7 @@ export function know(view: SeatView): Knowledge {
     for (const e of seat.exposures) {
       for (const t of e.tiles) {
         live[kindAt(t)]--;
-        if (isJoker(t) && !(seat.dead && !view.rules.deadHandJokersExchangeable)) swappable[kindIndex(e.kind)]++;
+        if (isJoker(t) && tradable(view, seat.dead, e)) swappable[kindIndex(e.kind)]++;
       }
     }
   }
@@ -57,6 +57,12 @@ export function know(view: SeatView): Knowledge {
   }
   const players = view.seats.filter((s) => !s.dead).length;
   return { view, have, live, unseen: Math.max(1, unseen), draws: view.wallCount / Math.max(1, players), swappable };
+}
+
+/** R10.8: the jokers of a dead hand stay available, except in the exposure that broke it and later ones. */
+function tradable(view: SeatView, dead: SeatView['seats'][number]['dead'], exposure: Exposure): boolean {
+  if (!dead) return true;
+  return view.rules.deadHandJokersExchangeable && (dead.exposureId === null || exposure.id < dead.exposureId);
 }
 
 export const shape = (e: Exposure): { kind: TileKind; size: number } => ({ kind: e.kind, size: e.tiles.length });

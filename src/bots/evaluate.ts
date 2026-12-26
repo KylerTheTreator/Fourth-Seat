@@ -39,8 +39,23 @@ function oddsTable(drawRate: number, claimRate: number): Odds {
   return odds;
 }
 
+/** Taste fades as a hand gets close, fastest near the end: full weight from this many missing tiles on, none with one missing. */
+const FADE = 5;
+
+export interface EvaluatorOptions {
+  /** Draws to count on top of the wall (passes still to come). */
+  extraDraws?: number;
+  focus?: number;
+  /** The call being judged puts a joker on the table. */
+  jokerShown?: boolean;
+  /** Copies still to be had per kind, if not those of the knowledge. */
+  live?: Int8Array;
+}
+
 export class Evaluator {
   private readonly worth: Float64Array;
+  /** Taste per card hand and distance: FADE entries per hand. */
+  private readonly liking: Float64Array;
   private readonly odds: Odds;
   private readonly live: Int8Array;
   private readonly jokersToCome: number;
@@ -57,9 +72,10 @@ export class Evaluator {
     readonly plans: Plans,
     private readonly profile: Profile,
     taste: (handId: string) => number,
-    options: { extraDraws?: number; focus?: number } = {},
+    options: EvaluatorOptions = {},
   ) {
-    const { live, unseen, draws, view, swappable } = knowledge;
+    const { unseen, draws, view, swappable } = knowledge;
+    const live = options.live ?? knowledge.live;
     this.live = live;
     this.focus = options.focus ?? profile.focus;
     const late = 1 - Math.min(1, view.wallCount / 99);
@@ -72,8 +88,10 @@ export class Evaluator {
     let jokers = live[JOKER];
     for (let k = 0; k < NATURAL_KINDS; k++) jokers += Math.min(live[k], 2 * swappable[k]);
     this.jokersToCome = jokers;
-    this.worth = Float64Array.from(plans.hands, (h) => (h.value / 25) ** profile.greed * taste(h.id));
-    this.bonus = Float64Array.from(plans.hands, (h) => (!ownJokers(view) && h.groups.some((g) => g.size >= 3) ? 1 + JOKERLESS_HOPE : 1));
+    this.worth = Float64Array.from(plans.hands, (h) => (h.value / 25) ** profile.greed);
+    this.liking = Float64Array.from({ length: plans.hands.length * FADE }, (_, i) => taste(plans.hands[Math.floor(i / FADE)].id) ** (((i % FADE) / (FADE - 1)) ** 2));
+    const shown = options.jokerShown || ownJokers(view);
+    this.bonus = Float64Array.from(plans.hands, (h) => (!shown && h.groups.some((g) => g.size >= 3) ? 1 + JOKERLESS_HOPE : 1));
   }
 
   /** Worth of one plan with these concealed tiles: value x chance. 0 = hopeless. */
@@ -99,8 +117,15 @@ export class Evaluator {
     }
     const jokers = have[JOKER] < missingHigh ? have[JOKER] : missingHigh;
     const distance = missingLow + missingHigh - jokers;
-    let worth = this.worth[hand[p]];
-    if (this.profile.judge === 'count') return worth * this.countOdds(p, have, distance);
+    const nearness = distance <= 1 ? 0 : distance >= FADE ? FADE - 1 : distance - 1;
+    let worth = this.worth[hand[p]] * this.liking[hand[p] * FADE + nearness];
+    if (this.profile.judge === 'count') {
+      // Tiles that no longer exist must all be jokers.
+      let gone = 0;
+      for (let i = 0; i < open; i++) gone += Math.max(0, gaps[i] - live[gapKinds[i]]);
+      if (gone > have[JOKER] + this.jokersToCome) return 0;
+      return worth * this.countOdds(p, have, distance + Math.max(0, gone - have[JOKER]));
+    }
     if (jokers === 0) worth *= this.bonus[hand[p]];
     if (distance === 0) return worth;
 
@@ -153,6 +178,20 @@ export class Evaluator {
       if (have[k] < low[e] + high[e] && this.live[k] <= 1) chance *= 1 - scarcity * (this.live[k] === 0 ? 1 : 0.5);
     }
     return chance;
+  }
+
+  /** Do these concealed tiles complete a plan? */
+  completes(have: Uint8Array): boolean {
+    const { count, start, kind, low, high } = this.plans;
+    for (let p = 0; p < count; p++) {
+      let jokers = have[JOKER];
+      for (let e = start[p], end = start[p + 1]; e < end && jokers >= 0; e++) {
+        const spare = have[kind[e]] - low[e];
+        jokers -= spare < 0 ? Infinity : Math.max(0, high[e] - spare);
+      }
+      if (jokers >= 0) return true;
+    }
+    return false;
   }
 
   /** Plans worth looking at for this rack and for racks that differ by a tile or two. */
