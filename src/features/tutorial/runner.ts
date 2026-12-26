@@ -35,6 +35,8 @@ export interface RunState {
   offerHelp: boolean;
   /** The table, while the lesson is at one. */
   table: ScriptedTable | null;
+  /** Changes with every new position, so the screen starts a fresh table (nothing lifted, nothing chosen). */
+  tableKey: number;
   questionIndex: number;
   /** Options tried for this question. The question is settled once it includes the right one. */
   tried: number[];
@@ -49,7 +51,7 @@ const HELP_AFTER = 2;
 /** Harmless at any time. */
 const FREE_ANCHORS = ['card', 'sort'];
 /** Parts that are looked at rather than pressed: no need to scold anyone for touching them. */
-const isScenery = (anchor: string | undefined): boolean => !anchor || /^(rack|wall|discards|last-discard|seat-|exposures-)/.test(anchor);
+const isScenery = (anchor: string | undefined): boolean => !anchor || /^(rack|wall|discards|last-discard|winning-hand|payments|seat-|exposures-)/.test(anchor);
 
 interface Verdict {
   through: boolean;
@@ -74,8 +76,8 @@ export class LessonRunner {
   private readonly delayMs: number;
   private readonly schedule?: Schedule;
   private selection: { tiles: readonly TileId[]; blind: number } = { tiles: [], blind: 0 };
-  /** One client for the whole lesson, so the table on screen stays mounted. */
   private client: ScriptedTable | null = null;
+  private tableKey = 0;
   /** Steps before this one are being replayed: no pauses, no redraws. */
   private target = 0;
   private disposed = false;
@@ -148,17 +150,20 @@ export class LessonRunner {
       case 'select':
       case 'action': {
         const touch = gate.type === 'select' ? gate.tiles : (gate.touch ?? '');
-        const buttons: string[] = gate.type === 'select' ? ['blind'] : (gate.buttons ?? []);
+        const buttons: string[] = gate.buttons ?? [];
+        const no = gate.type === 'select' && gate.hint ? { ...fallback, say: gate.hint } : fallback;
         if (where === 'rack') {
           if (kind && kinds(touch).includes(kind)) return { through: true };
           const wrong = gate.type === 'action' && kind ? gate.wrong?.(kind) : null;
-          return wrong ? { through: false, say: wrong } : fallback;
+          return wrong ? { through: false, say: wrong } : no;
         }
         // A tile on the table counts as part of the area it lies in (an exposure, the discards).
         if (anchor && buttons.includes(anchor)) return { through: true };
-        return isScenery(anchor) ? { through: false } : fallback;
+        return isScenery(anchor) ? { through: false } : no;
       }
       case 'anchor':
+        // Learning to sort: tiles may be dragged about meanwhile.
+        if (gate.anchor === 'sort' && where === 'rack') return { through: true };
         return isScenery(anchor) ? { through: false } : fallback;
     }
   }
@@ -167,6 +172,11 @@ export class LessonRunner {
   selectionChanged(tiles: readonly TileId[], blind: number): void {
     this.selection = { tiles, blind };
     this.checkSelection();
+  }
+
+  /** What is lifted now; "Show me" works from it. */
+  get chosen(): { tiles: readonly TileId[]; blind: number } {
+    return this.selection;
   }
 
   /** A hand on the card, or 'none'. */
@@ -207,12 +217,16 @@ export class LessonRunner {
     const step = this.lesson.steps[0];
     return {
       phase: 'steps', stepIndex: 0, step, gate: step.gate ?? NEXT, busy: false, note: null, nudges: 0,
-      offerHelp: false, table: null, questionIndex: 0, tried: [],
+      offerHelp: false, table: null, tableKey: this.tableKey, questionIndex: 0, tried: [],
     };
   }
 
-  /** Jump to a step by playing everything before it at once. */
+  /**
+   * Jump to a step by playing everything before it at once. Tiles chosen on the table cannot be replayed, so a step
+   * that builds on a choice starts from that choice.
+   */
   private goTo(index: number): void {
+    while (this.lesson.steps[index - 1]?.gate?.type === 'select') index--;
     this.client?.stop();
     this.target = index;
     this.state = this.fresh();
@@ -242,9 +256,11 @@ export class LessonRunner {
         this.client.onAccepted = this.accepted;
       }
       table = this.client;
+      this.tableKey++;
+      this.selection = { tiles: [], blind: 0 };
     }
     // While opponents play, the text is already there to read; the gate opens when they are done.
-    this.set({ stepIndex: index, step, gate: step.gate ?? NEXT, note: null, nudges: 0, offerHelp: false, table });
+    this.set({ stepIndex: index, step, gate: step.gate ?? NEXT, note: null, nudges: 0, offerHelp: false, table, tableKey: this.tableKey });
     this.play(step.enter, () => this.checkSelection());
   }
 

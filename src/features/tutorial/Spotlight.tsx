@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { kindOf } from '../../core';
-import type { Glow } from './lessons';
+import type { Anchor, Glow } from './lessons';
 import { kinds } from './rig';
 import type { ScriptedTable } from './scriptedTable';
 
@@ -12,6 +12,9 @@ export interface Box {
   w: number;
   h: number;
 }
+
+/** Parts of the table that have no `data-anchor` of their own yet. */
+const STAND_INS: Partial<Record<Anchor, string>> = { 'call-options': '.tbl-options', 'winning-hand': '.tbl-won', payments: '.tbl-score' };
 
 /** Elements a glow points at. Anything not on screen is simply left out. */
 function targets(root: HTMLElement, glow: Glow, table: ScriptedTable): Element[] {
@@ -25,7 +28,11 @@ function targets(root: HTMLElement, glow: Glow, table: ScriptedTable): Element[]
     const tiles = seats[glow.exposed.seat].exposures.flatMap((e) => e.tiles).filter((t) => kindsThere.includes(kindOf(t)));
     out.push(...tiles.flatMap((t) => all(`[data-tile-id="${t}"]`)));
   }
-  for (const anchor of glow.anchors ?? []) out.push(...all(`[data-anchor="${anchor}"]`));
+  for (const anchor of glow.anchors ?? []) {
+    const named = all(`[data-anchor="${anchor}"]`);
+    const standIn = STAND_INS[anchor];
+    out.push(...(named.length > 0 || !standIn ? named : all(standIn)));
+  }
   return out;
 }
 
@@ -50,10 +57,18 @@ export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | u
       return;
     }
     let last = '';
+    let shown = false;
     const measure = () => {
       if (!root.current) return;
+      const found = targets(root.current, glow, table);
+      // The results scroll: bring the part we talk about into view, once.
+      if (!shown && found.length > 0) {
+        shown = true;
+        const { top, bottom } = found[0].getBoundingClientRect();
+        if (top < 0 || bottom > window.innerHeight) found[0].scrollIntoView({ block: 'center' });
+      }
       const next = merge(
-        targets(root.current, glow, table)
+        found
           .map((e) => e.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0)
           .map((r) => ({ x: Math.round(r.x) - PAD, y: Math.round(r.y) - PAD, w: Math.round(r.width) + 2 * PAD, h: Math.round(r.height) + 2 * PAD })),
