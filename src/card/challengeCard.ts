@@ -35,7 +35,7 @@ const SECTIONS: SectionRows[] = [
     ['math-25', 'X', 40, 'F1 a[13579] b2*4 b5*4', '1 + 3 + 5 + 7 + 9 = 25, any 2 suits'],
   ]],
   ['quints', 'Quints', [
-    ['quint-breeze', 'C', 50, 'E*1 W*1 ax[4] bx*5 D1*3', 'Any 4 consecutive numbers, any 2 suits, any dragon, East and West only'],
+    ['quint-breeze', 'C', 50, 'E*1 W*1 ax[4] bx*5 bD*3', 'Any 4 consecutive numbers, any 2 suits, dragon matches the quint, East and West only'],
     ['quint-gate', 'C', 50, 'F2 ax[4] bx+4*5 cx+4*3'],
     ['quint-jewel', 'X', 45, 'F3 ax*1 ax+1*2 ax+2*3 D1*5'],
     ['quint-gale', 'C', 50, 'W1*5 ax[5] aD*4'],
