@@ -5,7 +5,7 @@ export const END_MESSAGES: Record<EndReason, { title: string; text: string }> = 
   'host-closed': { title: 'The host left', text: 'The host closed the room, so this game is over.' },
   'host-lost': {
     title: 'The host left',
-    text: 'The connection to the host was lost and could not be restored. They may have closed the app or locked their phone.',
+    text: 'The connection to the host was lost and could not be restored. They may have closed the app or locked their phone. If they come back, you can rejoin from Online.',
   },
   full: { title: 'Room is full', text: 'Four people are already at this table.' },
   started: { title: 'Already playing', text: 'This game has started, so new players cannot join.' },

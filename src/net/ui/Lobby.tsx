@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import type { BotDifficulty } from '../../bots/types';
+import { validateCard } from '../../card';
 import { getDefaultCardId, listCards } from '../../features/cards';
 import type { GameSpeed, PlayerIndex } from '../../session/types';
 import { getSettings } from '../../shared';
@@ -316,17 +317,23 @@ interface HostLobbyProps {
 
 function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
   const lobby = useSyncExternalStore(room.subscribe, room.getLobby);
-  const [cards] = useState(listCards);
+  // The library checks hands one by one; a game needs the whole card to pass.
+  const [cards] = useState(() => listCards().filter((c) => validateCard(c).ok));
   const [cardId, setCardId] = useState(getDefaultCardId);
   const [difficulty, setDifficulty] = useState<BotDifficulty>(() => getSettings().botDifficulty);
   const [speed, setSpeed] = useState<GameSpeed>(() => getSettings().botSpeed);
   const [timer, setTimer] = useState<number | null>(10_000);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState('');
-  const card = cards.find((c) => c.id === cardId) ?? cards[0];
+  const card = cards.find((c) => c.id === cardId) ?? cards[0]; // the default may have been filtered out
 
-  useEffect(() => transport.onStatus?.(setOnline), [transport]);
-  useEffect(() => room.setChoices({ difficulty, cardName: card.name }), [room, difficulty, card.name]);
+  useEffect(() => {
+    const unsubscribe = transport.onStatus?.(setOnline);
+    return unsubscribe;
+  }, [transport]);
+  useEffect(() => {
+    room.setChoices({ difficulty, cardName: card.name });
+  }, [room, difficulty, card.name]);
 
   const start = () => {
     try {
@@ -394,7 +401,7 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
         </p>
       )}
       <p className="net-muted">
-        Keep this screen open: the game lives on your phone. If you close it, the game ends for everyone.
+        The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone.
       </p>
       <button type="button" className="net-btn net-btn-primary" onClick={start}>
         Start game

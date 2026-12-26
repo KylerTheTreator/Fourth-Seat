@@ -8,7 +8,7 @@ export interface LobbyScreenProps {
   onPlay: (client: TableClient) => void;
   /**
    * Optional: leave the table and dispose the client, offered when a guest's game has ended for good. Without it the
-   * guest is only taken home.
+   * guest is only taken back to Online.
    */
   onEnd?: () => void;
 }
