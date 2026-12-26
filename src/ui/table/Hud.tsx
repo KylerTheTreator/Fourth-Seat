@@ -6,7 +6,7 @@ import { legalOf } from './legal';
 /** Tiles in the wall at which the hot-wall house rule starts (R14.1). */
 const HOT_WALL = 20;
 
-/** Coach toggle: null = this game has no coach. */
+/** Coach toggle: null = this table has no coach (lessons). */
 export interface CoachToggle {
   open: boolean;
   toggle: () => void;
