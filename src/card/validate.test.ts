@@ -64,6 +64,12 @@ describe('validateCard', () => {
     const result = validateCard(card({ ...RUN_HAND, section: 's' }, renamed));
     expect(result.ok).toBe(true);
     expect(result.issues).toMatchObject([{ code: 'duplicate-hand', severity: 'warning', handId: 'again' }]);
+    // Numbered within the section, as the editor does.
+    const two = validateCard({
+      ...card({ ...EVENS_HAND, section: 's' }, { ...RUN_HAND, section: 't' }, renamed),
+      sections: [{ id: 's', name: 'One' }, { id: 't', name: 'Runs' }],
+    });
+    expect(two.issues.map((i) => i.message)).toEqual(['This is the same as hand 1 in Runs.']);
   });
 });
 
