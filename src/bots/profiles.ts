@@ -44,8 +44,8 @@ export interface Profile {
 
 export const PROFILES: Record<BotDifficulty, Profile> = {
   beginner: {
-    judge: 'count', decay: 0.45, scarcity: 0, greed: 0.3, focus: 12, passFocus: 12, taste: 1.2, horizon: 1, lateHorizon: 1,
-    callEdge: 1, missCall: 0.35, missExchange: 0.4, slip: 0.12, caution: 0, blindAt: 0.5, stopAt: 0.6,
+    judge: 'count', decay: 0.45, scarcity: 0, greed: 0.3, focus: 12, passFocus: 12, taste: 1.6, horizon: 1, lateHorizon: 1,
+    callEdge: 1, missCall: 0.5, missExchange: 0.5, slip: 0.25, caution: 0, blindAt: 0.5, stopAt: 0.6,
     courtesyAt: 0.3, vigilance: 0.2,
   },
   intermediate: {
