@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
+import { Button } from '../../ui';
 import { discardGame } from '../game';
 import { replaceRoute } from '../router';
 
@@ -29,29 +30,37 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div className="app-screen">
+      <div className="app-screen app-page ui-felt">
         <main className="app-main" role="alert">
-          <h1>Something went wrong</h1>
-          <p>Sorry about that. Your settings and cards are safe.</p>
-          <p className="app-muted">{error.message}</p>
-          <button type="button" className="app-btn app-btn-primary" onClick={this.home}>
-            Go to the home screen
-          </button>
-          <button type="button" className="app-btn" onClick={() => location.reload()}>
-            Reload the app
-          </button>
-          {this.props.inGame && (
-            <button
-              type="button"
-              className="app-btn app-btn-danger"
-              onClick={() => {
-                discardGame();
-                this.home();
-              }}
-            >
-              Discard this game
-            </button>
-          )}
+          <div className="app-empty">
+            {/* Plain markup: whatever broke may be the tile art. */}
+            <div className="app-empty-tiles is-fallen" aria-hidden="true">
+              <span className="tile is-back" />
+              <span className="tile is-back" />
+              <span className="tile is-back" />
+            </div>
+            <h1>Something went wrong</h1>
+            <p>Sorry about that. Your settings and cards are safe.</p>
+            <Button variant="primary" onClick={this.home}>
+              Go to the home screen
+            </Button>
+            <Button variant="quiet" onClick={() => location.reload()}>
+              Reload the app
+            </Button>
+            {this.props.inGame && (
+              <Button
+                variant="quiet"
+                icon="trash"
+                onClick={() => {
+                  discardGame();
+                  this.home();
+                }}
+              >
+                Discard this game
+              </Button>
+            )}
+            <p className="app-muted">{error.message}</p>
+          </div>
         </main>
       </div>
     );
