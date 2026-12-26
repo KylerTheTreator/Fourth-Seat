@@ -31,3 +31,13 @@
   .tbl-option { min-height: 62px; }
   .tbl-board .tbl-acts.is-call { grid-template-columns: 1fr; grid-auto-flow: row; gap: 12px; align-self: end; padding-bottom: 14px; }
 }
+/* A small phone with the coach's hint under the prompt: closer together, so the names of the players at the sides stay in sight. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .tbl-dock:has(.tbl-prompt) .tbl-coach { max-height: 66px; }
+  .tbl-dock:has(.tbl-coach) .tbl-prompt { gap: 7px; padding: 8px 10px 10px; }
+  .tbl-dock:has(.tbl-coach) .tbl-prompt-head .tile { --tw: 38px; }
+  .tbl-dock:has(.tbl-coach) .tbl-prompt-head p { margin-top: 1px; }
+  .tbl-dock:has(.tbl-coach) .tbl-prompt .tbl-timer { width: 44px; height: 44px; }
+  .tbl-dock:has(.tbl-coach) .tbl-option { gap: 4px; min-height: 48px; padding: 5px 4px; }
+  .tbl-dock:has(.tbl-coach) .tbl-options + .tbl-prompt-note:not(.is-warn) { display: none; }
+}
