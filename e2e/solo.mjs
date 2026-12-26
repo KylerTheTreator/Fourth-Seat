@@ -1,6 +1,6 @@
 // Home -> new game -> Charleston -> play -> results -> next game, at 360x640 (or `node e2e/solo.mjs tall`).
 import { failed, layoutProblems, shot, withBrowser } from './harness.mjs';
-import { playGame, startSolo } from './player.mjs';
+import { playGame, settle, startSolo } from './player.mjs';
 
 const size = process.argv[2] ?? 'small';
 
@@ -14,7 +14,9 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
   console.log(`first game: finished=${game.done} moves=${game.moves} states=${[...game.seen]}`);
   if (!game.done) return;
   console.log((await page.locator('main').innerText()).split('\n').slice(0, 8).join(' / '));
+  await settle(page);
   await page.getByRole('button', { name: 'Next game' }).click();
+  await page.getByRole('button', { name: 'Next game' }).waitFor({ state: 'hidden' });
   await page.waitForSelector('[data-anchor="rack"]');
   console.log('next game dealt');
 });

@@ -29,6 +29,10 @@ function look() {
 
 const RACK = '[data-anchor="rack"] button[data-tile-id]';
 
+/** The table ignores a button for 400 ms after it appears (a double tap must not press it). */
+export const settle = (page) => page.waitForTimeout(420);
+const GUARDED = new Set(['handoff', 'vote', 'pass', 'call', 'claims']);
+
 /** Tap rack tiles, skipping those the table marks as unavailable, until `done()` or none are left. */
 async function tapTiles(page, done, start = 0) {
   const ids = await page.$$eval(RACK, (tiles) =>
@@ -75,6 +79,7 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
     waited = 0;
     moves++;
     try {
+      if (GUARDED.has(state.at) && (state.at !== 'pass' || state.ready)) await settle(page);
       switch (state.at) {
         case 'dialog': {
           if (state.title === 'Call anyway?') {

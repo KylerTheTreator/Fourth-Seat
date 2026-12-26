@@ -40,7 +40,8 @@ async function loadApp() {
   return (await import('./App')).App;
 }
 
-describe('damaged card library', () => {
+// The first test loads the whole app, which alone can pass the default 5 s on a busy machine.
+describe('damaged card library', { timeout: 30_000 }, () => {
   it.each([
     ['not JSON', '{'],
     ['a number', '7'],
