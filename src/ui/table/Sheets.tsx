@@ -125,9 +125,9 @@ function LogSheet({ onClose, log }: { onClose: () => void; log: readonly LogLine
   );
 }
 
-function CardSheet({ onClose }: { onClose: () => void }) {
+/** `coached`: show how far each hand is, as the coach does. */
+function CardSheet({ onClose, coached }: { onClose: () => void; coached: boolean }) {
   const { snapshot, me } = useTable();
-  const settings = useSettings();
   const { view, card, table } = snapshot;
   // The bots play on behind this sheet, and a whole card is a lot of work: only do it again when the tiles changed.
   const seen = view && view.phase.type !== 'gameOver' ? JSON.stringify([view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)]) : null;
@@ -137,7 +137,6 @@ function CardSheet({ onClose }: { onClose: () => void }) {
     return analyzeCard(card, rack, exposed, gone);
   }, [card, seen]);
   const possible = analysis.filter((hand) => hand.possible);
-  const coached = settings.coach;
   const hands = useMemo(
     () => (
       <CardView
@@ -296,7 +295,7 @@ function SwapSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** The one sheet that is open, if any. */
-export function TableSheets({ sheet, log, onExit }: { sheet: TableSheet | null; log: readonly LogLine[]; onExit: () => void }) {
+export function TableSheets({ sheet, log, coached, onExit }: { sheet: TableSheet | null; log: readonly LogLine[]; coached: boolean; onExit: () => void }) {
   const { openSheet, snapshot } = useTable();
   const close = () => openSheet(null);
   switch (sheet?.type) {
@@ -315,7 +314,7 @@ export function TableSheets({ sheet, log, onExit }: { sheet: TableSheet | null; 
     case 'log':
       return <LogSheet onClose={close} log={log} />;
     case 'card':
-      return <CardSheet onClose={close} />;
+      return <CardSheet onClose={close} coached={coached} />;
     case 'swap':
       return <SwapSheet onClose={close} />;
     case 'seat':

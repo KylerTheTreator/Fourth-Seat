@@ -218,7 +218,7 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
         data-labels={settings.tileLabels || settings.largeTiles ? undefined : 'off'}
       >
         {screen}
-        <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} onExit={onExit} />
+        <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} coached={renderCoach ? coachOpen : settings.coach} onExit={onExit} />
         <ConfirmDialog
           open={question !== null && !handoff && !covered}
           title={question?.title ?? ''}
