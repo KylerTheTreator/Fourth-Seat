@@ -54,9 +54,18 @@
   .tbl-charleston { padding: 0; grid-template: 'head plan acts' auto 'steps plan acts' auto 'coach plan acts' minmax(0, 1fr) 'dock dock dock' auto / 288px minmax(0, 1fr) 190px; }
   .tbl-ch-head { padding: 6px 0 0 var(--side-l); justify-content: flex-start; gap: 12px; } .tbl-ch-head h1 { font-size: var(--text-lg); white-space: nowrap; } .tbl-ch-head > .ui-icon-btn:last-child { margin-left: auto; }
   .tbl-steps { justify-content: flex-start; gap: 4px; padding: 10px 0 0 var(--side-l); } .tbl-steps li { width: 26px; height: 28px; } .tbl-steps .is-gap { width: 3px; }
-  .tbl-charleston .tbl-coach { align-self: end; max-height: 100%; margin: 8px 0 12px var(--side-l); }
+  .tbl-charleston .tbl-coach { align-self: end; max-height: calc(100% - 20px); margin: 8px 0 12px var(--side-l); }
   .tbl-plan { max-height: none; width: 350px; } .tbl-plan-seat.is-n { top: 6px; } .tbl-plan .ui-avatar { width: 38px; height: 38px; font-size: 18px; }
   .tbl-tray { padding: 9px 10px 13px; gap: 7px; width: 206px; } .tbl-tray-row { --tw: 44px; } .tbl-tray p { font-size: 13px; }
   .tbl-charleston .tbl-acts, .tbl-charleston .tbl-acts.is-vote { align-self: end; grid-template-columns: 1fr 1fr; background: none; padding: 0 var(--side-r) 14px 0; }
   .tbl-charleston .tbl-acts .ui-btn { grid-column: 1 / -1; order: -1; } .tbl-charleston .tbl-dock { margin: 0; }
+}
+/* Sideways on a small phone: the wide plan only fits when the seats stand close to the tray. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 780px) {
+  .tbl-charleston { grid-template-columns: 200px minmax(0, 1fr) 132px; }
+  .tbl-ch-head { z-index: 1; gap: 6px; } .tbl-ch-head h1 { font-size: var(--text-md); }
+  .tbl-steps { gap: 3px; } .tbl-steps li { width: 21px; height: 26px; border-radius: 7px; } .tbl-steps .ui-icon { width: 14px; height: 14px; }
+  .tbl-blind-from { display: none; } .tbl-plan { width: 100%; } .tbl-plan-seat { font-size: 12px; }
+  .tbl-charleston .tbl-coach { margin-right: 4px; font-size: 13px; }
+  .tbl-charleston .tbl-acts, .tbl-charleston .tbl-acts.is-vote { gap: 7px; } .tbl-charleston .tbl-acts .ui-btn { padding-inline: 6px; font-size: var(--text-sm); }
 }

@@ -5,7 +5,7 @@ import type { SeatAction } from '../engine/types';
 import type { TableClient, TableSnapshot } from '../session/types';
 import { useSettings } from '../shared';
 import { playSound, vibrate } from './feedback';
-import { ConfirmDialog, Toaster, toast } from './kit';
+import { ConfirmDialog, Icon, Toaster, toast } from './kit';
 import { Board } from './table/Board';
 import { Charleston } from './table/Charleston';
 import { TableContext } from './table/context';
@@ -73,6 +73,8 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
   const [sheet, setSheet] = useState<TableSheet | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [coachOpen, setCoachOpen] = useState(coachOn);
+  /** Sideways phone: the moment whose hint is unfolded. */
+  const [hintFor, setHintFor] = useState<string | null>(null);
   const [suggested, setSuggested] = useState(NO_TILES);
   const [finalBoard, setFinalBoard] = useState<number | null>(null);
   const [covered, reveal] = usePrivacyCover(snapshot);
@@ -157,6 +159,7 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
     selectionListener.current?.(next);
   }, []);
 
+  const coached = renderCoach !== undefined && coachOpen;
   const value = useMemo<TableContextValue>(
     () => ({
       client,
@@ -168,9 +171,10 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
       ask: setQuestion,
       openSheet,
       suggested,
+      coached,
       reportSelection,
     }),
-    [client, snapshot, act, openSheet, suggested, reportSelection],
+    [client, snapshot, act, openSheet, suggested, coached, reportSelection],
   );
 
   const suggest = useCallback((tiles: number[]) => {
@@ -196,7 +200,19 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
     </aside>
   );
   // The recap goes first; the coach speaks once it has been read.
-  const slot = (recap || coachNode) && <div className="tbl-coach">{recap || coachNode}</div>;
+  const foldable = !recap && !!coachNode;
+  const slot = (recap || coachNode) && (
+    <div className={`tbl-coach${foldable && hintFor !== moment ? ' is-folded' : ''}`}>
+      {recap || coachNode}
+      {/* Phone held sideways: no room for a card, so the hint waits behind a button (CSS shows one or the other). */}
+      {foldable && (
+        <button type="button" className="tbl-hint" aria-expanded={hintFor === moment} onClick={() => setHintFor(hintFor === moment ? null : moment)}>
+          <Icon name={hintFor === moment ? 'close' : 'bulb'} />
+          {hintFor === moment ? 'Close' : 'Hint'}
+        </button>
+      )}
+    </div>
+  );
 
   const phase = view?.phase ?? table.phase;
   let screen: ReactNode;

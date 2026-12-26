@@ -329,6 +329,17 @@ export const FIXTURES = {
       legal: discardAny,
     }),
 
+  /** Late in the game with two groups down: the discards need every bit of room. */
+  'two-groups': () =>
+    build({
+      rack: '8D 8D F F F F J GD',
+      seats: [{ exposures: ['8C: 8C 8C 8C', '6D: 6D 6D 6D'] }, { exposures: [] }, { exposures: ['5C: 5C 5C J', '4D: 4D 4D 4D'] }, { exposures: ['N: N N N'] }],
+      discards: LONG_POOL,
+      wall: 9,
+      phase: myTurn('GD'),
+      legal: discardAny,
+    }),
+
   // Calls
   call: () =>
     build({

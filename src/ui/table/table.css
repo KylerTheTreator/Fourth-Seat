@@ -155,6 +155,13 @@
 
 @media (orientation: portrait) { .tbl-screen:has(.ui-toast) .tbl-wall { opacity: 0; } }
 
+/* Tapping the discards opens them enlarged. */
+.tbl-pool-open { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.tbl-claims-head small { display: block; margin-top: 3px; font: 500 13px / 1.2 var(--font-ui); opacity: 0.85; }
+.tbl-recap button { position: sticky; bottom: 0; }
+.tbl-hint { display: none; }
+@media (orientation: portrait) { .tbl-rack.is-eight { --gap: 2px; --pad: 5px; --tw: min(calc((100vw - var(--safe-l) - var(--safe-r) - 2 * var(--pad) - 7 * var(--gap)) / 8), 56px); } }
+
 /* Small phones */
 @media (orientation: portrait) and (max-height: 700px) {
   .tbl-rack { --pad: 12px; }
@@ -165,14 +172,16 @@
   .tbl-side .tbl-melds + .tbl-backs { display: none; }
   .tbl-side.is-crowded .tbl-melds { --tw: 27px; gap: 5px; }
   .tbl-coach { max-height: max(88px, 100dvh - 530px); margin-bottom: 7px; }
+  /* The rest is under 'What happened'. */
+  .tbl-recap li:nth-last-child(n + 4) { display: none; }
 }
 
 /* Landscape: one tier of 14, actions to the right of the table */
 @media (orientation: landscape) and (max-height: 560px) {
   .tbl-board { padding: 0 var(--side-r) 0 var(--side-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 122px minmax(0, 1fr) 176px; }
   .tbl { --side-l: max(var(--safe-l), 10px); --side-r: max(var(--safe-r), 10px); }
-  /* Here the wall count is too narrow: use the lower edge of the discards. */
-  .tbl-screen:has(.tbl-board) .ui-toaster { top: auto; bottom: 150px; padding: 0 186px 0 132px; } .tbl-screen:has(.tbl-charleston) .ui-toaster { top: 82px; right: auto; width: 288px; padding: 0 10px; }
+  /* Here the wall count is too narrow: use the lower edge of the discards, clear of the latest one. */
+  .tbl-screen:has(.tbl-board) .ui-toaster { top: auto; bottom: 150px; padding: 0 292px 0 132px; } .tbl-screen:has(.tbl-charleston) .ui-toaster { top: 82px; right: auto; width: 288px; padding: 0 10px; }
   .tbl-hud { padding: 6px 4px 0 10px; gap: 6px; } .tbl-wall { padding: 0 11px 0 9px; } .tbl-wall-text { display: none; }
   .tbl-across { grid-template-columns: auto 1fr; align-items: center; padding: 6px 4px 5px; gap: 8px; }
   .tbl-across .tbl-backs { display: none; } .tbl-across .tbl-melds { --tw: 25px; justify-content: flex-start; flex-wrap: nowrap; }
@@ -193,8 +202,18 @@
   .tbl-dock { margin: 0 calc(var(--side-r) * -1) 0 calc(var(--side-l) * -1); }
   .tbl-rack { --gap: 3px; --tw: min(calc((100vw - var(--side-l) - var(--side-r) - 13 * var(--gap) - 8px) / 14), 52px); display: flex; justify-content: center; gap: var(--gap); padding-bottom: max(var(--safe-b) - 12px, 2px); }
   .tbl-tier { background: none; padding-bottom: 5px; height: calc(var(--tw) * 4 / 3 + 7px); }
-  .tbl-board .tbl-coach { position: absolute; bottom: 100%; left: var(--side-l); width: 340px; max-height: 40dvh; }
+  /* Above the turn line. Folded to a button, or a card over the discards. */
+  .tbl-board .tbl-coach { position: absolute; bottom: calc(100% + 52px); left: var(--side-l); width: min(340px, 100vw - 220px); max-height: 48dvh; margin: 0; }
+  .tbl-hint { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 14px 0 11px; border: 0; border-radius: 22px; font: 650 var(--text-sm) / 1 var(--font-ui); color: inherit; background: none; cursor: pointer; }
+  .tbl-hint .ui-icon { width: 20px; height: 20px; color: var(--warn); }
+  .tbl-hint[aria-expanded='true'] { position: sticky; bottom: 0; width: 100%; border-radius: 0; background: var(--surface); }
+  .tbl-board .tbl-coach.is-folded { width: auto; border-radius: 22px; }
+  .tbl-board .tbl-coach.is-folded > :not(.tbl-hint) { display: none; }
+  /* During a call there is no time to unfold anything, and the names up there are dimmed anyway. */
+  .tbl-dock:has(.tbl-prompt) .tbl-coach.tbl-coach { position: fixed; top: calc(var(--safe-t) + 6px); bottom: auto; width: min(400px, 100vw - 220px); max-height: 66px; border-radius: 14px; }
+  .tbl-dock:has(.tbl-prompt) .tbl-coach.is-folded > :not(.tbl-hint) { display: block; }
+  .tbl-dock:has(.tbl-prompt) .tbl-hint, .tbl-charleston .tbl-hint { display: none; }
   .tbl-rack.is-closed { display: block; padding: 10px calc(12px + var(--side-r)) calc(10px + var(--safe-b)) calc(12px + var(--side-l)); min-height: 40px; }
   .tbl-claims { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 10px; } .tbl-claims-head { grid-column: 1 / -1; min-height: 40px; }
-  .tbl-claims .ui-btn { min-height: 48px; }
+  .tbl-claims .ui-btn { min-height: 48px; padding-inline: 10px; gap: 10px; text-align: left; line-height: 1.15; white-space: normal; }
 }

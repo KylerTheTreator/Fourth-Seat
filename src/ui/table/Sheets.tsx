@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { analyzeCard } from '../../card';
-import { kindOf, tileName } from '../../core';
+import { kindOf, sortTiles, tileName } from '../../core';
 import type { Seat, TileId, TileKind } from '../../core';
 import type { SeatView } from '../../engine/types';
 import type { GameSpeed, TableSnapshot } from '../../session/types';
@@ -11,8 +11,8 @@ import { Button, ListRow, SegmentedControl, Sheet, Toggle } from '../kit';
 import { Tile } from '../Tile';
 import { useTable } from './context';
 import type { TableSheet } from './context';
-import { DEAD_REASONS, possessive } from './describe';
-import { GROUP_NAMES, jokerSwaps, legalOf, playerAt, windOf } from './legal';
+import { DEAD_REASONS, plural, possessive } from './describe';
+import { GROUP_NAMES, jokerSwaps, legalOf, playerAt, poolOf, windOf } from './legal';
 import { signed } from './outcome';
 import { RulesSummary } from './RulesSummary';
 import type { LogLine } from './useTableEvents';
@@ -106,6 +106,38 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
       <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
       <Toggle label="Vibration" checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
       <Toggle label="Turn off animation" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
+    </Sheet>
+  );
+}
+
+const PILES: readonly { name: string; has: (kind: TileKind) => boolean }[] = [
+  { name: 'Bams', has: (kind) => /^\dB$/.test(kind) },
+  { name: 'Craks', has: (kind) => /^\dC$/.test(kind) },
+  { name: 'Dots', has: (kind) => /^\dD$/.test(kind) },
+  { name: 'Winds, dragons and the rest', has: (kind) => !/^\d[BCD]$/.test(kind) },
+];
+
+/** On a small phone a long game's discards overlap; here every one is readable, sorted, so you can see what is gone. */
+function DiscardsSheet({ onClose }: { onClose: () => void }) {
+  const { settled, latest } = poolOf(useTable().snapshot.table);
+  const all = sortTiles([...settled, ...(latest ? [latest] : [])].map((tile) => tile.id));
+  return (
+    <Sheet open onClose={onClose} title="Discards" subtitle={`${plural(all.length, 'tile')} on the table, sorted`}>
+      {PILES.map(({ name, has }) => {
+        const tiles = all.filter((id) => has(kindOf(id)));
+        return (
+          tiles.length > 0 && (
+            <section key={name}>
+              <h3>{name}</h3>
+              <div className="tbl-pick is-small">
+                {tiles.map((id) => (
+                  <Tile key={id} kind={kindOf(id)} id={id} className={id === latest?.id ? 'is-latest' : undefined} hint={id === latest?.id ? 'the latest' : undefined} />
+                ))}
+              </div>
+            </section>
+          )
+        );
+      })}
     </Sheet>
   );
 }
@@ -313,6 +345,8 @@ export function TableSheets({ sheet, log, coached, onExit }: { sheet: TableSheet
       );
     case 'log':
       return <LogSheet onClose={close} log={log} />;
+    case 'discards':
+      return <DiscardsSheet onClose={close} />;
     case 'card':
       return <CardSheet onClose={close} coached={coached} />;
     case 'swap':

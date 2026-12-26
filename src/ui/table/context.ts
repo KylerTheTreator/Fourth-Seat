@@ -10,6 +10,8 @@ export type TableSheet =
   | { type: 'rules' }
   | { type: 'log' }
   | { type: 'card' }
+  /** Every discard, readable. */
+  | { type: 'discards' }
   /** Everything the viewer can swap right now. */
   | { type: 'swap' }
   /** One player's exposures, enlarged. */
@@ -40,6 +42,8 @@ export interface TableContextValue {
   reportSelection: (tiles: readonly TileId[], blind: number) => void;
   /** Rack tiles the coach points at. */
   suggested: ReadonlySet<TileId>;
+  /** The coach is showing hints. */
+  coached: boolean;
 }
 
 export const TableContext = createContext<TableContextValue | null>(null);
