@@ -12,6 +12,9 @@ export function seatNames(snapshot: TableSnapshot): PerSeat<string> {
   return [name(0), name(1), name(2), name(3)];
 }
 
+/** '1 tile', '3 tiles'. */
+export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /** 'You and Bea', 'Ruth, Marv and Bea'. */
 export function listNames(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? '';
@@ -42,7 +45,7 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
     case 'drew':
       return null;
     case 'blindRefused':
-      return `Everyone passed blind, so ${who(names[event.seat])} must pass three own tiles`;
+      return `Everyone passed blind, so ${who(names[event.seat])} must choose three tiles from ${names[event.seat] === 'You' ? 'your' : 'their'} own rack`;
     case 'charlestonPassed': {
       const blind = event.blind.reduce((sum, n) => sum + n, 0);
       return `Everyone passed three tiles ${event.direction}${blind ? `, ${blind} of them blind` : ''}`;
@@ -60,7 +63,7 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
     case 'exposed':
       return `${names[event.seat]} called ${kindName(event.exposure.kind)} from ${who(names[event.exposure.from])} for a ${lower(GROUP_NAMES[event.exposure.tiles.length] ?? 'group')}`;
     case 'jokerExchanged':
-      return `${names[event.seat]} swapped ${tileName(event.tile)} for a joker in ${event.seat === event.owner ? 'an own group' : `${whose(names[event.owner])} group`}`;
+      return `${names[event.seat]} swapped ${tileName(event.tile)} for a joker in ${event.seat === event.owner ? `${names[event.seat] === 'You' ? 'your' : 'their'} own group` : `${whose(names[event.owner])} group`}`;
     case 'blankExchanged':
       return `${names[event.seat]} took ${tileName(event.tile)} from the table for a blank`;
     case 'handDead':

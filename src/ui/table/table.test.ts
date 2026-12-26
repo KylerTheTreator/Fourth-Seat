@@ -67,6 +67,11 @@ describe('describeEvent', () => {
       'Marv swapped 6 Dot for a joker in your group',
     );
   });
+  it('says whose own group and rack it is', () => {
+    const swap = (seat: Seat) => describeEvent(event({ type: 'jokerExchanged', seat, owner: seat, exposureId: 1, tile: idsOfKind('6D')[0], joker: 144 }), NAMES);
+    expect([swap(0), swap(1)]).toEqual(['You swapped 6 Dot for a joker in your own group', 'Ruth swapped 6 Dot for a joker in their own group']);
+    expect(describeEvent(event({ type: 'blindRefused', seat: 0 }), NAMES)).toBe('Everyone passed blind, so you must choose three tiles from your own rack');
+  });
   it('puts you in lower case inside a sentence', () => {
     const none = [null, null, null, null];
     expect(describeEvent(event({ type: 'courtesyPassed', counts: [1, 0, 1, 0], sent: none, received: none }), NAMES)).toBe(

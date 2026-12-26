@@ -137,6 +137,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
     now = (phase.round === 1 ? ['right', 'across', 'left'] : ['left', 'across', 'right']).indexOf(phase.direction) + (phase.round - 1) * 3;
     if (done) message = waiting;
     else if (phase.mustPassOwn === me) message = 'Everyone went blind, so nothing can move. Choose three of your own';
+    else if (blind === 3) message = <>Passing three on to <b>{receiver}</b> unseen</>;
     else if (tiles.length === 0) message = <>Choose {WORDS[missing].toLowerCase()} for <b>{receiver}</b></>;
     else if (missing > 0) {
       message = (

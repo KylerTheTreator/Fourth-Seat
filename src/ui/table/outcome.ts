@@ -47,13 +47,13 @@ export interface ScoreRow {
   seat: Seat;
   delta: number;
   total: number;
-  /** Why this seat pays more than the base, e.g. 'Threw the tile, pays double'. */
+  /** Why this seat pays more than the base, e.g. 'Discarded the tile ×2'. */
   note: string | null;
 }
 
 const REASONS: Record<Payment['reasons'][number], string> = {
-  discarder: 'Threw the tile ×2',
-  'self-drawn': 'Self-drawn ×2',
+  discarder: 'Discarded the tile ×2',
+  'self-drawn': 'Self-picked ×2',
   jokerless: 'Jokerless ×2',
   'hot-wall': 'Hot wall, pays for all',
 };

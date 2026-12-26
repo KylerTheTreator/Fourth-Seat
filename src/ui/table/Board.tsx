@@ -193,7 +193,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
           {!(mahjong && swapCount) && <SortTool rack={rack} />}
           <CardTool />
           {(!mahjong || swapCount > 0) && (
-            <Tool icon="swap" anchor="swap" label={blanks ? 'Swap' : 'Joker'} badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
+            <Tool icon="swap" anchor="swap" label="Swap" badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
           )}
           {canDraw ? (
             <Button variant="primary" data-anchor="draw" icon="down" onClick={() => void act({ type: 'draw', seat: view.seat })}>

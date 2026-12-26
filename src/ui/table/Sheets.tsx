@@ -63,7 +63,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
             value={snapshot.speed}
             onChange={client.setSpeed}
             options={[
-              { value: 'slow', label: 'Relaxed' },
+              { value: 'slow', label: 'Slow' },
               { value: 'normal', label: 'Normal' },
               { value: 'fast', label: 'Fast' },
               { value: 'instant', label: 'Instant' },
@@ -78,17 +78,17 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           value={settings.theme}
           onChange={(theme) => updateSettings({ theme })}
           options={[
-            { value: 'system', label: 'Automatic' },
+            { value: 'system', label: 'System' },
             { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
           ]}
         />
       </div>
-      <Toggle label="Large print tiles" hint="Bigger, bolder numbers and letters" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
-      <Toggle label="Corner marks" hint="The small number or letter on each tile" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
+      <Toggle label="Large tiles" hint="Bigger tiles with bold numbers" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
+      <Toggle label="Corner labels" hint="Small numbers and letters on tiles" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
       <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
       <Toggle label="Vibration" checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
-      <Toggle label="Less motion" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
+      <Toggle label="Turn off animation" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
     </Sheet>
   );
 }
@@ -241,7 +241,7 @@ function SwapSheet({ onClose }: { onClose: () => void }) {
   const blanks = legalOf(snapshot.view, 'exchangeBlank');
   const none = owners.length === 0 && !blanks?.blanks.length;
   return (
-    <Sheet open onClose={onClose} title={blanks ? 'Swap a tile' : 'Swap for a joker'}>
+    <Sheet open onClose={onClose} title={owners.length === 0 && blanks?.blanks.length ? 'Swap a blank' : 'Swap for a joker'}>
       {none && (
         <p>
           On your turn, if an exposed group holds a joker and you have the real tile, you can trade the two. Right now there is
