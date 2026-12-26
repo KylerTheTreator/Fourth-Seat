@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXAMPLE_CARD } from '../card/fixtures';
 import { DEFAULT_RULES } from '../engine';
 import { DEFAULT_SETTINGS } from '../shared';
-import { applyDefaults, botCount, buildSessionConfig, defaultChoices, newGameReducer, parseChoices, pickCard } from './newGame';
+import { applyDefaults, botCount, buildSessionConfig, defaultChoices, newGameReducer, parseChoices, pickCard, usableCards } from './newGame';
 import type { NewGameAction, NewGameChoices } from './newGame';
 
 const start = defaultChoices(DEFAULT_SETTINGS);
@@ -82,7 +82,7 @@ describe('buildSessionConfig', () => {
 describe('applyDefaults', () => {
   it('updates remembered choices only when there are some', () => {
     expect(applyDefaults(null, { coach: false }, DEFAULT_SETTINGS)).toBeNull();
-    const stored = run({ type: 'perBot', value: true }, { type: 'card', cardId: 'user:1' });
+    const stored = run({ type: 'perBot', value: true }, { type: 'card', cardId: 'user:1', defaultId: 'bundled:x' });
     expect(applyDefaults(stored, { botDifficulty: 'expert', coach: false }, DEFAULT_SETTINGS)).toEqual({
       ...stored,
       perBot: false,
@@ -93,8 +93,22 @@ describe('applyDefaults', () => {
 });
 
 describe('pickCard', () => {
-  it('falls back to the first card', () => {
-    expect(pickCard([EXAMPLE_CARD], 'user:gone')).toBe(EXAMPLE_CARD);
-    expect(pickCard([], null)).toBeUndefined();
+  const a = { ...EXAMPLE_CARD, id: 'user:a' };
+  const b = { ...EXAMPLE_CARD, id: 'user:b' };
+  const c = { ...EXAMPLE_CARD, id: 'user:c' };
+  const cards = [a, b, c];
+  it('preselects the library default', () => {
+    expect(pickCard(cards, start, b.id)).toBe(b);
+    expect(pickCard(cards, start, 'user:gone')).toBe(a);
+    expect(pickCard([], start, b.id)).toBeUndefined();
+  });
+  it('keeps a pick until another default is chosen in the library', () => {
+    const choices = run({ type: 'card', cardId: c.id, defaultId: b.id });
+    expect(pickCard(cards, choices, b.id)).toBe(c);
+    expect(pickCard(cards, choices, a.id)).toBe(a);
+    expect(pickCard([a, b], choices, b.id)).toBe(b);
+  });
+  it('leaves out cards a saved game would refuse', () => {
+    expect(usableCards([EXAMPLE_CARD, { ...a, hands: [] }])).toEqual([EXAMPLE_CARD]);
   });
 });

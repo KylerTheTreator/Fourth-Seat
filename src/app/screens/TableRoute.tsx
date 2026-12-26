@@ -1,15 +1,18 @@
 import { useEffect } from 'react';
-import { Coach } from '../../features/tutorial';
+import type { CoachProps } from '../../features/tutorial';
 import { STORAGE_KEYS, getSettings, loadJson } from '../../shared';
 import { TableScreen } from '../../ui';
-import type { TableScreenProps } from '../../ui';
+import { Coach } from '../components/lazy';
 import { endGame, getActiveGame, resumeGame, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
 import { goBack, replaceRoute } from '../router';
 
-const renderCoach: TableScreenProps['renderCoach'] = (snapshot, onSuggest) => (
-  <Coach snapshot={snapshot} onSuggest={onSuggest} />
-);
+// `selection` is passed on once the table reports it.
+const renderCoach = (
+  snapshot: CoachProps['snapshot'],
+  onSuggest: CoachProps['onSuggest'],
+  selection?: CoachProps['selection'],
+) => <Coach snapshot={snapshot} onSuggest={onSuggest} selection={selection} />;
 
 export function TableRoute() {
   const game = useActiveGame();
@@ -26,7 +29,9 @@ export function TableRoute() {
     if (!game) return;
     game.start();
     game.unsuspend();
-    const onVisibility = () => (document.hidden ? game.suspend() : game.unsuspend());
+    // An online host switching apps must not freeze everybody else's game.
+    const online = game.client.getSnapshot().players.some((p) => p.kind === 'remote');
+    const onVisibility = () => (document.hidden && !online ? game.suspend() : game.unsuspend());
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);

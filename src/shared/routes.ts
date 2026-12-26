@@ -17,7 +17,7 @@ export type Route =
   | { name: 'stats' }
   /** Rules reference. */
   | { name: 'rules' }
-  /** Online lobby; `room` when following an invitation link. */
+  /** Online lobby; `room` when following an invitation link ('#/join/CODE' is accepted too). */
   | { name: 'online'; room?: string };
 
 /** '#/cards/edit/user%3Aabc' and so on. */
@@ -75,6 +75,7 @@ export function parseHash(hash: string): Route {
       return { name: 'stats' };
     case 'rules':
       return { name: 'rules' };
+    case 'join':
     case 'online':
       return arg ? { name: 'online', room: arg } : { name: 'online' };
     default:
