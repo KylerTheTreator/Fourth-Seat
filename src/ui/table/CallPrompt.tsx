@@ -3,7 +3,7 @@ import type { TileKind } from '../../core';
 import type { ExposureOption } from '../../engine/types';
 import { Avatar, Button } from '../kit';
 import { Tile } from '../Tile';
-import { useTable } from './context';
+import { useSettled, useTable } from './context';
 import { GROUP_NAMES, windOf } from './legal';
 import { Timer } from './Timer';
 import type { CallState } from './useCall';
@@ -73,16 +73,18 @@ export function CallPrompt({ call }: { call: CallState }) {
 /** Takes over the action bar during a call. */
 export function CallActions({ call }: { call: CallState }) {
   const { passAndPlay } = useTable();
+  // These buttons take the place of the action bar without warning.
+  const settled = useSettled(call.tile);
   return (
     <footer className="tbl-acts is-call">
-      <Button data-anchor="claim-pass" onClick={call.pass}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
+      <Button data-anchor="claim-pass" onClick={() => settled() && call.pass()}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
       {call.options.length > 0 && (
-        <Button variant="primary" data-anchor="call" disabled={!call.current} onClick={call.call}>
+        <Button variant="primary" data-anchor="call" disabled={!call.current} onClick={() => settled() && call.call()}>
           {call.current ? `Call ${GROUP_NAMES[call.current.size]}` : 'Call'}
         </Button>
       )}
       {call.canMahjong && (
-        <Button variant="mahjong" data-anchor="mahjong" onClick={call.mahjong}>
+        <Button variant="mahjong" data-anchor="mahjong" onClick={() => settled() && call.mahjong()}>
           Mahjong!
         </Button>
       )}
@@ -94,6 +96,8 @@ export function CallActions({ call }: { call: CallState }) {
 export function ClaimButtons() {
   const { client, snapshot } = useTable();
   const { claimPrompt, players, timer } = snapshot;
+  // 'Nobody wants it' lands where Discard was.
+  const settled = useSettled(snapshot.table.discards.length);
   if (!claimPrompt) return null;
   return (
     <div className="tbl-claims" role="group" aria-label="Who wants the discard?">
@@ -102,12 +106,12 @@ export function ClaimButtons() {
         {timer && <Timer {...timer} />}
       </div>
       {claimPrompt.players.map((index) => (
-        <Button key={index} onClick={() => client.requestClaim(index)}>
+        <Button key={index} onClick={() => settled() && client.requestClaim(index)}>
           <Avatar name={players[index].name} avatar={players[index].avatar} chair={index} wind={windOf(players[index].seat)} />
           <span>I want it, {players[index].name}</span>
         </Button>
       ))}
-      <Button variant="quiet" onClick={client.closeClaims}>
+      <Button variant="quiet" onClick={() => settled() && client.closeClaims()}>
         Nobody wants it
       </Button>
     </div>

@@ -31,7 +31,7 @@ export function RulesSummary() {
       <p>If your exposed groups no longer fit any hand on the card, your hand is dead: you stop playing but still pay.</p>
       <h3>Paying</h3>
       <p>
-        Everyone pays the winner the value on the card. Whoever threw the winning tile pays double; if the winner drew it, everyone
+        Everyone pays the winner the value on the card. Whoever discarded the winning tile pays double; if the winner drew it, everyone
         pays double. A win without any joker doubles it all again, except for singles and pairs hands.
       </p>
     </div>
