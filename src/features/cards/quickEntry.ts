@@ -1,0 +1,215 @@
+/**
+ * Type a hand the way a card prints it: "FF 2222 44 6666 88". Pure functions.
+ *
+ * Words are separated by spaces. Inside a word each run of one character is a group (NEWS = four joined singles).
+ *   1-9  number       0  white dragon as zero     F  flower
+ *   N E W S  winds    D  dragon matching a suit   R G H  red, green, white (soap) dragon
+ * Marks apply to the groups written since the previous mark:
+ *   a b c            1st / 2nd / 3rd suit colour (default a)     .bam .crak .dot   that exact suit
+ *   ~  ^             digits are placeholders: x (or y) + digit - 1
+ *   *  *2 *3 *4      any wind (W*) or any dragon (D*), the 2nd one, ...
+ */
+import type { HandGroup, SuitRef, TilePattern } from '../../card';
+import type { TileNumber } from '../../core';
+
+export type ParsedHandText = { ok: true; groups: HandGroup[] } | { ok: false; error: string };
+
+export const MAX_GROUPS = 14;
+
+interface Marks {
+  suit?: SuitRef;
+  shift?: 'x' | 'y';
+  any?: number;
+}
+interface Run {
+  char: string;
+  size: number;
+}
+
+const takesSuit = (char: string) => /[1-9D]/.test(char);
+const MARK = /^(\.(?:bam|crak|dot)|[abc]|~|\^|\*[1-4]?)/i;
+
+class TextError extends Error {}
+
+function tileFor({ char }: Run, marks: Marks): TilePattern {
+  if (char >= '1' && char <= '9') {
+    const suit = marks.suit ?? 'a';
+    const digit = Number(char) as TileNumber;
+    if (!marks.shift) return { t: 'number', suit, n: digit };
+    return { t: 'number', suit, n: digit === 1 ? { v: marks.shift } : { v: marks.shift, plus: digit - 1 } };
+  }
+  if (char === 'D') {
+    if (marks.any === undefined) return { t: 'dragon', suit: marks.suit ?? 'a' };
+    if (marks.any > 3) throw new TextError('There are only 3 dragons');
+    return { t: 'dragon', dragon: `any${marks.any as 1 | 2 | 3}` };
+  }
+  if (char === 'W' && marks.any !== undefined) return { t: 'wind', wind: `any${marks.any as 1 | 2 | 3 | 4}` };
+  if (char === '0') return { t: 'zero' };
+  if (char === 'F') return { t: 'flower' };
+  if (char === 'R') return { t: 'dragon', dragon: 'red' };
+  if (char === 'G') return { t: 'dragon', dragon: 'green' };
+  if (char === 'H') return { t: 'dragon', dragon: 'white' };
+  return { t: 'wind', wind: char as 'N' | 'E' | 'W' | 'S' };
+}
+
+/** One space-separated word. */
+function parseWord(word: string): HandGroup[] {
+  const groups: HandGroup[] = [];
+  let pending: Run[] = [];
+  let at = 0;
+
+  const flush = (marks: Marks) => {
+    if (marks.suit !== undefined && !pending.some((r) => takesSuit(r.char))) {
+      throw new TextError(`A suit letter in "${word}" has nothing to colour`);
+    }
+    if (marks.shift && !pending.some((r) => /[1-9]/.test(r.char))) {
+      throw new TextError(`"${word}" has no numbers to shift`);
+    }
+    if (marks.any !== undefined && !pending.some((r) => r.char === 'W' || r.char === 'D')) {
+      throw new TextError('* only goes after W (any wind) or D (any dragon)');
+    }
+    for (const run of pending) {
+      if (run.size > 6) throw new TextError(`At most 6 of one tile in a group ("${word}")`);
+      const group: HandGroup = { size: run.size as HandGroup['size'], tile: tileFor(run, marks) };
+      if (groups.length > 0) group.joined = true;
+      groups.push(group);
+    }
+    pending = [];
+  };
+
+  while (at < word.length) {
+    const char = word[at].toUpperCase();
+    if (/[0-9FNEWSDRGH]/.test(char)) {
+      let size = 0;
+      while (at < word.length && word[at].toUpperCase() === char) {
+        size++;
+        at++;
+      }
+      pending.push({ char, size });
+      continue;
+    }
+    if (pending.length === 0) throw new TextError(`Don't know "${word.slice(at)}"`);
+    const marks: Marks = {};
+    let match: RegExpExecArray | null;
+    while ((match = MARK.exec(word.slice(at)))) {
+      const mark = match[1].toLowerCase();
+      if (mark === '~' || mark === '^') marks.shift = mark === '~' ? 'x' : 'y';
+      else if (mark.startsWith('*')) marks.any = Number(mark[1] ?? 1);
+      else marks.suit = (mark.startsWith('.') ? mark.slice(1) : mark) as SuitRef;
+      at += match[0].length;
+    }
+    if (at < word.length && !/[0-9FNEWSDRGH]/i.test(word[at])) throw new TextError(`Don't know "${word[at]}"`);
+    flush(marks);
+  }
+  if (pending.length) flush({});
+  return groups;
+}
+
+export function parseHandText(text: string): ParsedHandText {
+  try {
+    const groups = text.split(/[\s,]+/).filter(Boolean).flatMap(parseWord);
+    if (groups.length > MAX_GROUPS) throw new TextError('Too many groups for 14 tiles');
+    return { ok: true, groups };
+  } catch (error) {
+    if (error instanceof TextError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+interface Piece {
+  body: string;
+  suit: SuitRef | null;
+  extra: string;
+  joined: boolean;
+}
+
+function piece(group: HandGroup): Piece | null {
+  const { tile, size } = group;
+  let char: string;
+  let suit: SuitRef | null = null;
+  let extra = '';
+  switch (tile.t) {
+    case 'number': {
+      suit = tile.suit;
+      if (typeof tile.n === 'number') char = String(tile.n);
+      else {
+        const digit = (tile.n.plus ?? 0) + 1;
+        if (digit < 1 || digit > 9) return null;
+        char = String(digit);
+        extra = tile.n.v === 'x' ? '~' : '^';
+      }
+      break;
+    }
+    case 'dragon':
+      if ('suit' in tile) {
+        char = 'D';
+        suit = tile.suit;
+      } else if (tile.dragon === 'red') char = 'R';
+      else if (tile.dragon === 'green') char = 'G';
+      else if (tile.dragon === 'white') char = 'H';
+      else {
+        char = 'D';
+        extra = tile.dragon === 'any1' ? '*' : `*${tile.dragon.slice(3)}`;
+      }
+      break;
+    case 'wind':
+      if (tile.wind.length === 1) char = tile.wind;
+      else {
+        char = 'W';
+        extra = tile.wind === 'any1' ? '*' : `*${tile.wind.slice(3)}`;
+      }
+      break;
+    case 'zero':
+      char = '0';
+      break;
+    case 'flower':
+      char = 'F';
+      break;
+  }
+  return { body: char.repeat(size), suit, extra, joined: !!group.joined };
+}
+
+const suitMark = (suit: SuitRef) => (suit.length === 1 ? suit : `.${suit}`);
+
+function write(pieces: Piece[], keepJoins: boolean): string {
+  const words: Piece[][] = [];
+  for (const p of pieces) {
+    const word = words[words.length - 1];
+    // Two adjacent runs of one character would read back as one bigger group, unless a mark separates them.
+    const last = word?.[word.length - 1];
+    const merges = last && last.body[0] === p.body[0] && !last.suit && !last.extra;
+    if (word && keepJoins && p.joined && !merges) word.push(p);
+    else words.push([p]);
+  }
+  return words
+    .map((word) => {
+      // In a longer word every run states its own suit, or a later mark would colour it too.
+      const marked =
+        word.length > 1 &&
+        word.some((p, i) => p.extra || (p.suit && p.suit !== 'a') || p.body[0] === word[i - 1]?.body[0]);
+      return word
+        .map((p) => p.body + (p.suit && (marked || p.suit !== 'a') ? suitMark(p.suit) : '') + p.extra)
+        .join('');
+    })
+    .join(' ');
+}
+
+const signature = (groups: readonly HandGroup[], joins: boolean) =>
+  JSON.stringify(groups.map((g, i) => [g.size, g.tile, joins && i > 0 && !!g.joined]));
+
+/** Text that parses back to these groups, or null if the notation cannot express them. */
+export function formatHandText(groups: readonly HandGroup[]): string | null {
+  const pieces: Piece[] = [];
+  for (const group of groups) {
+    const p = piece(group);
+    if (!p) return null;
+    pieces.push(p);
+  }
+  // Prefer keeping the joins; fall back to spacing everything out, which only changes the look.
+  for (const joins of [true, false]) {
+    const text = write(pieces, joins);
+    const back = parseHandText(text);
+    if (back.ok && signature(back.groups, joins) === signature(groups, joins)) return text;
+  }
+  return null;
+}
