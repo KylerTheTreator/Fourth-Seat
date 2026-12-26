@@ -70,6 +70,7 @@
   animation: ui-drop var(--t-move) var(--ease-out);
 }
 .ui-toast.is-good { box-shadow: inset 4px 0 0 var(--ok), var(--shadow-float); } .ui-toast.is-warn { box-shadow: inset 4px 0 0 var(--warn), var(--shadow-float); }
+@media (orientation: landscape) and (max-height: 560px) { .ui-toaster { top: calc(var(--safe-t) + 6px); } }
 @keyframes ui-drop { from { transform: translateY(-14px); opacity: 0; } }
 
 /* Segmented control */

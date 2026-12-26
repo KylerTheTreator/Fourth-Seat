@@ -101,7 +101,7 @@ export function useTableEvents(client: TableClient): TableEvents {
           // During a handoff the next player gets a recap instead.
           else if (isToastWorthy(event) && !snapshot.handoff) {
             const text = describeEvent(event, names);
-            const mine = 'seat' in event && event.seat === snapshot.view?.seat && event.type !== 'handDead';
+            const mine = 'seat' in event && event.seat === snapshot.view?.seat;
             if (text && !mine) toast(text, { tone: event.type === 'handDead' ? 'warn' : 'info' });
           }
           if (event.type === 'exposed' || event.type === 'drew' || event.type === 'gameOver') claimed.current = null;

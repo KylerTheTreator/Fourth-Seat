@@ -44,7 +44,7 @@
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .tbl-charleston { padding: 0; grid-template: 'head plan acts' auto 'steps plan acts' auto 'coach plan acts' minmax(0, 1fr) 'dock dock dock' auto / 288px minmax(0, 1fr) 190px; }
-  .tbl-ch-head { padding: 6px 0 0 var(--side-l); justify-content: flex-start; gap: 12px; } .tbl-ch-head > .ui-icon-btn:last-child { margin-left: auto; }
+  .tbl-ch-head { padding: 6px 0 0 var(--side-l); justify-content: flex-start; gap: 12px; } .tbl-ch-head h1 { font-size: var(--text-lg); white-space: nowrap; } .tbl-ch-head > .ui-icon-btn:last-child { margin-left: auto; }
   .tbl-steps { justify-content: flex-start; gap: 4px; padding: 10px 0 0 var(--side-l); } .tbl-steps li { width: 26px; height: 28px; } .tbl-steps .is-gap { width: 3px; }
   .tbl-charleston .tbl-coach { align-self: end; max-height: 100%; margin: 8px 0 12px var(--side-l); }
   .tbl-plan { max-height: none; width: 350px; } .tbl-plan-seat.is-n { top: 6px; } .tbl-plan .ui-avatar { width: 38px; height: 38px; font-size: 18px; }
