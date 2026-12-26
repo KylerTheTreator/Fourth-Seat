@@ -81,13 +81,11 @@ export function causeOfDeath(state: GameState, seat: Seat): DeadHand | null {
   if (exposures.length === 0) return null; // R10.2
   const { card, rules } = state.options;
   const groups = exposures.map(asGroup);
-  if (handsMatchingExposures(card, groups).length === 0) {
-    const bad = exposures.find((_, i) => handsMatchingExposures(card, groups.slice(0, i + 1)).length === 0);
-    return { reason: 'exposures', exposureId: (bad ?? exposures[exposures.length - 1]).id };
-  }
-  if (rules.blanks > 0) return null; // discards can come back (R10.3)
-  const gone = handsMatchingExposures(card, groups, publicTilesFor(state, seat, null)).length === 0;
-  return gone ? { reason: 'unavailable', exposureId: null } : null;
+  // One lookup settles the usual case. With blanks, discards can come back, so availability is not tested (R10.3).
+  const gone = rules.blanks > 0 ? undefined : publicTilesFor(state, seat, null);
+  if (handsMatchingExposures(card, groups, gone).length > 0) return null;
+  const bad = exposures.find((_, i) => handsMatchingExposures(card, groups.slice(0, i + 1)).length === 0);
+  return bad ? { reason: 'exposures', exposureId: bad.id } : { reason: 'unavailable', exposureId: null };
 }
 
 /** R10.5: would exposing this group leave the hand alive? */

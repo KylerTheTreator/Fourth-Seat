@@ -4,12 +4,12 @@
  * Hands are compiled once and cached per object, so treat cards as immutable: copy a hand to edit it.
  */
 import type { Card, CardHand } from './types';
-import { EXAMPLE_CARD } from './fixtures';
+import { PRACTICE_CARD } from './practiceCard';
 
 export * from './types';
 
 /** Cards shipped with the app; the first one is the default. */
-export const BUNDLED_CARDS: readonly Card[] = [EXAMPLE_CARD];
+export const BUNDLED_CARDS: readonly Card[] = [PRACTICE_CARD];
 
 /**
  * validateCard(input): validate any value (parsed JSON, editor draft, imported link). Never throws.

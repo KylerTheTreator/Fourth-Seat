@@ -38,6 +38,20 @@ describe('validateCard', () => {
     expect(codes({ ...EXAMPLE_CARD, name: '' })).toEqual(['schema']);
     expect(codes(card({ ...EVENS_HAND, section: 's' }, { ...RUN_HAND, section: 's', id: EVENS_HAND.id }))).toEqual(['duplicate-id']);
   });
+  it('stops early on a card built to freeze the app', () => {
+    const wild = (id: number): CardHand => ({
+      ...EVENS_HAND, id: `w${id}`, section: 's',
+      groups: [
+        ...(['a', 'b', 'c'] as const).map((suit): HandGroup => ({ size: 1, tile: { t: 'number', suit, n: { v: 'x' } } })),
+        { size: 1, tile: { t: 'number', suit: 'a', n: { v: 'y' } } },
+        ...(['any1', 'any2', 'any3', 'any4'] as const).map((wind): HandGroup => ({ size: 1, tile: { t: 'wind', wind } })),
+        ...(['any1', 'any2', 'any3'] as const).map((dragon): HandGroup => ({ size: 1, tile: { t: 'dragon', dragon } })),
+        { size: 3, tile: { t: 'flower' } },
+      ],
+    });
+    expect(validateHand(wild(0))).toEqual([]);
+    expect(codes(card(...Array.from({ length: 200 }, (_, i) => wild(i))))).toEqual(['schema']);
+  });
   it('warns when the same hand is written twice, whatever the placeholder names or order', () => {
     const swap = { a: 'b', b: 'c', c: 'a' } as const;
     const renamed: CardHand = {
