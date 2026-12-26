@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { SegmentedControl } from '../../ui';
+import { SegmentedControl } from '../../ui/kit';
 
-export { Toggle } from '../../ui';
+export { Toggle } from '../../ui/kit';
 
 interface SegmentedProps<T> {
   legend: ReactNode;

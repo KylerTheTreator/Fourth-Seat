@@ -10,7 +10,7 @@ import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
-import { toast } from '../ui';
+import { toast } from '../ui/kit';
 
 export interface ActiveGame {
   client: TableClient;

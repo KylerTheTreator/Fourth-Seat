@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { IconButton, Toaster } from '../../ui';
+import { IconButton, Toaster } from '../../ui/kit';
 import { goBack } from '../router';
 import { Loading } from './lazy';
 
