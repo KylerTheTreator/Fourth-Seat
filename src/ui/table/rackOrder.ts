@@ -13,6 +13,8 @@ export interface RackOrder {
   sort: SortMode;
   /** true until the player moves a tile: the rack then keeps itself sorted. */
   auto: boolean;
+  /** A drawn tile the player has sorted in, so that it no longer has to stand last. */
+  settled?: TileId | null;
 }
 
 export const TIER = 7;
@@ -46,14 +48,16 @@ const compact = (slots: readonly Slot[], count: number): Slot[] => pad(slots.fil
 
 /**
  * Bring an order in line with the tiles now in the rack. Tiles that left leave a gap, new ones join after the last
- * tile. Returns the same object when nothing changed. `drawn` always stands last, so it is easy to find and throw.
+ * tile. Returns the same object when nothing changed. `drawn` stands last, so it is easy to find and throw, until the
+ * player sorts.
  */
 export function reconcile(order: RackOrder | undefined, rack: readonly TileId[], count: number, drawn: TileId | null): RackOrder {
   const base: RackOrder = order ?? { slots: [], sort: 'suit', auto: true };
   let slots: Slot[];
   if (base.auto) {
-    const settled = sortRack(rack.filter((id) => id !== drawn), base.sort);
-    slots = pad(drawn !== null && rack.includes(drawn) ? [...settled, drawn] : settled, count);
+    const apart = drawn !== null && drawn !== base.settled && rack.includes(drawn) ? drawn : null;
+    const sorted = sortRack(rack.filter((id) => id !== apart), base.sort);
+    slots = pad(apart !== null ? [...sorted, apart] : sorted, count);
   } else {
     const held = new Set(rack);
     slots = base.slots.map((slot) => (slot !== null && held.has(slot) ? slot : null));
@@ -92,9 +96,9 @@ export function moveTile(order: RackOrder, from: number, to: number): RackOrder 
 }
 
 /** Sort now and keep the rack sorted. Pressing it again on a rack already in that order switches suit and number. */
-export function pressSort(order: RackOrder): RackOrder {
+export function pressSort(order: RackOrder, drawn: TileId | null = null): RackOrder {
   const tiles = order.slots.filter((slot) => slot !== null);
   const sorted = (mode: SortMode) => pad(sortRack(tiles, mode), order.slots.length);
   const sort: SortMode = same(order.slots, sorted(order.sort)) ? (order.sort === 'suit' ? 'number' : 'suit') : order.sort;
-  return { slots: sorted(sort), sort, auto: true };
+  return { slots: sorted(sort), sort, auto: true, settled: drawn };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { kindOf, tileName } from '../../core';
 import type { TileId } from '../../core';
 import { Tile } from '../Tile';
@@ -135,7 +136,8 @@ export function Rack(props: RackProps) {
     const target = from + step;
     if (!step || target < 0 || target >= slots.length) return;
     event.preventDefault();
-    if (event.shiftKey) onMove(from, target);
+    // Moving remounts the tile, so render first and then find it again.
+    if (event.shiftKey) flushSync(() => onMove(from, target));
     root.current?.querySelector<HTMLElement>(`[data-slot="${target}"] button`)?.focus();
   };
 
