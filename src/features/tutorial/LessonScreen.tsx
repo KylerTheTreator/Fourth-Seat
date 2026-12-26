@@ -205,10 +205,14 @@ function Floating({ spot, children }: { spot: Spot; children: ReactNode }) {
     const bubble = box.current?.firstElementChild;
     if (bubble) setNeed(bubble.scrollHeight + 2 * GAP);
   });
-  const { lit, own } = spot;
+  const { lit, tap, own } = spot;
   let band = freeBand([...lit, ...own], height, need);
   if (band.to - band.from < need) band = freeBand(lit, height, need);
-  const style: CSSProperties = band.to >= height && lit.length > 0 ? { top: band.from + GAP } : { bottom: height - band.to + GAP };
+  if (band.to - band.from < need) band = freeBand(tap, height, need);
+  // A phone on its side may have no band that fits: then cover a little of what is lit rather than leave the screen.
+  const most = Math.max(GAP, height - need + GAP);
+  const style: CSSProperties =
+    band.to >= height && lit.length > 0 ? { top: Math.min(band.from + GAP, most) } : { bottom: Math.min(height - band.to + GAP, most) };
   style.maxHeight = Math.max(160, band.to - band.from - 2 * GAP);
   return (
     <div ref={box} className="tut-floating" style={style}>

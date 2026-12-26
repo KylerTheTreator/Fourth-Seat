@@ -99,7 +99,7 @@ describe('advice', () => {
     expect(first.text).toBe('Pass these: 1 Crak, 7 Crak and 5 Dot. They help your best hands the least.');
     t.play([passTiles(0, 'F 4B 8B'), passTiles(WEST, '7B 9B 2C'), passTiles(NORTH, 'W W 9D'), passTiles(LEARNER, '1C 9D E')], noop);
     t.play([passTiles(0, '9C 1D 3D'), passTiles(WEST, '3B 1C 4C'), passTiles(NORTH, '6B 3C 1D'), passTiles(LEARNER, '5D N 7C')], noop);
-    expect(coach(t)).toMatchObject({ id: 'CH6', action: { blind: 1 }, tiles: ['3C', '1D'], text: 'Only 2 spare tiles: 3 Crak and 1 Dot? Pass 1 blind.' });
+    expect(coach(t)).toMatchObject({ id: 'CH6', action: { blind: 1 }, tiles: ['3C', '1D'], text: 'Only 2 spare tiles: 3 Crak and 1 Dot. Pass 1 blind.' });
     t.play([passTiles(0, 'RD S S'), passTiles(WEST, '7D 9C F'), passTiles(NORTH, '2D 4D GD'), passTiles(LEARNER, '3C 1D F')], noop);
     expect(coach(t)).toMatchObject({ id: 'CH7', action: { type: 'charlestonVote', stop: true } });
     t.play([vote(0, false), vote(WEST, false), vote(NORTH, false), vote(LEARNER, true)], noop);

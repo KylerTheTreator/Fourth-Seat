@@ -22,10 +22,12 @@ const OWN = '[data-anchor="rack"], .tbl-tray:not(.is-question), .tbl-prompt';
 export interface Spot {
   /** What the step is about. */
   lit: Box[];
+  /** The same without the discarded tile, which is only there to look at. */
+  tap: Box[];
   /** Better not covered either. */
   own: Box[];
 }
-const DARK: Spot = { lit: [], own: [] };
+const DARK: Spot = { lit: [], tap: [], own: [] };
 
 const boxOf = (e: Element, pad: number): Box => {
   const r = e.getBoundingClientRect();
@@ -98,8 +100,10 @@ export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | u
         const seen = windowOf(found[0]);
         if (top < seen.top || bottom > seen.bottom) found[0].scrollIntoView({ block: 'end' });
       }
+      const boxes = (parts: Element[]) => merge(parts.filter(visible).map((e) => clip(boxOf(e, PAD), windowOf(e))));
       const next: Spot = {
-        lit: merge(found.filter(visible).map((e) => clip(boxOf(e, PAD), windowOf(e)))),
+        lit: boxes(found),
+        tap: boxes(found.filter((e) => !e.matches('[data-anchor="last-discard"]'))),
         own: [...root.current.querySelectorAll(OWN)].filter(visible).map((e) => boxOf(e, 0)),
       };
       const key = JSON.stringify(next);

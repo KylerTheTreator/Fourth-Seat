@@ -162,7 +162,7 @@ function advisePass(r: Reading, legal: Extract<LegalAction, { type: 'pass' }>, d
     return done(
       {
         id: 'CH6', tone: 'tip',
-        text: spare.length === 0 ? 'No spare tiles? Pass 3 blind.' : `Only ${plural(spare.length, 'spare tile')}: ${tileList(spare)}? Pass ${blind} blind.`,
+        text: spare.length === 0 ? 'No spare tiles? Pass 3 blind.' : `Only ${plural(spare.length, 'spare tile')}: ${tileList(spare)}. Pass ${blind} blind.`,
         why: 'On this pass you may send on incoming tiles without looking, so you keep the ones you need.',
       },
       { type: 'pass', seat, tiles: spare, blind },
