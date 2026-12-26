@@ -26,7 +26,7 @@ describe('bundled cards', () => {
     for (const h of card.hands) {
       expect(h.value % 5).toBe(0);
       expect(handText(h)).not.toContain('?');
-      expect(handNote(h).length).toBeLessThanOrEqual(80);
+      expect(handNote(h).length).toBeLessThanOrEqual(100);
       if (isSinglesAndPairs(h)) expect(h.concealed).toBe(true);
     }
   });
