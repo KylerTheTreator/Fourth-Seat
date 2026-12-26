@@ -125,8 +125,21 @@ const flows = {
       await page.goto(url + lesson);
       await page.waitForSelector('.tut-bubble');
       const next = page.locator('.tut-actions button.is-primary');
+      // While the lesson plays a scripted move, "Next" is off or says "One moment…".
+      const settled = () => {
+        const actions = document.querySelector('.tut-actions');
+        return !actions?.querySelector('.tut-wait, button.is-primary:disabled');
+      };
       let steps = 0;
-      while (steps < 30 && (await next.isVisible())) {
+      while (steps < 30) {
+        try {
+          await page.waitForFunction(settled, null, { timeout: 15_000 });
+        } catch {
+          await check(`lesson-stuck-${i + 1}`);
+          expect(false, `${lesson}: stuck at "${await page.locator('.tut-count').innerText()}"`);
+          break;
+        }
+        if (!(await next.isVisible())) break;
         await next.click();
         steps++;
         await page.waitForTimeout(450);
