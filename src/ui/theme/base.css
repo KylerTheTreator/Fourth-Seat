@@ -31,6 +31,6 @@ body {
 .ui-felt {
   color: var(--on-felt); --focus: var(--brass-hi);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.17'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E"),
+    url("./felt-noise.png"),
     radial-gradient(120% 75% at 50% 34%, var(--felt-hi), var(--felt) 48%, var(--felt-lo));
 }

@@ -63,7 +63,11 @@ export function CallPrompt({ call }: { call: CallState }) {
         </>
       ) : (
         <p className="tbl-prompt-note">
-          {call.canMahjong ? 'You can only take it for Mahjong' : 'Nothing on your rack can take this tile'}
+          {!call.canMahjong
+            ? 'You can’t use this tile: a group needs two matching tiles or jokers from your rack'
+            : snapshot.table.rules.mahjongMode === 'strict'
+              ? 'You cannot make a group with it. Call Mahjong only if it completes your hand'
+              : 'You can only take it for Mahjong'}
         </p>
       )}
     </div>

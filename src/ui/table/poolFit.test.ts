@@ -23,4 +23,9 @@ describe('fitPool', () => {
     const { width, pitch } = fitPool(99, 200, 40);
     expect(pitch).toBeGreaterThan(((width * 4) / 3) * 0.4);
   });
+
+  it('says when the grid has to scroll', () => {
+    expect(fitPool(99, 200, 40).long).toBe(true);
+    expect(fitPool(95, 250, 130).long).toBe(false);
+  });
 });

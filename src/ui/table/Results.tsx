@@ -160,7 +160,7 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
           </Button>
         ) : (
           <Button variant="quiet" onClick={onExit}>
-            Leave
+            Leave the table
           </Button>
         )}
       </footer>

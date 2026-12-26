@@ -85,9 +85,9 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
 
   const discard = (tile: TileId) => {
     if (!view || !discards?.tiles.includes(tile)) return;
-    const send = () => {
-      setSelected(null);
-      void act({ type: 'discard', seat: view.seat, tile });
+    // A refused tile stays lifted.
+    const send = async () => {
+      if (await act({ type: 'discard', seat: view.seat, tile })) setSelected((old) => (old === tile ? null : old));
     };
     if (mahjong?.matches.length && !strict) {
       ask({
@@ -95,7 +95,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
         body: 'Your hand is complete. If you discard, you play on.',
         confirmLabel: 'Discard',
         cancelLabel: 'Go back',
-        onConfirm: send,
+        onConfirm: () => void send(),
       });
     } else if (isJoker(tile)) {
       ask({
@@ -103,9 +103,9 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
         body: 'Nobody can pick it up again, not even you.',
         confirmLabel: 'Discard it',
         cancelLabel: 'Keep it',
-        onConfirm: send,
+        onConfirm: () => void send(),
       });
-    } else send();
+    } else void send();
   };
 
   const declare = () => {
