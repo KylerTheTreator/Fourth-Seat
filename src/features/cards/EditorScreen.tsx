@@ -324,7 +324,10 @@ function Editor({ initial }: { initial: Card }) {
                       {hand.groups.length ? <HandNotationLine hand={hand} /> : <span className="cv-notation">Empty hand</span>}
                       <span className="cv-score">
                         {hand.value}
-                        <span className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}>{hand.concealed ? 'C' : 'X'}</span>
+                        <span className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}>
+                          <span aria-hidden="true">{hand.concealed ? 'C' : 'X'}</span>
+                          <span className="ui-sr">{hand.concealed ? 'concealed' : 'may be exposed'}</span>
+                        </span>
                       </span>
                       {problem ? (
                         <span className="cards-problem">
@@ -336,10 +339,15 @@ function Editor({ initial }: { initial: Card }) {
                     </button>
                     {moving && (
                       <>
-                        <IconButton icon="up" label="Move up" disabled={i === 0} onClick={() => commit(moveHand(card, hand.id, -1))} />
+                        <IconButton
+                          icon="up"
+                          label={`Move hand ${i + 1} up`}
+                          disabled={i === 0}
+                          onClick={() => commit(moveHand(card, hand.id, -1))}
+                        />
                         <IconButton
                           icon="down"
-                          label="Move down"
+                          label={`Move hand ${i + 1} down`}
                           disabled={i === hands.length - 1}
                           onClick={() => commit(moveHand(card, hand.id, 1))}
                         />

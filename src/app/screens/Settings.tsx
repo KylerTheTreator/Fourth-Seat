@@ -143,7 +143,8 @@ function InstallHelp() {
             title="iPhone or iPad"
             hint={
               <>
-                In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+                In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Install first, then add
+                cards: the Home Screen app does not share cards or saved games with Safari.
               </>
             }
           />
@@ -170,7 +171,7 @@ function Data() {
     toast(done);
   };
   return (
-    <Section title="Your data" note="Everything is stored on this device only.">
+    <Section title="Your data" note="Everything is stored on this device only. In Safari, unused data can be deleted after a week: add the app to your Home Screen, or save your cards as files.">
       <LinkRow icon="list" title="Stats and history" href={href({ name: 'stats' })} />
       <ListRow
         icon="trash"

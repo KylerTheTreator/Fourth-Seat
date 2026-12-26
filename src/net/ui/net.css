@@ -119,8 +119,7 @@
   border-radius: var(--r-md);
   color: var(--on-felt);
   background: var(--felt-well);
-  font: inherit;
-  font-size: var(--text-sm);
+  font: inherit; /* 16px: iOS zooms in on anything smaller */
   text-align: center;
   text-overflow: ellipsis;
 }

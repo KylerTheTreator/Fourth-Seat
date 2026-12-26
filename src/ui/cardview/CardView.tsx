@@ -72,7 +72,7 @@ function HandDetail({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysi
       <HandTiles hand={hand} analysis={analysis} />
       <p>
         {analysis?.possible ? 'Faded tiles are still needed.' : 'One example of this hand.'}{' '}
-        {hand.concealed ? 'Concealed: call only for Mahjong.' : 'Exposed: you may call for groups.'}{' '}
+        {hand.concealed ? 'Concealed: call only for Mahjong.' : 'X: you may call for groups.'}{' '}
         {jokers ? 'Jokers can fill groups of 3 or more.' : 'No jokers.'}
       </p>
     </div>
@@ -143,9 +143,9 @@ export function CardView({
                       {hand.value}
                       <span
                         className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}
-                        aria-label={hand.concealed ? 'concealed' : 'exposed'}
                       >
-                        {hand.concealed ? 'C' : 'X'}
+                        <span aria-hidden="true">{hand.concealed ? 'C' : 'X'}</span>
+                        <span className="ui-sr">{hand.concealed ? 'concealed' : 'may be exposed'}</span>
                       </span>
                     </span>
                     <span className="cv-note">{handNote(hand)}</span>

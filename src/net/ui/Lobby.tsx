@@ -421,12 +421,12 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
               { value: 5_000, label: '5 s' },
               { value: 10_000, label: '10 s' },
               { value: 20_000, label: '20 s' },
-              { value: null, label: 'No limit' },
+              { value: null, label: 'Wait for me' },
             ]}
           />
         </Section>
         <p className="net-note">
-          The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone.
+          The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone. Keep this phone unlocked: if its screen turns off, the game stops for everyone until you are back.
         </p>
         <Button variant="quiet" icon="exit" onClick={onClose}>
           Close room

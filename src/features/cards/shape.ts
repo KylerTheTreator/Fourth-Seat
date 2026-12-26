@@ -8,6 +8,8 @@ import type { Card, CardHand, CardSection, HandGroup, NumberRef, NumberVar, Tile
 import type { TileNumber } from '../../core';
 
 /** The validator's limits, so that whatever is stored here can also pass `validateCard`. */
+export const NEWER_VERSION = 'This card was made with a newer version of the app';
+
 export const LIMITS = {
   name: CARD_LIMITS.name,
   author: CARD_LIMITS.name,
@@ -132,7 +134,7 @@ function read(input: unknown): Card {
   if (source.schemaVersion !== CARD_SCHEMA_VERSION) {
     fail(
       typeof source.schemaVersion === 'number' && source.schemaVersion > CARD_SCHEMA_VERSION
-        ? 'This card was made with a newer version of the app'
+        ? NEWER_VERSION
         : 'This is not a Mahjong card',
     );
   }
