@@ -38,6 +38,8 @@ const NAMES = ['You', 'West', 'North', 'East'];
 const LEARNER_INDEX: PlayerIndex = 0;
 const PLAYER_AT_SEAT: PerSeat<PlayerIndex> = perSeat((s) => ((s + 3) % 4) as PlayerIndex);
 
+const QUIET: readonly Action['type'][] = ['pass', 'charlestonVote', 'courtesy', 'closeCallWindow'];
+
 export type Schedule = (fn: () => void, ms: number) => unknown;
 
 export class ScriptedTable implements TableClient {
@@ -76,7 +78,7 @@ export class ScriptedTable implements TableClient {
     this.publish(null);
   }
 
-  /** Play scripted moves, then call `done`. */
+  /** Play scripted moves, then call `done`. Moves with little to see get a short pause. */
   play(moves: readonly Move[], done: () => void): void {
     const run = this.run;
     const next = (i: number): void => {
@@ -84,7 +86,7 @@ export class ScriptedTable implements TableClient {
       if (i >= moves.length) return done();
       const action = moves[i](this.state);
       if (action) this.apply(action);
-      if (action && this.delayMs > 0) this.schedule(() => next(i + 1), this.delayMs);
+      if (action && this.delayMs > 0) this.schedule(() => next(i + 1), QUIET.includes(action.type) ? this.delayMs / 4 : this.delayMs);
       else next(i + 1);
     };
     next(0);

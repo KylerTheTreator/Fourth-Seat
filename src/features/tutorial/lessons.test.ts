@@ -99,10 +99,13 @@ describe.each(LESSONS.map((l) => [l.id, l] as const))('lesson %s', (_id, lesson)
       run.showMe();
     }
     expect(seen).toHaveLength(lesson.steps.length);
-    seen.forEach((want, startAt) => expect(position(new LessonRunner(lesson, { startAt }).getState())).toBe(want));
-    for (let i = lesson.steps.length - 1; i >= 0; i--) {
+    // Tiles chosen on the table are not remembered, so a step that builds on a choice goes back to making it.
+    const settled = (i: number): number => (lesson.steps[i - 1]?.gate?.type === 'select' ? settled(i - 1) : i);
+    seen.forEach((_, startAt) => expect(position(new LessonRunner(lesson, { startAt }).getState())).toBe(seen[settled(startAt)]));
+    for (let i = settled(lesson.steps.length - 1); ; i = settled(i - 1)) {
       run.back();
       expect(position(run.getState())).toBe(seen[i]);
+      if (i === 0) break;
     }
   });
 
@@ -202,7 +205,7 @@ describe('the lessons tell the truth', () => {
       while (run.getState().phase === 'steps') {
         const { table, gate, step } = run.getState();
         const claim = table?.view.legal.some((l) => l.type === 'claim');
-        const taught = (g: Gate) => g.type === 'anchor' || g.type === 'action';
+        const taught = (g: Gate) => g.type === 'select' || g.type === 'action';
         if (claim) expect(taught(gate), step.text).toBe(true);
         run.showMe();
       }
@@ -223,7 +226,30 @@ describe('gating', () => {
     expect(run.tap({ anchor: 'vote-stop', where: 'table' })).toBe(false);
   });
 
-  it('accepts a call sent straight from the Call step', async () => {
+  it('teaches the call: Kong first, then Call', async () => {
+    const run = make('calling', 1);
+    const { table, tableKey } = run.getState();
+    const { rack } = table!.view;
+    const eights = rack.filter((t) => kindOf(t) === '8B');
+    const joker = rack.find(isJoker)!;
+    run.selectionChanged(eights.slice(0, 2), 0); // the table proposes a pung
+    expect(run.getState().stepIndex).toBe(1);
+    expect(run.tap({ anchor: 'call', where: 'table' })).toBe(false);
+    expect(run.getState().note?.text).toMatch(/Kong/);
+    expect(run.tap({ anchor: 'call-options', where: 'table' })).toBe(true);
+    expect(run.tap({ tile: joker, where: 'rack' })).toBe(false);
+    run.selectionChanged([...eights, joker], 0); // the quint; its joker may be put back
+    expect(run.tap({ tile: joker, where: 'rack' })).toBe(true);
+    run.selectionChanged(eights, 0);
+    expect(run.getState().stepIndex).toBe(2);
+    // Back: a fresh table with nothing chosen, not straight on again.
+    run.back();
+    expect(run.getState().stepIndex).toBe(1);
+    expect(run.getState().tableKey).not.toBe(tableKey);
+    expect(run.chosen.tiles).toEqual([]);
+  });
+
+  it('accepts a call sent straight from the choice', async () => {
     const run = make('calling', 1);
     const { table } = run.getState();
     const eights = table!.view.rack.filter((t) => kindOf(t) === '8B');

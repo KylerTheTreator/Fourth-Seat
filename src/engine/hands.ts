@@ -75,14 +75,17 @@ function publicTilesFor(state: GameState, seat: Seat, except: TileId | null): Ti
   return out;
 }
 
-/** Whether these exposures make `seat`'s hand dead by R10.1 causes 1-2. Uses public information only. */
-export function causeOfDeath(state: GameState, seat: Seat): DeadHand | null {
+/**
+ * Whether these exposures make `seat`'s hand dead by R10.1 causes 1-2. Uses public information only.
+ * `claimable` = a discard still open to claims: it does not count as gone.
+ */
+export function causeOfDeath(state: GameState, seat: Seat, claimable: TileId | null = null): DeadHand | null {
   const { exposures } = state.seats[seat];
   if (exposures.length === 0) return null; // R10.2
   const { card, rules } = state.options;
   const groups = exposures.map(asGroup);
   // One lookup settles the usual case. With blanks, discards can come back, so availability is not tested (R10.3).
-  const gone = rules.blanks > 0 ? undefined : publicTilesFor(state, seat, null);
+  const gone = rules.blanks > 0 ? undefined : publicTilesFor(state, seat, claimable);
   if (handsMatchingExposures(card, groups, gone).length > 0) return null;
   const bad = exposures.find((_, i) => handsMatchingExposures(card, groups.slice(0, i + 1)).length === 0);
   return bad ? { reason: 'exposures', exposureId: bad.id } : { reason: 'unavailable', exposureId: null };
@@ -115,15 +118,24 @@ export const canExpose = (state: GameState, seat: Seat, discard: TileId): boolea
 /** One option per possible group size. */
 export function exposureOptions(state: GameState, seat: Seat, discard: TileId): ExposureOption[] {
   const usable = joinable(state, seat, discard);
+  const real = usable.filter((t) => !isJoker(t));
+  // `joinable` stops at the largest group, so list the jokers again: a smaller group may use more of them.
+  const jokers = state.seats[seat].rack.filter(isJoker);
   const options: ExposureOption[] = [];
   for (let n = 2; n <= usable.length; n++) {
-    const tiles = usable.slice(0, n);
+    // As many real tiles as possible, unless only another mix leaves enough of them for a pair of the same tile (R6.8).
+    const mixes: TileId[][] = [];
+    for (let r = Math.min(n, real.length); r >= 0 && n - r <= jokers.length; r--) {
+      mixes.push([...real.slice(0, r), ...jokers.slice(0, n - r)]);
+    }
+    const fitting = mixes.find((tiles) => fitsCard(state, seat, discard, tiles));
+    const tiles = fitting ?? mixes[0];
     options.push({
       kind: kindOf(discard),
       size: (n + 1) as ExposureOption['size'],
       tiles,
       jokers: tiles.filter(isJoker).length,
-      fitsCard: fitsCard(state, seat, discard, tiles),
+      fitsCard: fitting !== undefined,
     });
   }
   return options;

@@ -1,5 +1,5 @@
 .tbl-results { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.tbl-results-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 18px; padding: calc(var(--safe-t) + 14px) 14px 18px; }
+.tbl-results-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-auto-rows: max-content; align-content: start; gap: 18px; padding: calc(var(--safe-t) + 14px) 14px 18px; }
 .tbl-results.is-win::before { content: ''; position: absolute; left: 50%; top: -60px; width: 640px; height: 520px; translate: -50% 0; background: radial-gradient(closest-side, var(--brass-glow), transparent); opacity: 0.55; pointer-events: none; }
 .tbl-results > * { position: relative; }
 .tbl-win { text-align: center; } .tbl-win .ui-icon-btn { position: absolute; left: 10px; top: calc(var(--safe-t) + 6px); }
