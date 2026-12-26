@@ -1,0 +1,150 @@
+/* Fourth Seat design tokens. Light = daylight club room, dark = lamplight. */
+@font-face {
+  font-family: 'Fourth Display';
+  src: url('../../assets/fonts/display.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ---- Felt ---- */
+  --felt: #1f6b4c;
+  --felt-hi: #2f8260;
+  --felt-lo: #124a35;
+  --felt-line: rgb(255 255 255 / 0.14);
+  --felt-well: rgb(6 40 27 / 0.26);
+  --on-felt: #f6f1e0;
+  --on-felt-2: #c6dccd;
+
+  /* ---- Rack and trim ---- */
+  --wood: #6d2f24;
+  --wood-hi: #8f4534;
+  --wood-lo: #451a14;
+  --brass: #f0bd4f;
+  --brass-hi: #ffe09a;
+  --brass-lo: #a8741c;
+  --brass-glow: rgb(255 205 96 / 0.6);
+  --on-brass: #33210a;
+
+  /* ---- Tile material ---- */
+  --tile-face-hi: #fffdf5;
+  --tile-face: #fbf5e6;
+  --tile-face-lo: #f0e6cc;
+  --tile-lip: #dccfae;
+  --tile-base: #c97f22;
+  --tile-base-deep: #a5630f;
+  --tile-glint: rgb(255 255 255 / 0.95);
+  --tile-inner-shade: rgb(120 88 30 / 0.22);
+  --tile-back: #dd9330;
+  --tile-back-ink: #a5590f;
+  --tile-back-light: #f3bd62;
+
+  /* ---- Tile inks (read by the SVG faces) ---- */
+  --tile-red: #b3231c;
+  --tile-green: #0f6b48;
+  --tile-blue: #1c3f8c;
+  --tile-ink: #1d2433;
+  --tile-gold: #c98a1b;
+  --tile-rose: #d9566b;
+  --tile-blush: #f3b9bd;
+  --tile-leaf: #4d9a5c;
+  --tile-sky: #5b86c9;
+  --tile-plum: #73408a;
+  --tile-index-scale: 1;
+  --tile-art-scale: 1;
+
+  /* ---- Surfaces: sheets, prompts, the paper card ---- */
+  --surface: #fdf9ee;
+  --surface-2: #f3ecd9;
+  --surface-3: #e6dcc2;
+  --line: #d9cdb0;
+  --text: #22291f;
+  --text-2: #5c6152;
+  --paper: #fffcf3;
+  --paper-red: #b3231c;
+  --paper-green: #0f6b48;
+  --paper-blue: #1c3f8c;
+  --scrim: rgb(7 28 20 / 0.55);
+
+  /* ---- Actions and states ---- */
+  --mahjong: #c22a1f;
+  --mahjong-hi: #df4a39;
+  --mahjong-lo: #851510;
+  --on-mahjong: #fff6e8;
+  --ok: #1d7a50;
+  --warn: #a85d00;
+  --danger: #b3231c;
+  --focus: #1d62d6;
+
+  /* ---- Shadow ---- */
+  --shadow-contact: rgb(5 25 16 / 0.42);
+  --shadow-cast: rgb(5 25 16 / 0.26);
+  --shadow-sheet: 0 -8px 40px rgb(4 22 14 / 0.4);
+  --shadow-float: 0 2px 0 rgb(0 0 0 / 0.12), 0 10px 28px rgb(4 22 14 / 0.32);
+
+  /* ---- Type: display for names and big moments, system for everything you must read fast ---- */
+  --font-display: 'Fourth Display', ui-serif, Georgia, serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;   /* 12 - floor, labels only */
+  --text-sm: 0.875rem;  /* 14 */
+  --text-md: 1rem;      /* 16 */
+  --text-lg: 1.1875rem; /* 19 */
+  --text-xl: 1.5rem;    /* 24 */
+  --text-2xl: 2rem;     /* 32 */
+  --text-3xl: 2.75rem;  /* 44 */
+  --leading-tight: 1.1;
+  --leading: 1.4;
+
+  /* ---- Space (4px base) and radii ---- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px; --r-full: 999px;
+  --touch: 44px;
+
+  /* ---- Motion ---- */
+  --t-tap: 90ms;      /* press feedback */
+  --t-quick: 160ms;   /* select, lift, chips */
+  --t-move: 260ms;    /* a tile travelling */
+  --t-sheet: 340ms;   /* sheets and prompts */
+  --t-deal: 45ms;     /* stagger per dealt tile */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --ease-drop: cubic-bezier(0.3, 1.45, 0.5, 1); /* tile clacks down with a small overshoot */
+
+  /* ---- Layers ---- */
+  --z-felt: 0; --z-tiles: 10; --z-rack: 20; --z-hud: 30; --z-prompt: 40; --z-drag: 50;
+  --z-scrim: 60; --z-sheet: 70; --z-toast: 80; --z-privacy: 100;
+
+  /* ---- Safe areas: override in mockups, real values on device ---- */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+/* Dark values apply for data-theme="dark", or data-theme="auto" with a dark system. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --felt: #143a30; --felt-hi: #1c4b3e; --felt-lo: #0a221c;
+  --felt-line: rgb(255 255 255 / 0.09); --felt-well: rgb(0 0 0 / 0.28);
+  --on-felt: #e9e4d2; --on-felt-2: #9db8ab;
+  --wood: #3e1d18; --wood-hi: #572a22; --wood-lo: #230e0b;
+  --brass: #dda943; --brass-hi: #f2cd80; --brass-lo: #8a5f18; --brass-glow: rgb(240 180 70 / 0.45);
+  --tile-face-hi: #f1e9d6; --tile-face: #e8dec6; --tile-face-lo: #d8ccae;
+  --tile-lip: #b9ab89; --tile-base: #9c611a; --tile-base-deep: #7a480b; --tile-glint: rgb(255 255 255 / 0.55);
+  --tile-back: #b87624; --tile-back-ink: #7d430a; --tile-back-light: #d49a45;
+  --tile-red: #a11d17; --tile-green: #0b5c3d; --tile-blue: #183879; --tile-ink: #171c28;
+  --surface: #1d2622; --surface-2: #27322d; --surface-3: #34413b; --line: #3d4b44;
+  --text: #ece7d7; --text-2: #a9b5aa;
+  --paper: #232c28; --paper-red: #ff8f80; --paper-green: #74d3a2; --paper-blue: #9dbcff;
+  --scrim: rgb(0 0 0 / 0.62);
+  --mahjong: #b82a20; --mahjong-hi: #d4473a; --mahjong-lo: #6f120d;
+  --ok: #6fcf9d; --warn: #f0b45a; --danger: #ff8f80; --focus: #8ab4ff;
+  --shadow-contact: rgb(0 0 0 / 0.55); --shadow-cast: rgb(0 0 0 / 0.4);
+  --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 2px 0 rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-quick: 1ms; --t-move: 1ms; --t-sheet: 1ms; --t-deal: 0ms; }
+}
