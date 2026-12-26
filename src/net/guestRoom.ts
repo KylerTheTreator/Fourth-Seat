@@ -16,6 +16,10 @@ const TICK_MS = 1_000;
 /** How long the host has to answer after this device wakes up. */
 const WAKE_GRACE_MS = 4_000;
 const REPLY_MS = 8_000;
+/** Ask again for a full update if it has not come. */
+const RESYNC_RETRY_MS = 3_000;
+/** A device that wakes up gets at least this long to find the host again. */
+const WAKE_REJOIN_MS = 20_000;
 const RETRY_MS = [500, 1_500, 3_000, 5_000, 8_000];
 
 export type EndReason = RejectReason | 'host-closed' | 'host-lost' | 'left';
@@ -46,7 +50,8 @@ export class GuestRoom {
   private remote: RemoteTableClient | null = null;
   /** Sequence number of the last update applied; null = waiting for a full one. */
   private seq: number | null = null;
-  private resyncAsked = false;
+  /** When a full update was last asked for because one was missed; null = not waiting. */
+  private resyncAt: number | null = null;
   private requestId = 0;
   private readonly pending = new Map<number, (result: SubmitResult) => void>();
   private lastHeard = 0;
@@ -98,6 +103,9 @@ export class GuestRoom {
   wake(): void {
     if (this.ended()) return;
     if (this.state.phase === 'reconnecting') {
+      // Time spent asleep must not count against the rejoin deadline.
+      if (this.giveUpAt !== null) this.giveUpAt = Math.max(this.giveUpAt, this.clock.now() + WAKE_REJOIN_MS);
+      this.lastTick = this.clock.now();
       if (this.retryTimer !== null) {
         this.clock.clearTimeout(this.retryTimer);
         this.retryTimer = null;
@@ -130,7 +138,7 @@ export class GuestRoom {
   private attach(transport: Transport): void {
     this.transport = transport;
     this.seq = null;
-    this.resyncAsked = false;
+    this.resyncAt = null;
     this.lastHeard = this.lastPing = this.lastTick = this.clock.now();
     this.unlisten = [
       transport.onMessage((raw) => this.receive(raw)),
@@ -175,6 +183,8 @@ export class GuestRoom {
 
   private async retry(): Promise<void> {
     if (this.ended() || this.transport) return;
+    // This timer may be the first thing to run after a long sleep.
+    if (this.slept()) this.wake();
     if (this.giveUpAt !== null && this.clock.now() > this.giveUpAt) return this.end('host-lost');
     let transport: Transport;
     try {
@@ -186,21 +196,28 @@ export class GuestRoom {
     this.attach(transport);
   }
 
+  /** The ticks stopped for a while: the device was locked or the tab frozen. */
+  private slept(): boolean {
+    return this.clock.now() - this.lastTick > TICK_MS * 4;
+  }
+
   private tick(): void {
     if (this.ended()) return;
     const now = this.clock.now();
-    const slept = now - this.lastTick > TICK_MS * 4;
+    const slept = this.slept();
     this.lastTick = now;
-    if (this.giveUpAt !== null && now > this.giveUpAt) return this.end('host-lost');
-    if (this.transport) {
-      if (slept) {
-        this.wake();
-      } else if (now - this.lastHeard > SILENCE_MS) {
+    if (slept) {
+      this.wake();
+    } else if (this.giveUpAt !== null && now > this.giveUpAt) {
+      return this.end('host-lost');
+    } else if (this.transport) {
+      if (now - this.lastHeard > SILENCE_MS) {
         this.lost();
       } else if (now - this.lastPing >= PING_MS) {
         this.lastPing = now;
         this.send({ type: 'ping' });
       }
+      if (this.resyncAt !== null && now - this.resyncAt > RESYNC_RETRY_MS) this.askResync();
     }
     this.tickTimer = this.clock.setTimeout(() => this.tick(), TICK_MS);
   }
@@ -216,6 +233,11 @@ export class GuestRoom {
   }
 
   // ───────────────────────────── Messages
+
+  private askResync(): void {
+    this.resyncAt = this.clock.now();
+    this.send({ type: 'resync' });
+  }
 
   private send(message: GuestMessage): void {
     this.transport?.send(message);
@@ -257,12 +279,11 @@ export class GuestRoom {
     if (!inOrder || (!this.remote && !message.update.snapshot.card)) {
       // Something was missed: ask once for the whole picture.
       this.seq = null;
-      if (!this.resyncAsked) this.send({ type: 'resync' });
-      this.resyncAsked = true;
+      if (this.resyncAt === null) this.askResync();
       return;
     }
     this.seq = message.seq;
-    this.resyncAsked = false;
+    this.resyncAt = null;
     const update: TableUpdate = message.update;
     if (this.remote) this.remote.receive(update, message.timerRemainingMs);
     else this.remote = this.createClient(update, message.timerRemainingMs);

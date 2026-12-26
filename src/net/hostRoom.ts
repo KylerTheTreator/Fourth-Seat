@@ -18,7 +18,7 @@ import type {
   TableSnapshot,
   TableUpdate,
 } from '../session/types';
-import { COVER_AFTER_MS, SILENCE_MS, cleanName, makeToken, parseGuestMessage } from './protocol';
+import { COVER_AFTER_MS, NAME_LIMIT, SILENCE_MS, cleanName, makeToken, parseGuestMessage } from './protocol';
 import { createGuestController } from './remoteController';
 import type { GuestController } from './remoteController';
 import { PROTOCOL_VERSION } from './types';
@@ -38,6 +38,12 @@ const BURST = 40;
 const PER_SECOND = 10;
 /** Unreadable messages before a connection is cut. */
 const MAX_STRIKES = 20;
+/** Messages over the limit before a connection is cut. */
+const MAX_FLOOD = 300;
+/** A full update is the biggest thing a guest can ask for. */
+const RESYNC_GAP_MS = 1_000;
+/** A dropped lobby chair is held this long: people lock their phones while waiting. */
+const LOBBY_HOLD_MS = 120_000;
 
 export interface HostRoomOptions {
   roomCode: string;
@@ -45,8 +51,10 @@ export interface HostRoomOptions {
   cardName?: string;
   difficulty?: BotDifficulty;
   clock?: Clock;
-  /** How long after a drop a bot takes over (or, in the lobby, the chair is freed). */
+  /** How long after a drop a bot takes over. */
   coverAfterMs?: number;
+  /** How long a dropped guest keeps a lobby chair. */
+  lobbyHoldMs?: number;
 }
 
 export interface StartOptions {
@@ -72,6 +80,8 @@ interface Connection {
   budget: number;
   budgetAt: number;
   strikes: number;
+  flood: number;
+  resyncAt: number;
   lastRequestId: number;
   seq: number;
   needsFull: boolean;
@@ -93,6 +103,9 @@ interface Guest {
 export class HostRoom {
   private readonly clock: Clock;
   private readonly coverAfterMs: number;
+  private readonly lobbyHoldMs: number;
+  /** Tokens the host has removed. */
+  private readonly removed = new Set<string>();
   private readonly connections = new Map<PeerId, Connection>();
   private guests: Guest[] = [];
   private hostPlayer: PlayerIndex = 0;
@@ -122,6 +135,7 @@ export class HostRoom {
       clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
     };
     this.coverAfterMs = setup.coverAfterMs ?? COVER_AFTER_MS;
+    this.lobbyHoldMs = setup.lobbyHoldMs ?? LOBBY_HOLD_MS;
     this.hostName = cleanName(setup.hostName) || 'Host';
     this.difficulty = setup.difficulty ?? 'intermediate';
     this.cardName = setup.cardName ?? '';
@@ -168,6 +182,7 @@ export class HostRoom {
     const guest = this.guestAt(player);
     if (this.session || !guest) return;
     const peer = guest.peer;
+    this.removed.add(guest.token);
     this.forget(guest);
     if (peer !== null) this.reject(peer, 'removed');
     this.changed();
@@ -272,12 +287,13 @@ export class HostRoom {
 
   // ───────────────────────────── Connections
 
-  private connection(peer: PeerId): Connection | null {
+  private connection(peer: PeerId): Connection {
     const known = this.connections.get(peer);
     if (known) return known;
     if (this.connections.size >= MAX_CONNECTIONS) {
-      this.transport.disconnect(peer);
-      return null;
+      // Make room by dropping the oldest stranger, so idle connections cannot lock a real player out.
+      const stranger = [...this.connections.values()].find((c) => c.player === null);
+      if (stranger) this.cut(stranger.peer);
     }
     const now = this.clock.now();
     const fresh: Connection = {
@@ -288,6 +304,8 @@ export class HostRoom {
       budget: BURST,
       budgetAt: now,
       strikes: 0,
+      flood: 0,
+      resyncAt: -Infinity,
       lastRequestId: 0,
       seq: 0,
       needsFull: true,
@@ -304,6 +322,11 @@ export class HostRoom {
     this.send(peer, { type: 'rejected', reason });
     this.connections.delete(peer);
     this.transport.disconnect(peer);
+  }
+
+  private cut(peer: PeerId): void {
+    this.transport.disconnect(peer);
+    this.lose(peer);
   }
 
   /** The link is gone, or the guest went silent. */
@@ -328,10 +351,7 @@ export class HostRoom {
       if (slept) connection.lastSeen = now;
       const silent = now - connection.lastSeen > SILENCE_MS;
       const mute = connection.player === null && now - connection.openedAt > HELLO_MS && !slept;
-      if (silent || mute) {
-        this.transport.disconnect(connection.peer);
-        this.lose(connection.peer);
-      }
+      if (silent || mute) this.cut(connection.peer);
     }
     this.tickTimer = this.clock.setTimeout(() => this.tick(), TICK_MS);
   }
@@ -341,19 +361,18 @@ export class HostRoom {
   private receive(raw: unknown, peer: PeerId): void {
     if (this.closed) return;
     const connection = this.connection(peer);
-    if (!connection) return;
     const now = this.clock.now();
     connection.budget = Math.min(BURST, connection.budget + ((now - connection.budgetAt) / 1000) * PER_SECOND);
     connection.budgetAt = now;
-    if (connection.budget < 1) return;
+    if (connection.budget < 1) {
+      if (++connection.flood > MAX_FLOOD) this.cut(peer);
+      return;
+    }
     connection.budget -= 1;
 
     const message = parseGuestMessage(raw);
     if (!message) {
-      if (++connection.strikes > MAX_STRIKES) {
-        this.transport.disconnect(peer);
-        this.lose(peer);
-      }
+      if (++connection.strikes > MAX_STRIKES) this.cut(peer);
       return;
     }
     connection.lastSeen = now;
@@ -370,6 +389,9 @@ export class HostRoom {
         if (guest.controller?.awaitingClaim()) this.session?.holdTimer();
         return;
       case 'resync':
+        // Too soon after the last one: the guest asks again if it is still waiting.
+        if (now - connection.resyncAt < RESYNC_GAP_MS) return;
+        connection.resyncAt = now;
         connection.needsFull = true;
         if (this.session) this.resend(guest);
         else this.send(peer, { type: 'lobby', lobby: this.lobby });
@@ -383,6 +405,7 @@ export class HostRoom {
     const { peer } = connection;
     if (connection.player !== null) return;
     if (message.protocol !== PROTOCOL_VERSION) return this.reject(peer, 'version');
+    if (this.removed.has(message.token)) return this.reject(peer, 'removed');
     const returning = this.guests.find((g) => g.token === message.token);
     if (returning) return this.rejoin(connection, returning);
     if (this.session) return this.reject(peer, 'started');
@@ -521,7 +544,7 @@ export class HostRoom {
       if (this.session) return this.cover(guest);
       this.forget(guest);
       this.changed();
-    }, this.coverAfterMs);
+    }, this.session ? this.coverAfterMs : this.lobbyHoldMs);
   }
 
   private clearCover(guest: Guest): void {
@@ -568,7 +591,7 @@ export class HostRoom {
     const base = wanted || 'Guest';
     const taken = [this.hostName, ...this.guests.map((g) => g.name), ...BOT_NAMES];
     let name = base;
-    for (let n = 2; taken.includes(name); n++) name = `${base.slice(0, 13)} ${n}`;
+    for (let n = 2; taken.includes(name); n++) name = `${[...base].slice(0, NAME_LIMIT - 3).join('')} ${n}`;
     return name;
   }
 

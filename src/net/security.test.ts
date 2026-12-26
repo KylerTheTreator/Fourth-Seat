@@ -4,7 +4,7 @@ import { SEATS } from '../core';
 import { parseAction, parseGuestMessage, parseHostMessage, parseRoomCode, makeRoomCode } from './protocol';
 import { PROTOCOL_VERSION } from './types';
 import type { NetMessage, Transport } from './types';
-import { CODE, advance, openRoom, startOptions, token } from './testing/kit';
+import { CODE, addGuest, advance, openRoom, startOptions, token } from './testing/kit';
 
 vi.mock('../bots', () => import('./testing/fakeBots'));
 
@@ -119,5 +119,63 @@ describe('parsing', () => {
     expect(parseRoomCode(` ${code.toLowerCase().slice(0, 2)}-${code.slice(2)} `)).toBe(code);
     expect(parseRoomCode('ABC')).toBeNull();
     expect(parseRoomCode('AAAAA')).toBeNull();
+  });
+});
+
+describe('hostile rooms', () => {
+  it('keeps out somebody the host removed', async () => {
+    const { network, room } = await openRoom();
+    await addGuest(network, 'Pest', 1);
+    room.remove(1);
+    await advance();
+    const back = await addGuest(network, 'Pest', 1);
+    expect(back.getState()).toMatchObject({ phase: 'ended', endReason: 'removed' });
+    expect(room.getLobby().players[1].kind).toBe('open');
+  });
+
+  it('cannot be locked up by idle connections', async () => {
+    const { network } = await openRoom();
+    for (let i = 0; i < 30; i++) await network.join(CODE);
+    await advance();
+    const friend = await addGuest(network, 'Friend', 1);
+    expect(friend.getState()).toMatchObject({ phase: 'lobby', player: 1 });
+  });
+
+  it('cuts off a flood', async () => {
+    const { network, room } = await openRoom();
+    const link = await network.join(CODE);
+    let left = false;
+    link.onPeer((e) => (left ||= e.type === 'left'));
+    link.send({ type: 'hello', protocol: PROTOCOL_VERSION, name: 'Spam', token: token(3) });
+    await advance();
+    for (let i = 0; i < 2_000; i++) link.send({ type: 'resync' });
+    await advance();
+    expect(left).toBe(true);
+    expect(room.getLobby().players[1].connected).toBe(false);
+  });
+
+  it('answers only one request for a full update per second', async () => {
+    const { say, heard } = await rogueTable();
+    const updates = () => heard.filter((m) => m.type === 'update').length;
+    const before = updates();
+    for (let i = 0; i < 20; i++) await say({ type: 'resync' });
+    expect(updates()).toBe(before + 1);
+  });
+
+  it('shrugs off hostile shapes', async () => {
+    const { table, say } = await rogueTable();
+    const events = table.getSnapshot().table.eventCount;
+    await say(JSON.parse('{"type":"action","requestId":1,"action":{"__proto__":{"seat":1},"type":"draw"}}'));
+    await say({ type: 'action', requestId: 2, action: { type: 'courtesy', seat: 1, tiles: new Array(1_500).fill(1) } });
+    await say({ type: 'hello', protocol: PROTOCOL_VERSION, name: 'x'.repeat(5_000), token: token(9) });
+    await say({ type: 'constructor' });
+    expect(table.getSnapshot().table.eventCount).toBe(events);
+    expect(table.getSnapshot().players[1].name).toBe('Mallory');
+  });
+
+  it('cleans names without splitting characters', async () => {
+    const { network, room } = await openRoom();
+    await addGuest(network, `${'a'.repeat(15)}\u{1F600}\u{1F600}\uD800`, 1);
+    expect(room.getLobby().players[1].name).toBe(`${'a'.repeat(15)}\u{1F600}`);
   });
 });
