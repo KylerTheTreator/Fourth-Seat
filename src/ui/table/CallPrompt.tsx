@@ -1,0 +1,113 @@
+import { kindOf, tileName } from '../../core';
+import type { TileKind } from '../../core';
+import type { ExposureOption } from '../../engine/types';
+import { Avatar, Button } from '../kit';
+import { Tile } from '../Tile';
+import { useTable } from './context';
+import { GROUP_NAMES, windOf } from './legal';
+import { Timer } from './Timer';
+import type { CallState } from './useCall';
+import './prompt.css';
+
+const optionKinds = (option: ExposureOption): TileKind[] => [
+  ...new Array<TileKind>(option.size - option.jokers).fill(option.kind),
+  ...new Array<TileKind>(option.jokers).fill('J'),
+];
+
+/** Floats above the rack while the viewer may claim the latest discard. */
+export function CallPrompt({ call }: { call: CallState }) {
+  const { snapshot, names } = useTable();
+  const phase = snapshot.view!.phase;
+  const from = phase.type === 'callWindow' ? names[phase.discarder] : '';
+  const { options, current } = call;
+  return (
+    <div className="tbl-prompt" role="dialog" aria-label={`Call ${tileName(call.tile)}?`}>
+      <div className="tbl-prompt-head" data-anchor="last-discard">
+        <Tile kind={kindOf(call.tile)} id={call.tile} size="lg" />
+        <div>
+          <h2>{tileName(call.tile)}</h2>
+          <p>Discarded by {from}</p>
+        </div>
+        {snapshot.timer && <Timer {...snapshot.timer} />}
+      </div>
+      {options.length > 0 ? (
+        <>
+          <div className="tbl-options" role="radiogroup" aria-label="Group to expose">
+            {options.map((option) => (
+              <button
+                key={option.size}
+                type="button"
+                role="radio"
+                aria-checked={current?.size === option.size}
+                className={`tbl-option${current?.size === option.size ? ' is-on' : ''}`}
+                onClick={() => call.choose(option)}
+              >
+                <span className="tbl-meld" aria-hidden="true">
+                  {optionKinds(option).map((kind, i) => (
+                    <Tile key={i} kind={kind} size="xs" flat />
+                  ))}
+                </span>
+                {GROUP_NAMES[option.size]}
+              </button>
+            ))}
+          </div>
+          <p className="tbl-prompt-note">
+            {current && !current.fitsCard
+              ? 'Careful: this group fits no hand on the card'
+              : current
+                ? 'Tap your tiles to change what goes down'
+                : 'Tap matching tiles or jokers to make a group'}
+          </p>
+        </>
+      ) : (
+        <p className="tbl-prompt-note">
+          {call.canMahjong ? 'You can only take it for Mahjong' : 'Nothing on your rack can take this tile'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Takes over the action bar during a call. */
+export function CallActions({ call }: { call: CallState }) {
+  const { passAndPlay } = useTable();
+  return (
+    <footer className="tbl-acts is-call">
+      <Button data-anchor="claim-pass" onClick={call.pass}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
+      {call.options.length > 0 && (
+        <Button variant="primary" data-anchor="call" disabled={!call.current} onClick={call.call}>
+          {call.current ? `Call ${GROUP_NAMES[call.current.size]}` : 'Call'}
+        </Button>
+      )}
+      {call.canMahjong && (
+        <Button variant="mahjong" data-anchor="mahjong" onClick={call.mahjong}>
+          Mahjong!
+        </Button>
+      )}
+    </footer>
+  );
+}
+
+/** Pass-and-play, public screen: every player gets the same button, so the buttons give nothing away (R6.22). */
+export function ClaimButtons() {
+  const { client, snapshot } = useTable();
+  const { claimPrompt, players, timer } = snapshot;
+  if (!claimPrompt) return null;
+  return (
+    <div className="tbl-claims" role="group" aria-label="Who wants the discard?">
+      <div className="tbl-claims-head">
+        <p>Does anyone want it?</p>
+        {timer && <Timer {...timer} />}
+      </div>
+      {claimPrompt.players.map((index) => (
+        <Button key={index} onClick={() => client.requestClaim(index)}>
+          <Avatar name={players[index].name} avatar={players[index].avatar} chair={index} wind={windOf(players[index].seat)} />
+          <span>I want it, {players[index].name}</span>
+        </Button>
+      ))}
+      <Button variant="quiet" onClick={client.closeClaims}>
+        Nobody wants it
+      </Button>
+    </div>
+  );
+}

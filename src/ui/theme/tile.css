@@ -1,19 +1,20 @@
-/* The ivory tile. Size with --tw (tile width); everything else derives from it.
+/* The ivory tile. Everything derives from its width: --tw set by any container wins, then the size class.
    <span class="tile"><svg><use href="#tile-bam-3"/></svg></span>   back: class="tile is-back" */
 .tile {
-  --edge: calc(var(--tw) * 0.075);
+  --w: var(--tw, var(--tile-size, 45px));
+  --edge: calc(var(--w) * 0.075);
   position: relative;
   display: inline-block;
   flex: none;
   box-sizing: border-box;
-  width: var(--tw);
-  height: calc(var(--tw) * 4 / 3);
-  border-radius: calc(var(--tw) * 0.13);
+  width: var(--w);
+  height: calc(var(--w) * 4 / 3);
+  border-radius: calc(var(--w) * 0.13);
   background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 45%, var(--tile-face-lo));
   /* two-tone body: ivory lip, then the butterscotch base, then contact + cast shadow */
   box-shadow:
-    inset 0 calc(var(--tw) * 0.025) 0 var(--tile-glint),
-    inset 0 calc(var(--tw) * -0.02) calc(var(--tw) * 0.04) var(--tile-inner-shade),
+    inset 0 calc(var(--w) * 0.025) 0 var(--tile-glint),
+    inset 0 calc(var(--w) * -0.02) calc(var(--w) * 0.04) var(--tile-inner-shade),
     0 calc(var(--edge) * 0.55) 0 var(--tile-lip),
     0 calc(var(--edge) * 1.35) 0 var(--tile-base),
     0 calc(var(--edge) * 1.7) calc(var(--edge) * 1.2) var(--shadow-contact),
@@ -23,15 +24,15 @@
 .tile.is-back {
   background: var(--tile-back);
   box-shadow:
-    inset 0 calc(var(--tw) * 0.03) 0 var(--tile-back-light),
+    inset 0 calc(var(--w) * 0.03) 0 var(--tile-back-light),
     0 calc(var(--edge) * 0.8) 0 var(--tile-base-deep),
     0 calc(var(--edge) * 1.35) 0 var(--tile-lip),
     0 calc(var(--edge) * 1.7) calc(var(--edge) * 1.2) var(--shadow-contact),
     0 calc(var(--edge) * 2.6) calc(var(--edge) * 3) var(--shadow-cast);
 }
 /* Small tiles on the felt: thinner edge so rows can sit close. */
-.tile.is-flat { --edge: calc(var(--tw) * 0.055); }
-.tile.is-selected { transform: translateY(calc(var(--tw) * -0.17)); outline: 3px solid var(--brass); outline-offset: 0; }
+.tile.is-flat { --edge: calc(var(--w) * 0.055); }
+.tile.is-selected { transform: translateY(calc(var(--w) * -0.17)); outline: 3px solid var(--brass); outline-offset: 0; }
 .tile.is-latest { outline: 2.5px solid var(--brass); outline-offset: 1.5px; }
 .tile.is-match::after {
   content: ''; position: absolute; inset: -2px; border-radius: inherit;
@@ -39,8 +40,22 @@
 }
 .tile.is-dim { filter: brightness(0.72) saturate(0.7); }
 
+/* Just drawn or just received: a brass dot above the tile. */
+.tile.is-new::before {
+  content: ''; position: absolute; left: 50%; top: calc(var(--w) * -0.17); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+  background: var(--brass); box-shadow: 0 0 8px 2px var(--brass-glow);
+}
+/* Default sizes, for places where no container sets --tw. */
+.tile-xs { --tile-size: 22px; } .tile-sm { --tile-size: 30px; } .tile-md { --tile-size: 45px; } .tile-lg { --tile-size: 60px; }
+.tile-xs, .tile-sm { --edge: calc(var(--w) * 0.055); }
+button.tile { padding: 0; margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; -webkit-user-select: none; user-select: none; transition: transform var(--t-quick) var(--ease-out); }
+button.tile:disabled { cursor: default; }
+
+/* Corner marks off (Settings: tile labels). */
+[data-labels='off'] { --tile-index-scale: 0; }
+
 /* Any container (usually :root) can opt in to the high-legibility faces. */
-[data-legible='on'] {
+:root[data-legible='on'], [data-legible='on'] {
   --tile-index-scale: 1.95;
   --tile-art-scale: 0.68;
   --tile-face-hi: #fff; --tile-face: #fff; --tile-face-lo: #f6f4ee;
