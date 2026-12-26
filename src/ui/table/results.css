@@ -6,7 +6,7 @@
 .tbl-win h1 { padding: 0 44px; font: 400 clamp(2.2rem, 12vw, 3.6rem) / 1.05 var(--font-display); color: var(--on-felt); text-shadow: 0 3px 0 rgb(0 0 0 / 0.25); overflow-wrap: anywhere; }
 .is-win .tbl-win h1 { color: var(--brass-hi); }
 .tbl-win p { margin-top: 7px; font-size: var(--text-md); }
-.tbl-won { --tw: min(calc((100vw - 28px - 12px - 14px) / 8), 46px); display: flex; flex-wrap: wrap; gap: 13px 12px; justify-content: center; }
+.tbl-won { --tw: min(calc((100vw - 28px - 36px) / 8), 46px); display: flex; flex-wrap: wrap; gap: 13px 12px; justify-content: center; }
 .tbl-won .tbl-meld { gap: 2px; }
 .tbl-score { width: 100%; max-width: 520px; justify-self: center; border-radius: 14px; color: var(--text); background: var(--paper); box-shadow: var(--shadow-float); overflow: hidden; }
 .tbl-score-hand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 13px; }
@@ -15,7 +15,7 @@
 .tbl-score-hand > b i { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 6px; font: 750 13px / 1 var(--font-ui); background: var(--surface-3); }
 .tbl-notation { display: flex; flex-wrap: wrap; gap: 0 0.5em; font-size: 1.28rem; font-weight: 700; letter-spacing: 0.045em; line-height: 1.2; }
 .tbl-notation .is-joined { margin-left: -0.5em; }
-.tbl-notation .is-suit1 { color: var(--paper-green); } .tbl-notation .is-suit2 { color: var(--paper-red); } .tbl-notation .is-suit3 { color: var(--paper-blue); }
+.tbl-notation .is-suit1 { color: var(--paper-green); } .tbl-notation .is-suit2 { color: var(--paper-red); text-decoration: underline solid 1px; text-underline-offset: 3px; } .tbl-notation .is-suit3 { color: var(--paper-blue); text-decoration: underline dotted 2px; text-underline-offset: 3px; }
 .tbl-bonus { padding: 9px 16px; font-size: var(--text-sm); font-weight: 650; color: var(--on-brass); background: var(--brass); }
 .tbl-score table { width: 100%; border-collapse: collapse; }
 .tbl-score td, .tbl-score th { padding: 9px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 500; }

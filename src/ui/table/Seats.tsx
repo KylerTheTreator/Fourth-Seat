@@ -4,6 +4,7 @@ import type { Exposure } from '../../engine/types';
 import { Avatar } from '../kit';
 import { Tile } from '../Tile';
 import { useTable } from './context';
+import { plural } from './describe';
 import { activeSeats, playerAt, windOf } from './legal';
 import { signed } from './outcome';
 
@@ -23,7 +24,7 @@ export function Meld({ exposure, canSwap }: { exposure: Exposure; canSwap?: bool
 
 function Backs({ count }: { count: number }) {
   return (
-    <span className="tbl-backs" role="img" aria-label={`${count} concealed tiles`}>
+    <span className="tbl-backs" role="img" aria-label={plural(count, 'concealed tile')}>
       {Array.from({ length: count }, (_, i) => (
         <span key={i} className="tile is-back" />
       ))}
@@ -70,7 +71,7 @@ export function Opponent({ seat, position, swappable }: OpponentProps) {
       type="button"
       data-anchor={`seat-${seat}`}
       className={classes.join(' ')}
-      aria-label={`${player.name}, ${position}: ${note}, ${rackCount} concealed tiles, ${exposures.length} exposed groups. Look closer`}
+      aria-label={`${player.name}, ${position}: ${note}, ${plural(rackCount, 'concealed tile')}, ${plural(exposures.length, 'exposed group')}. Look closer`}
       onClick={() => openSheet({ type: 'seat', seat })}
     >
       {side ? (

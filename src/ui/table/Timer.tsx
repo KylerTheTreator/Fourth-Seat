@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { plural } from './describe';
 
 const RADIUS = 22;
 const LENGTH = 2 * Math.PI * RADIUS;
@@ -15,7 +16,7 @@ export function Timer({ endsAt, durationMs }: { endsAt: number; durationMs: numb
   const share = durationMs > 0 ? Math.min(1, left / durationMs) : 0;
   const seconds = Math.ceil(left / 1000);
   return (
-    <span className="tbl-timer ui-num" role="timer" aria-label={`${seconds} seconds left`}>
+    <span className="tbl-timer ui-num" role="timer" aria-label={`${plural(seconds, 'second')} left`}>
       <svg viewBox="0 0 52 52" aria-hidden="true">
         <circle cx="26" cy="26" r={RADIUS} />
         <circle className="is-left" cx="26" cy="26" r={RADIUS} strokeDasharray={`${share * LENGTH} ${LENGTH}`} />

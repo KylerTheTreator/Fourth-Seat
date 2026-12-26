@@ -106,6 +106,8 @@ export type HostMessage =
    */
   | { type: 'update'; seq: number; full: boolean; update: TableUpdate; timerRemainingMs: number | null }
   | { type: 'actionResult'; requestId: number; result: SubmitResult }
+  /** A bot made one move for a connected player who took too long. */
+  | { type: 'playedFor'; player: PlayerIndex }
   | { type: 'pong' }
   /** The host closed the room. */
   | { type: 'closed' };

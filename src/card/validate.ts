@@ -242,9 +242,11 @@ function checkCard(input: unknown, report: Report): Card | null {
     return null;
   }
   const ids = new Set<string>();
-  const signatures = new Map<string, number>();
+  const signatures = new Map<string, string>();
+  /** Hands seen so far per section: the editor numbers them that way. */
+  const inSection = new Map<string, number>();
   let versions = 0;
-  for (const [i, h] of (input.hands as unknown[]).entries()) {
+  for (const h of input.hands as unknown[]) {
     const id = isObj(h) && isId(h.id) ? h.id : undefined;
     if (id !== undefined) {
       if (ids.has(id)) report({ code: 'duplicate-id', handId: id, message: `Two hands share the id "${id}".` });
@@ -254,6 +256,8 @@ function checkCard(input: unknown, report: Report): Card | null {
     if (isObj(h) && typeof h.section === 'string' && !sectionIds.has(h.section)) {
       report({ code: 'unknown-section', handId: id, message: 'This hand belongs to a section that is not on the card.' });
     }
+    const at = isObj(h) && typeof h.section === 'string' ? (inSection.get(h.section) ?? 0) + 1 : 1;
+    if (isObj(h) && typeof h.section === 'string') inSection.set(h.section, at);
     if (!hand) continue;
     hands.push(hand);
     const raw = rawVariants(hand);
@@ -265,11 +269,11 @@ function checkCard(input: unknown, report: Report): Card | null {
     if (raw > MAX_SIGNATURE_VARIANTS) continue;
     const signature = handSignature(hand);
     const first = signatures.get(signature);
-    if (first === undefined) signatures.set(signature, i + 1);
+    if (first === undefined) signatures.set(signature, `hand ${at} in ${sections.find((s) => s.id === hand.section)?.name ?? 'another section'}`);
     else {
       report({
         severity: 'warning', code: 'duplicate-hand', handId: id,
-        message: `This is the same hand as hand ${first} on the card.`,
+        message: `This is the same as ${first}.`,
       });
     }
   }
