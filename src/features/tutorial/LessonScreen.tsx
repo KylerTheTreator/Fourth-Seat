@@ -211,7 +211,9 @@ interface BubbleProps extends StageProps {
 function Bubble({ runner, state, compact = false, onShowMe = () => runner.showMe(), children }: BubbleProps) {
   const { step, gate, note, nudges, busy, stepIndex, offerHelp } = state;
   const text = useRef<HTMLParagraphElement>(null);
-  useEffect(() => text.current?.focus({ preventScroll: true }), [stepIndex]);
+  useEffect(() => {
+    text.current?.focus({ preventScroll: true });
+  }, [stepIndex]);
   const total = runner.lesson.steps.length;
   return (
     <section className={compact ? 'tut-bubble tut-compact' : 'tut-bubble'} aria-label="Lesson">
