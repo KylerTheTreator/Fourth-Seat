@@ -2,7 +2,7 @@
  * Dev gallery, served by `npm run dev` at /design/gallery.html. Without parameters: an index of every state.
  *   ?state=turn        one fixture        ?state=kit    the UI kit
  *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &house for every house rule)
- *   &theme=dark &legible &labels=off &motion=off &coach &open=menu|settings|rules|log|card|swap (opens that sheet)
+ *   &theme=dark &legible &labels=off &motion=off &coach[=long] &open=menu|settings|rules|log|card|swap (opens that sheet)
  */
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -31,9 +31,15 @@ function DemoCoach({ snapshot, onSuggest }: { snapshot: TableSnapshot; onSuggest
     onSuggest(tile === undefined ? [] : [tile]);
   }, [tile, onSuggest]);
   return (
-    <p style={{ margin: 0 }}>
+    <div>
       <b>Throw the outlined tile.</b> It helps none of your five closest hands.
-    </p>
+      {params.get('coach') === 'long' && (
+        <p style={{ margin: '8px 0 0' }}>
+          Your closest hands are three tiles away and use pairs of even numbers. This tile fits none of them, nobody has shown a
+          group of it, and two are already on the table, so it is safe as well. Keep the Flowers: most of those hands need two.
+        </p>
+      )}
+    </div>
   );
 }
 

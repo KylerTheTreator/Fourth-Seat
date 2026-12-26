@@ -50,6 +50,8 @@
 .tbl-side { grid-area: left; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; padding-top: 4px; overflow: clip; overflow-clip-margin: 8px; }
 .tbl-side.is-right { grid-area: right; }
 .tbl-side .tbl-who { width: 100%; font-size: 12px; line-height: 1.1; text-align: center; margin-top: -3px; }
+/* 'Dead hand' takes two lines here. */
+.tbl-side .tbl-who small { white-space: normal; letter-spacing: -0.02em; }
 .tbl-side .ui-avatar { margin-right: 5px; }
 /* Side exposures cascade upright: each buried tile still shows its index strip. */
 .tbl-side .tbl-melds { --tw: 33px; flex-direction: column; flex-wrap: nowrap; gap: 9px; align-items: center; }

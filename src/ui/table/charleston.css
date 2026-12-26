@@ -15,7 +15,7 @@
 @keyframes tbl-fly { from { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(var(--to)) scale(0.6); } }
 
 /* A little plan of the table: who gives to whom */
-.tbl-plan { grid-area: plan; position: relative; align-self: center; justify-self: center; width: min(100vw - 24px, 366px); height: 100%; max-height: 400px; }
+.tbl-plan { grid-area: plan; position: relative; align-self: center; justify-self: center; width: min(100vw - 24px, 366px); height: 100%; max-height: 400px; container: plan / size; }
 .tbl-plan-seat { position: absolute; display: grid; justify-items: center; gap: 6px; max-width: 96px; font-size: 13px; font-weight: 650; line-height: 1; text-align: center; }
 .tbl-plan-seat > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 1px 0; }
 .tbl-plan .ui-avatar { width: 46px; height: 46px; font-size: 22px; }
@@ -41,6 +41,16 @@
   .tbl-tray p { font-size: 13px; }
   .tbl-blind-from { display: none; } .tbl-blind { grid-template-columns: 62px 1fr; align-items: center; } .tbl-blind p { font-size: 12px; line-height: 1.15; text-align: left; } .tbl-blind .ui-seg label { padding: 0; }
   .tbl-plan-seat.is-n { top: 2px; gap: 4px; }
+  /* A long hint scrolls: the plan keeps the room it needs. */
+  .tbl-charleston .tbl-coach { max-height: max(88px, 100dvh - 530px); }
+}
+/* An open hint can squeeze the plan: the name then stands beside the avatar, clear of the tray. */
+@container plan (max-height: 236px) {
+  .tbl-plan-seat.is-n { grid-auto-flow: column; align-items: center; max-width: 180px; }
+}
+/* No room at all: the tray says who gets the tiles. */
+@container plan (max-height: 176px) {
+  .tbl-plan-seat.is-n { display: none; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .tbl-charleston { padding: 0; grid-template: 'head plan acts' auto 'steps plan acts' auto 'coach plan acts' minmax(0, 1fr) 'dock dock dock' auto / 288px minmax(0, 1fr) 190px; }
