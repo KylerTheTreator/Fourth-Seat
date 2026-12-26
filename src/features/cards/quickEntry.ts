@@ -208,7 +208,9 @@ function write(pieces: Piece[]): string {
         const before = word[i - 1];
         // Unmarked runs before a marked one, or two alike, would be read as one: hold them apart.
         const bare = before && !before.extra && !(before.suit && marked);
-        return out + (bare && (p.extra || before.body[0] === p.body[0]) ? '_' : '') + text;
+        // "D*" and then "1" would be read as the first dragon, "*1".
+        const starred = before?.extra === '*' && /[1-4]/.test(p.body[0]);
+        return out + (starred || (bare && (p.extra || before.body[0] === p.body[0])) ? '_' : '') + text;
       }, '');
     })
     .join(' ');
