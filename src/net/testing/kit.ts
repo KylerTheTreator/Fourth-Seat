@@ -62,8 +62,11 @@ export async function playRound(clients: TableClient[]): Promise<number> {
     const action = view && dullestAction(view);
     // The session draws by itself.
     if (!action || action.type === 'draw') continue;
-    const answer = client.submit(action);
+    let settled = false;
+    const answer = client.submit(action).finally(() => (settled = true));
     await advance();
+    // A guest that lost its link hears nothing until its reply timeout runs.
+    if (!settled) await advance(9_000);
     const result = await answer;
     if (!result.ok) throw new Error(`${action.type} by seat ${action.seat}: ${result.message}`);
     moves++;
