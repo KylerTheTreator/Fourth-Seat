@@ -7,7 +7,7 @@ import type { GameEvent } from '../../engine/types';
 import type { TableSnapshot } from '../../session/types';
 import { FIXTURES, FIXTURE_NAMES } from '../dev/fixtures';
 import { describeEvent, describeLostClaim, describeStatus, listNames, seatNames } from './describe';
-import { claimableTiles, isPassAndPlay, jokerSwaps, legalOf, optionForTiles, poolOf } from './legal';
+import { claimRisk, claimableTiles, isPassAndPlay, jokerSwaps, legalOf, optionForTiles, poolOf } from './legal';
 import { layOutWin, scoreRows, signed } from './outcome';
 import { soundFor } from './useTableEvents';
 
@@ -66,6 +66,12 @@ describe('describeEvent', () => {
       'Marv swapped 6 Dot for a joker in your group',
     );
   });
+  it('puts you in lower case inside a sentence', () => {
+    const none = [null, null, null, null];
+    expect(describeEvent(event({ type: 'courtesyPassed', counts: [1, 0, 1, 0], sent: none, received: none }), NAMES)).toBe(
+      'Courtesy pass: you and Marv traded 1, Ruth and Bea traded nothing',
+    );
+  });
   it('says why a claim was lost, and only then', () => {
     const claim = { type: 'expose' as const, tiles: [1, 2] };
     const won = event({ type: 'gameOver', result: { type: 'mahjong', winner: 1 } });
@@ -84,6 +90,13 @@ describe('claims', () => {
     expect(optionForTiles(options, [d1, d2])?.size).toBe(3);
     expect(optionForTiles(options, [j1, j2])?.size).toBe(3);
     expect(optionForTiles(options, [d1, d2, j1, j2])?.size).toBe(5);
+  });
+  it('warns when a picked mix would kill the hand', () => {
+    const needsJoker = { ...options[0], tiles: [d1, j1], jokers: 1 };
+    expect(claimRisk(needsJoker, [d1, j1])).toBeNull();
+    expect(claimRisk(needsJoker, [j1, j2])).toBeNull();
+    expect(claimRisk(needsJoker, [d1, d2])).toBe('jokers');
+    expect(claimRisk({ ...needsJoker, fitsCard: false }, [d1, j1])).toBe('no-hand');
   });
   it('refuses the wrong size or tile', () => {
     expect(optionForTiles(options, [d1])).toBeNull();
