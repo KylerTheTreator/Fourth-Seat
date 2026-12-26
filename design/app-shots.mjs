@@ -151,6 +151,7 @@ const SCREENS = {
     },
     silent: true,
   },
+  lessons: { hash: '#/learn' },
   cards: { hash: '#/cards' },
   'card-menu': { hash: '#/cards', steps: (page) => page.locator('.cards-slab').first().click() },
   'card-import': { hash: '#/cards', steps: (page) => page.getByRole('button', { name: 'Import' }).click() },

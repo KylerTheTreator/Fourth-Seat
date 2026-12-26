@@ -72,6 +72,18 @@ h1[tabindex='-1']:focus {
     var(--safe-l, env(safe-area-inset-left, 0px));
 }
 
+/* The tutorial's Back button lies on felt too, also while the page behind it is loading. */
+.app-shellbar {
+  color: var(--on-felt);
+  --focus: var(--brass-hi);
+}
+.app-shellbar > .ui-screen-head .ui-icon-btn {
+  background: var(--felt-well);
+}
+body:has(.app-shellbar) {
+  background: var(--felt-lo);
+}
+
 .app-loading {
   margin: 0;
   padding: 24px var(--app-pad);
