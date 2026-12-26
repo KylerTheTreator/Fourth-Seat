@@ -183,8 +183,12 @@ export function validateHand(hand: CardHand): CardIssue[] {
 
 /** Comparing whole expansions is only worth it for hands of a normal size. */
 const MAX_SIGNATURE_VARIANTS = 3000;
-/** Stops a malicious link from freezing the app. The practice card needs about 2,000; an extreme real hand 648. */
-const MAX_CARD_VARIANTS = 500_000;
+/**
+ * Stops a malicious link from freezing the app: bots weigh every variant at every move, which at 380,000 of them took
+ * seconds per move and half a gigabyte on a laptop. The practice card needs about 2,000; an extreme real hand 648; one
+ * hand with every placeholder there is, 62,208.
+ */
+const MAX_CARD_VARIANTS = 100_000;
 
 /** Number of ways to fill in the placeholders, before removing duplicates and unbuildable ones. */
 function rawVariants(hand: Pick<CardHand, 'groups' | 'numberIn'>): number {
