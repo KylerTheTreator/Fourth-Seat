@@ -1,9 +1,77 @@
 /** App shell: routing, home, new game, settings, PWA.  Owner: App team. */
+import { useEffect } from 'react';
+import { CardEditorScreen, CardLibraryScreen, ImportCardScreen } from '../features/cards';
+import { TutorialScreen } from '../features/tutorial';
+import { href } from '../shared';
+import type { Route } from '../shared';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ShellFrame } from './components/Screen';
+import { UpdatePrompt } from './components/UpdatePrompt';
+import { useRoute } from './router';
+import { Home } from './screens/Home';
+import { NewGame } from './screens/NewGame';
+import { Online } from './screens/Online';
+import { Rules } from './screens/Rules';
+import { Settings } from './screens/Settings';
+import { Stats } from './screens/Stats';
+import { TableRoute } from './screens/TableRoute';
+import './app.css';
+
+function RouteScreen({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'home':
+      return <Home />;
+    case 'newGame':
+      return <NewGame mode={route.mode ?? 'bots'} />;
+    case 'table':
+      return <TableRoute />;
+    case 'cards':
+      return (
+        <ShellFrame>
+          <CardLibraryScreen />
+        </ShellFrame>
+      );
+    case 'cardEditor':
+      return (
+        <ShellFrame>
+          <CardEditorScreen cardId={route.cardId} />
+        </ShellFrame>
+      );
+    case 'importCard':
+      return (
+        <ShellFrame>
+          <ImportCardScreen code={route.code} />
+        </ShellFrame>
+      );
+    case 'tutorial':
+      return (
+        <ShellFrame>
+          <TutorialScreen lessonId={route.lessonId} />
+        </ShellFrame>
+      );
+    case 'online':
+      return <Online room={route.room} />;
+    case 'settings':
+      return <Settings />;
+    case 'stats':
+      return <Stats />;
+    case 'rules':
+      return <Rules />;
+  }
+}
+
 export function App() {
+  const route = useRoute();
+  // One key per screen: a new screen starts fresh (state, scroll, error boundary).
+  const screen = href(route);
+  useEffect(() => window.scrollTo(0, 0), [screen]);
   return (
-    <main style={{ padding: '2rem', textAlign: 'center' }}>
-      <h1>American Mahjong</h1>
-      <p>Setting up the table…</p>
-    </main>
+    <>
+      <ErrorBoundary key={screen} inGame={route.name === 'table'}>
+        <RouteScreen route={route} />
+      </ErrorBoundary>
+      {/* Never over the table: it could cover the rack. */}
+      {route.name !== 'table' && <UpdatePrompt />}
+    </>
   );
 }
