@@ -191,29 +191,36 @@ function piece(group: HandGroup): Piece {
 
 const suitMark = (suit: SuitRef) => (suit.length === 1 ? suit : `.${suit}`);
 
+/** One word: runs that can share a mark are written together with the mark after them, as in 2468b. */
+function writeWord(word: readonly Piece[]): string {
+  const parts: { body: string; suit: SuitRef | null; extra: string; last: string }[] = [];
+  for (const p of word) {
+    const part = parts[parts.length - 1];
+    const char = p.body[0];
+    // Equal neighbours would read as one bigger group.
+    const fits = part && part.last !== char && part.extra === p.extra && (!part.extra || part.suit === p.suit);
+    if (fits && (!part.suit || !p.suit || part.suit === p.suit)) {
+      part.body += p.body;
+      part.suit ??= p.suit;
+      part.last = char;
+    } else parts.push({ body: p.body, suit: p.suit, extra: p.extra, last: char });
+  }
+  return parts.reduce((out, { body, suit, extra }, i) => {
+    const mark = (suit && (suit !== 'a' || parts.length > 1) ? suitMark(suit) : '') + extra;
+    const next = parts[i + 1];
+    // Unmarked runs would take the next mark, and "D*" before a 1 would become "D*1".
+    const apart = next && (!mark || (extra === '*' && /[1-4]/.test(next.body[0])));
+    return out + body + mark + (apart ? '_' : '');
+  }, '');
+}
+
 function write(pieces: Piece[]): string {
   const words: Piece[][] = [];
   for (const p of pieces) {
     if (p.joined && words.length) words[words.length - 1].push(p);
     else words.push([p]);
   }
-  return words
-    .map((word) => {
-      // In a longer word every run states its own suit, or a later mark would colour it too.
-      const marked =
-        word.length > 1 &&
-        word.some((p, i) => p.extra || (p.suit && p.suit !== 'a') || p.body[0] === word[i - 1]?.body[0]);
-      return word.reduce((out, p, i) => {
-        const text = p.body + (p.suit && (marked || p.suit !== 'a') ? suitMark(p.suit) : '') + p.extra;
-        const before = word[i - 1];
-        // Unmarked runs before a marked one, or two alike, would be read as one: hold them apart.
-        const bare = before && !before.extra && !(before.suit && marked);
-        // "D*" and then "1" would be read as the first dragon, "*1".
-        const starred = before?.extra === '*' && /[1-4]/.test(p.body[0]);
-        return out + (starred || (bare && (p.extra || before.body[0] === p.body[0])) ? '_' : '') + text;
-      }, '');
-    })
-    .join(' ');
+  return words.map(writeWord).join(' ');
 }
 
 /** Text that `parseHandText` reads back as exactly these groups. */

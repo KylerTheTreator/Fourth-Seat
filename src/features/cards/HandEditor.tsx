@@ -155,6 +155,8 @@ export function HandEditor(props: HandEditorProps) {
   const parsed = text === null ? null : parseHandLine(text);
   const section = card.sections.find((s) => s.id === hand.section);
   const last = position.index === position.count - 1;
+  // The number first: long section names get cut off.
+  const title = `Hand ${position.index + 1} · ${section?.name || 'Unnamed section'}`;
 
   const update = (next: Partial<HandDraft>, tag?: string) => {
     const merged = { ...draft, ...next };
@@ -244,7 +246,7 @@ export function HandEditor(props: HandEditorProps) {
 
   return (
     <Page
-      title={`${section?.name || 'Hand'} ${position.index + 1}`}
+      title={title}
       onBack={props.onList}
       className="cards-hand-screen cv-suits"
       actions={
@@ -326,8 +328,8 @@ export function HandEditor(props: HandEditorProps) {
         <div className="cards-side">
           {current && (
             <div className="cards-selected">
-              <span>Changing group {selected! + 1}</span>
-              {selected! > 0 && (
+              <span>Group {selected! + 1}</span>
+              {selected! > 0 && (current.size === 1 || current.joined) && (
                 <button
                   type="button"
                   className="cards-chip"
@@ -468,7 +470,7 @@ export function HandEditor(props: HandEditorProps) {
           <div className="cards-panel">
             <Toggle
               label="Any numbers"
-              hint="A run or like numbers. The digits are an example"
+              hint="For runs and like numbers"
               checked={draft.anyNumbers}
               onChange={(anyNumbers) => update({ anyNumbers })}
             />
@@ -511,7 +513,7 @@ export function HandEditor(props: HandEditorProps) {
       </div>
 
       {sheet === 'menu' && (
-        <Sheet open onClose={() => setSheet(null)} title={`${section?.name || 'Hand'} ${position.index + 1}`}>
+        <Sheet open onClose={() => setSheet(null)} title={title}>
           <div className="cards-form">
             <label className="cards-label">
               Note, if the card prints one

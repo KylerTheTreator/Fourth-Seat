@@ -54,12 +54,12 @@ try {
   await shot('01-library');
   await tap('Practice Card', false);
   await shot('02-library-menu');
-  await tap('Look at the card');
+  await tap('Look at the card', false);
   await page.locator('.cv-hand').nth(1).click();
   await shot('03-card-sheet');
   await tap('Close');
   await tap('Practice Card', false);
-  await tap('Make a copy to edit');
+  await tap('Make a copy to edit', false);
   await page.waitForSelector('.cards-section');
   await shot('04-editor');
 
@@ -108,7 +108,7 @@ try {
   // Text
   await tap('Card menu');
   await shot('16-card-menu');
-  await tap('Edit as text');
+  await tap('Edit as text', false);
   const box = page.getByLabel('Card text');
   await box.fill((await box.inputValue()).replace('# 2468\n', '# 2468\nFF 2222 44 6666 88 X 25\nFF 2222 44Q X 25\n'));
   await shot('17-text');
@@ -126,10 +126,10 @@ try {
   await page.waitForSelector('.cards-slab');
   check('Back leaves the editor for the library', page.url().endsWith('#/cards'));
   await tap('Practice Card copy', false);
-  await tap('Use in new games');
+  await tap('Use in new games', false);
   await shot('20-library-default');
   await tap('Practice Card copy', false);
-  await tap('Share');
+  await tap('Share', false);
   await tap('Copy link', false);
   await shot('21-share');
   const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -138,7 +138,7 @@ try {
   await page.waitForTimeout(100);
   const cardText = await page.evaluate(() => navigator.clipboard.readText());
   await tap('Close');
-  await page.goto('about:blank');
+  await page.goto(`${base}/design/none`);
   await page.goto(link);
   await page.waitForSelector('.cv-card');
   await shot('22-import-link');
@@ -160,9 +160,55 @@ try {
   await tap('Type in a card');
   await page.waitForSelector('.cards-section');
   await shot('27-new-card');
-  await tap('Add hand to 2468', false);
+  await tap('Add hand to', false);
   await shot('28-first-hand');
+  await tap('Go to 2468', false);
+  check('next section opens', await page.getByRole('heading', { name: 'Hand 1 · 2468' }).isVisible());
+  await keys('4 Kong', 'Flower', '2 Pair', '2', '4', '6', '8', 'Second suit', 'Dragon of this suit');
+  await shot('29-first-hand-done');
+  await tap('New hand');
+  await tap('Copy the hand above');
+  await tap('Concealed', false).catch(() => {});
+  await tap('More points');
+  await tap('New hand');
+  await page.reload();
+  check('reload comes back to the open hand', await page.getByRole('heading', { name: 'Hand 3 · 2468' }).isVisible());
+  await page.goBack();
+  await page.waitForSelector('.cards-section');
+  check('empty hand is dropped', (await handCount()).endsWith(': 2'));
+  await tap('Edit section 2468');
+  await tap('Change the order of its hands', false);
+  await shot('30-arrange');
+  await tap('Move down');
+  await tap('Done');
+  await page.locator('.cards-section .cv-hand').first().click();
+  await tap('More for this hand');
+  await tap('Delete hand');
+  await page.waitForSelector('.cards-section');
+  await shot('31-deleted');
+  check('delete', (await handCount()).endsWith(': 1'));
+  await page.locator('.cards-toast-action').click();
+  check('undo delete', (await handCount()).endsWith(': 2'));
+
+  // Speed on a slow phone: a key press in a 57-hand card
   await tap('Back');
+  await tap('Practice Card copy', false);
+  await tap('Edit hands');
+  await page.locator('.cards-section .cv-hand').nth(1).click();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const ms = await page.evaluate(async () => {
+    const key = [...document.querySelectorAll('.cards-key')].find((b) => b.textContent === 'F');
+    const times = [];
+    for (let i = 0; i < 8; i++) {
+      const t = performance.now();
+      key.click();
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      times.push(Math.round(performance.now() - t));
+    }
+    return times;
+  });
+  console.log('  ms per key press at 4x slowdown', ms.join(' '));
 } catch (error) {
   console.log('STOPPED', error.message.split('\n').slice(0, 3).join(' '));
   await page.screenshot({ path: path.join(out, `stopped-${suffix}.png`) });

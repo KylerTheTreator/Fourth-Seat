@@ -84,7 +84,13 @@ export function newCard(name: string): Card {
 
 /** An independent, editable copy with a new id. */
 export function copyCard(source: Card, takenNames: readonly string[], name = `${source.name} copy`): Card {
-  return { ...structuredClone(source), id: randomId('user:'), name: uniqueName(name, takenNames) };
+  const copy = { ...structuredClone(source), id: randomId('user:'), name: uniqueName(name, takenNames) };
+  if (isBundledId(source.id)) {
+    // Once edited it is the player's card, not the app's.
+    delete copy.author;
+    delete copy.description;
+  }
+  return copy;
 }
 
 /** Add someone else's card under a fresh id and a free name. */

@@ -60,6 +60,7 @@ describe('formatHandText', () => {
     expect(formatHandText(EXAMPLE_CARD.hands[2].groups)).toBe('NEWS 11~ 11b~ 11c~ DD* DD*2');
   });
   it('round-trips typed lines', () => {
+    expect(formatHandText(groups('2468b 13a 1a3b'))).toBe('2468b 13 1a3b');
     for (const line of ['FF 2026 222b 222b', 'NEWS 1111 22b 3333 DD', 'FFFF 0 GGG HH 99.bam', '11a11a 2222']) {
       const typed = groups(line);
       expect(groups(formatHandText(typed)), line).toEqual(typed);
