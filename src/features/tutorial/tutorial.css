@@ -15,6 +15,7 @@ body:has(.tut-page) {
 
 /* ── Lesson list ── */
 .tut-lead { color: var(--on-felt-2); margin: var(--s-2) 0 var(--s-4); }
+.tut-page a.ui-btn { text-decoration: none; }
 .tut-lessons { list-style: none; margin: var(--s-6) 0 0; padding: 0 var(--s-2) 0 var(--s-4); border-radius: var(--r-lg); }
 .tut-lessons li { display: flex; align-items: center; }
 .tut-lessons li + li { border-top: 1px solid var(--line); }
@@ -55,6 +56,8 @@ body:has(.tut-page) {
 /* ── At the table: over the shell's Back bar and its update notice ── */
 .tut-at-table { position: fixed; inset: 0; z-index: 90; background: var(--felt-lo); }
 .tut-stage { position: absolute; inset: 0; overflow: hidden; }
+/* The bubble tells what happened; the table's own messages would cover it. */
+.tut-stage .ui-toaster { display: none; }
 .tut-spotlight { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 75; }
 .tut-shade { fill: rgb(0 0 0 / 0.42); }
 .tut-ring { fill: none; stroke: var(--on-felt); stroke-width: 2; stroke-opacity: 0.8; }

@@ -181,7 +181,7 @@ function adviseVote(r: Reading, done: Done): Advice {
   return done(
     {
       id: 'CH8', tone: 'tip',
-      text: away >= 9 ? 'Still scattered? Continuing gives you more chances.' : 'It’s close, but three more passes could help. Continue.',
+      text: away >= 9 ? 'Still scattered? Continuing gives you more chances.' : 'It’s a close call, but three more passes could help. Continue.',
       why: `You are ${away} away from your best hand. New tiles can only help while you have some to spare.`,
     },
     vote(false),
@@ -193,10 +193,10 @@ function adviseCourtesy(r: Reading, legal: Extract<LegalAction, { type: 'courtes
   const n = spare.length;
   return done(
     n === 0
-      ? { id: 'CH9', tone: 'tip', text: 'Every tile helps you. Ask for 0.', why: 'The courtesy pass is optional. The lower of the two numbers counts.' }
+      ? { id: 'CH9', tone: 'tip', text: 'Every tile helps you. Offer nothing.', why: 'The courtesy pass is optional. You only trade as many tiles as the smaller offer.' }
       : {
-          id: 'CH9', tone: 'tip', text: `You have ${plural(n, 'tile')} you don’t need: ${tileList(spare)}. Ask for ${n}.`,
-          why: 'You and the player across swap the lower of your two numbers, so asking for more costs nothing.',
+          id: 'CH9', tone: 'tip', text: `You have ${plural(n, 'tile')} you don’t need: ${tileList(spare)}. Offer ${n === 1 ? 'it' : 'them'}.`,
+          why: 'You trade as many tiles as the smaller offer, so offering more costs nothing.',
         },
     { type: 'courtesy', seat: r.view.seat, tiles: spare },
     spare,

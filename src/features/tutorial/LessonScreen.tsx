@@ -178,13 +178,14 @@ interface Band {
   to: number;
 }
 
-/** The widest band of the screen, top to bottom, that none of these boxes touches. */
-function freeBand(boxes: readonly Box[], height: number): Band {
+/** A band of the screen that none of these boxes touches: the lowest one with enough room, else the widest. */
+function freeBand(boxes: readonly Box[], height: number, need: number): Band {
   let from = 0;
   let best: Band = { from: 0, to: 0 };
   const spans = boxes.map((b): Band => ({ from: b.y, to: b.y + b.h })).sort((a, b) => a.from - b.from);
   for (const span of [...spans, { from: height, to: height }]) {
-    if (span.from - from > best.to - best.from) best = { from, to: span.from };
+    const room = span.from - from;
+    if (room >= need || room > best.to - best.from) best = { from, to: span.from };
     from = Math.max(from, span.to);
   }
   return best;
@@ -205,8 +206,8 @@ function Floating({ spot, children }: { spot: Spot; children: ReactNode }) {
     if (bubble) setNeed(bubble.scrollHeight + 2 * GAP);
   });
   const { lit, own } = spot;
-  let band = freeBand([...lit, ...own], height);
-  if (band.to - band.from < need) band = freeBand(lit, height);
+  let band = freeBand([...lit, ...own], height, need);
+  if (band.to - band.from < need) band = freeBand(lit, height, need);
   const style: CSSProperties = band.to >= height && lit.length > 0 ? { top: band.from + GAP } : { bottom: height - band.to + GAP };
   style.maxHeight = Math.max(160, band.to - band.from - 2 * GAP);
   return (
@@ -332,7 +333,7 @@ function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
         <Icon name="check" />
       </span>
       <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
-      <p>{next ? `Next up: ${next.title}.` : 'You know everything you need for a real game. The Coach will be there to help.'}</p>
+      <p>{next ? `Next up: ${next.title}` : 'You know everything you need for a real game. The Coach will be there to help.'}</p>
       {next ? (
         <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
           Next lesson

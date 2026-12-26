@@ -31,6 +31,14 @@ const boxOf = (e: Element, pad: number): Box => {
   const r = e.getBoundingClientRect();
   return { x: Math.round(r.x) - pad, y: Math.round(r.y) - pad, w: Math.round(r.width) + 2 * pad, h: Math.round(r.height) + 2 * pad };
 };
+/** The scrolling part of the table that holds it (the results), or the screen. */
+const windowOf = (e: Element): { top: number; bottom: number } =>
+  e.closest('.tbl-results-scroll')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+/** The part of a box that is not scrolled out of sight. */
+const clip = (b: Box, { top, bottom }: { top: number; bottom: number }): Box => {
+  const y = Math.max(b.y, Math.round(top));
+  return { ...b, y, h: Math.max(0, Math.min(b.y + b.h, Math.round(bottom)) - y) };
+};
 const visible = (e: Element): boolean => {
   const r = e.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
@@ -57,12 +65,14 @@ function targets(root: HTMLElement, glow: Glow, table: ScriptedTable): Element[]
 }
 
 const PAD = 4;
-/** Neighbouring tiles share one hole. */
+/** Neighbouring tiles share one hole; so do the overlapping ones in a side player's column. */
 function merge(boxes: Box[]): Box[] {
   const out: Box[] = [];
   for (const b of [...boxes].sort((p, q) => p.y - q.y || p.x - q.x)) {
     const near = out.find((o) => Math.abs(o.y - b.y) < 6 && Math.abs(o.h - b.h) < 6 && b.x - (o.x + o.w) < 8 && b.x >= o.x);
+    const above = out.find((o) => Math.abs(o.x - b.x) < 6 && Math.abs(o.w - b.w) < 6 && b.y < o.y + o.h - 2 * PAD);
     if (near) near.w = Math.max(near.w, b.x + b.w - near.x);
+    else if (above) above.h = Math.max(above.h, b.y + b.h - above.y);
     else out.push({ ...b });
   }
   return out;
@@ -85,10 +95,11 @@ export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | u
       if (!shown && found.length > 0) {
         shown = true;
         const { top, bottom } = found[0].getBoundingClientRect();
-        if (top < 0 || bottom > window.innerHeight) found[0].scrollIntoView({ block: 'center' });
+        const seen = windowOf(found[0]);
+        if (top < seen.top || bottom > seen.bottom) found[0].scrollIntoView({ block: 'end' });
       }
       const next: Spot = {
-        lit: merge(found.filter(visible).map((e) => boxOf(e, PAD))),
+        lit: merge(found.filter(visible).map((e) => clip(boxOf(e, PAD), windowOf(e)))),
         own: [...root.current.querySelectorAll(OWN)].filter(visible).map((e) => boxOf(e, 0)),
       };
       const key = JSON.stringify(next);
