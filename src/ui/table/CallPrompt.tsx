@@ -55,7 +55,7 @@ export function CallPrompt({ call }: { call: CallState }) {
             {current && !current.fitsCard
               ? 'Careful: this group fits no hand on the card'
               : current
-                ? 'Outlined tiles go down with it. Tap your tiles to change which'
+                ? 'Tap your tiles to change what goes down'
                 : 'Tap matching tiles or jokers to make a group'}
           </p>
         </>

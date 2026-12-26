@@ -75,7 +75,7 @@
 .tbl-say b { display: block; font: 400 var(--text-lg) / 1.15 var(--font-display); }
 .is-turn .tbl-say b { color: var(--brass-hi); }
 .tbl-say span { font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.25; display: block; }
-.tbl-mine .tbl-melds { --tw: 32px; flex: none; justify-content: flex-end; flex-wrap: nowrap; margin: 0; padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
+.tbl-mine .tbl-melds { --tw: 32px; min-height: var(--touch); align-items: center; flex: none; justify-content: flex-end; flex-wrap: nowrap; margin: 0; padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
 .tbl-mine.is-stacked { flex-direction: column; align-items: stretch; gap: 7px; } .tbl-mine.is-stacked .tbl-melds { justify-content: flex-start; }
 .tbl-mine.is-stacked .tbl-say { display: flex; align-items: baseline; gap: 10px; margin: 0; }
 
@@ -105,7 +105,7 @@
 .is-my-hand-dead .tbl-rack .tile { filter: grayscale(0.7) brightness(0.75); }
 
 .tbl-acts { grid-area: acts; z-index: var(--z-rack); display: grid; grid-template-columns: 56px 56px 64px minmax(0, 1fr); gap: 9px; padding: 10px 10px calc(12px + max(var(--safe-b) - 10px, 0px)); background: var(--wood-lo); }
-.tbl-acts:has(.is-mahjong) { grid-template-columns: 56px 56px 1fr 1.25fr; }
+.tbl-acts:not(.is-call):has(.is-mahjong) { grid-template-columns: 56px 56px 1fr 1.25fr; }
 .tbl-acts.is-single { grid-template-columns: 1fr; }
 .tbl-tool { position: relative; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 3px; margin: 0; padding: 0; border: 0; border-radius: 13px; color: #f7e9d2; font-size: 12px; font-weight: 600; line-height: 1; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); cursor: pointer; }
 .tbl-tool:active { background: rgb(255 255 255 / 0.18); }
@@ -146,7 +146,8 @@
 
 /* Landscape: one tier of 14, actions to the right of the table */
 @media (orientation: landscape) and (max-height: 560px) {
-  .tbl-board { padding: 0 var(--safe-r) 0 var(--safe-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 122px minmax(0, 1fr) 176px; }
+  .tbl-board { padding: 0 var(--side-r) 0 var(--side-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 122px minmax(0, 1fr) 176px; }
+  .tbl { --side-l: max(var(--safe-l), 10px); --side-r: max(var(--safe-r), 10px); }
   .tbl-hud { padding: 6px 4px 0 10px; gap: 6px; } .tbl-wall { padding: 0 11px 0 9px; } .tbl-wall-text { display: none; }
   .tbl-across { grid-template-columns: auto 1fr; align-items: center; padding: 6px 4px 5px; gap: 8px; }
   .tbl-across .tbl-backs { display: none; } .tbl-across .tbl-melds { --tw: 25px; justify-content: flex-start; flex-wrap: nowrap; }
@@ -164,11 +165,11 @@
   .tbl-acts .tbl-tool { min-height: 44px; background: var(--felt-well); color: var(--on-felt); }
   .tbl-board .tbl-acts:not(.is-call) .ui-btn { position: absolute; right: 0; bottom: calc(100% + 8px); width: 168px; min-height: 46px; }
   .tbl-board .tbl-acts:not(.is-call) .is-mahjong { bottom: calc(100% + 66px); }
-  .tbl-dock { margin: 0 calc(var(--safe-r) * -1) 0 calc(var(--safe-l) * -1); }
-  .tbl-rack { --gap: 3px; --tw: min(calc((100vw - var(--safe-l) - var(--safe-r) - 13 * var(--gap) - 8px) / 14), 52px); display: flex; justify-content: center; gap: var(--gap); padding-bottom: max(var(--safe-b) - 12px, 2px); }
+  .tbl-dock { margin: 0 calc(var(--side-r) * -1) 0 calc(var(--side-l) * -1); }
+  .tbl-rack { --gap: 3px; --tw: min(calc((100vw - var(--side-l) - var(--side-r) - 13 * var(--gap) - 8px) / 14), 52px); display: flex; justify-content: center; gap: var(--gap); padding-bottom: max(var(--safe-b) - 12px, 2px); }
   .tbl-tier { background: none; padding-bottom: 5px; height: calc(var(--tw) * 4 / 3 + 7px); }
-  .tbl-board .tbl-coach { position: absolute; bottom: 100%; left: var(--safe-l); width: 340px; max-height: 40dvh; }
-  .tbl-rack.is-closed { display: block; padding: 10px calc(12px + var(--safe-r)) calc(10px + var(--safe-b)) calc(12px + var(--safe-l)); min-height: 40px; }
+  .tbl-board .tbl-coach { position: absolute; bottom: 100%; left: var(--side-l); width: 340px; max-height: 40dvh; }
+  .tbl-rack.is-closed { display: block; padding: 10px calc(12px + var(--side-r)) calc(10px + var(--safe-b)) calc(12px + var(--side-l)); min-height: 40px; }
   .tbl-claims { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 10px; } .tbl-claims-head { grid-column: 1 / -1; min-height: 40px; }
   .tbl-claims .ui-btn { min-height: 48px; }
 }
