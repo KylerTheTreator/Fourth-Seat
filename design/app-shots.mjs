@@ -208,6 +208,16 @@ const SCREENS = {
       await page.locator('.cards-keys').first().waitFor();
     },
   },
+  'card-in-game': {
+    hash: '#/new',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Deal the tiles' }).click();
+      await page.locator('[data-anchor=rack] [data-tile-id]').first().waitFor();
+      await page.waitForTimeout(1200);
+      await page.getByRole('button', { name: 'Card', exact: true }).click();
+      await page.waitForSelector('dialog[open]');
+    },
+  },
   update: {
     hash: '#/',
     init: () => {
@@ -226,10 +236,12 @@ const problems = (page) =>
     const found = new Set();
     const root = document.querySelector('dialog[open]') ?? document;
     const width = document.documentElement.clientWidth;
+    // A dialog that something hidden has pushed out of place.
+    if (root !== document && (root.scrollTop || root.scrollHeight > root.clientHeight + 1)) found.add('the dialog itself scrolls');
     if (document.documentElement.scrollWidth > width) found.add(`page is ${document.documentElement.scrollWidth}px wide`);
     for (const element of root.querySelectorAll('button, a[href], input, select, summary')) {
       const box = (element.closest('label') ?? element).getBoundingClientRect();
-      if (!box.width || element.closest('p, li > a, .cards-jump')) continue;
+      if (!box.width || element.closest('p, li > a, .cards-jump, .cv-filters')) continue;
       const name = (element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 30) || element.className;
       if (box.width < 43.5 || box.height < 43.5) found.add(`small: ${name} ${Math.round(box.width)}x${Math.round(box.height)}`);
       if (box.right > width + 1 || box.left < -1) found.add(`off the side: ${name}`);

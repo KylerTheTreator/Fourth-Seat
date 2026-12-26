@@ -131,6 +131,7 @@
   font-variant-numeric: tabular-nums;
 }
 .cv-type {
+  position: relative; /* holds the hidden word for screen readers, which would otherwise stretch the sheet */
   display: inline-grid;
   place-items: center;
   width: 20px;
