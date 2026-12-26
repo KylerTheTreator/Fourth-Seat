@@ -230,6 +230,8 @@ export interface SessionDeps {
   controllers?: Partial<Record<PlayerIndex, SeatController>>;
   /** Injectable clock for tests. Default: setTimeout / Date.now. */
   clock?: { now(): number; setTimeout(fn: () => void, ms: number): unknown; clearTimeout(handle: unknown): void };
+  /** false = never write the resumable game (tutorial lessons, demos). Default true. */
+  persist?: boolean;
   /** Host-side debugging and tests only. */
   onAction?(action: Action, state: GameState): void;
 }
