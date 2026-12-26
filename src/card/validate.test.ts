@@ -67,6 +67,24 @@ describe('validateCard', () => {
   });
 });
 
+describe('cards with a lot of "any" choices', () => {
+  const v = (size: HandGroup['size'], suit: 'a' | 'b' | 'c', name: 'x' | 'y'): HandGroup => ({ size, tile: { t: 'number', suit, n: { v: name } } });
+  const dragon = (size: HandGroup['size'], d: 'any1' | 'any2' | 'any3'): HandGroup => ({ size, tile: { t: 'dragon', dragon: d } });
+  const wind = (w: 'any1' | 'any2' | 'any3' | 'any4'): HandGroup => ({ size: 1, tile: { t: 'wind', wind: w } });
+  const many = (n: number, ...groups: HandGroup[]) => ({
+    ...EXAMPLE_CARD, hands: Array.from({ length: n }, (_, i) => ({ ...withGroups(...groups), id: `h${i}` })),
+  });
+
+  it('allows generous home-made cards', () => {
+    // Every placeholder there is, and 60 hands with any two numbers, any suits and any dragon.
+    expect(validateCard(many(1, v(1, 'a', 'x'), v(3, 'b', 'y'), v(1, 'c', 'x'), wind('any1'), wind('any2'), wind('any3'), wind('any4'), dragon(1, 'any1'), dragon(1, 'any2'), dragon(3, 'any3'))).ok).toBe(true);
+    expect(validateCard(many(60, v(4, 'a', 'x'), v(4, 'b', 'y'), v(4, 'c', 'x'), dragon(2, 'any1'))).ok).toBe(true);
+  });
+  it('refuses one that would freeze the bots for seconds at every move', () => {
+    expect(validateCard(many(150, v(1, 'a', 'x'), v(3, 'b', 'y'), v(4, 'c', 'x'), dragon(1, 'any1'), dragon(2, 'any2'), dragon(3, 'any3'))).ok).toBe(false);
+  });
+});
+
 describe('validateHand', () => {
   const issues = (h: CardHand) => validateHand(h).map((i) => i.code);
   it('accepts good hands', () => {

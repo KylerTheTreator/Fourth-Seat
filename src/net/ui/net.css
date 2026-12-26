@@ -91,6 +91,10 @@
   font-size: 0.875rem;
   opacity: 0.8;
 }
+.net-help ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
 .net-error {
   padding: 8px 12px;
   border: 2px solid var(--danger, var(--accent));
