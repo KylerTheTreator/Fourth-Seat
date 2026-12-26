@@ -1,0 +1,48 @@
+.app-home {
+  justify-content: center;
+  padding-top: 16px;
+}
+.app-home-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.app-home-title img {
+  border-radius: var(--app-radius);
+}
+.app-home-title h1 {
+  margin: 0;
+  font-family: var(--font-display, var(--font));
+  font-size: 1.75rem;
+  text-align: center;
+}
+.app-home-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.app-home-menu .app-btn {
+  min-height: 52px;
+}
+.app-home-more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* Landscape phones: title beside the menu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-screen:has(.app-home) {
+    max-width: 48rem;
+  }
+  .app-home {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    align-items: center;
+  }
+  .app-home-menu {
+    grid-row: span 2;
+  }
+}
