@@ -19,7 +19,8 @@ repository must be **Public**.
    **Publish repository**. **Untick "Keep this code private"** and publish.
 3. **Turn on Pages.** Open the repository on github.com, then **Settings → Pages**. Under **Build and deployment**, set
    **Source** to **GitHub Actions**.
-4. **Start the first deploy.** Go to the **Actions** tab, click **Deploy to GitHub Pages**, then **Run workflow**.
+4. **Start the first deploy.** (The upload may already have left a run with a red cross, from before Pages was on.
+   Ignore it.) Go to the **Actions** tab, click **Deploy to GitHub Pages**, then **Run workflow**.
 5. Wait for the green tick (about two minutes). Your game is at
 
    `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`

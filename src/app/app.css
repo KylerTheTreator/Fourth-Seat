@@ -6,8 +6,9 @@
   --app-line: var(--line, color-mix(in srgb, var(--text) 20%, transparent));
   --app-muted: var(--text-2, color-mix(in srgb, var(--text) 74%, var(--bg)));
   --app-raised: var(--surface-2, color-mix(in srgb, var(--text) 7%, var(--surface)));
-  --app-accent: var(--accent, var(--brass));
-  --app-on-accent: var(--surface);
+  /* Taken as a pair, so text stays readable on the accent in either token set. */
+  --app-accent: var(--brass, var(--accent));
+  --app-on-accent: var(--on-brass, var(--surface));
   --app-danger: var(--danger, var(--app-accent));
   --app-focus: var(--focus, var(--app-accent));
   --app-radius: var(--r-md, 10px);
@@ -16,11 +17,13 @@
 }
 
 /* The player's animation setting, applied to the theme's durations. */
-:root[data-anim='fast'] {
-  --t-quick: 90ms;
-  --t-move: 140ms;
-  --t-sheet: 180ms;
-  --t-deal: 20ms;
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-anim='fast'] {
+    --t-quick: 90ms;
+    --t-move: 140ms;
+    --t-sheet: 180ms;
+    --t-deal: 20ms;
+  }
 }
 :root[data-anim='off'] {
   --t-tap: 1ms;
@@ -333,7 +336,8 @@ fieldset.app-card {
   min-width: 0;
 }
 .app-main a:not(.app-btn) {
-  color: var(--app-accent);
+  color: inherit;
+  font-weight: 600;
 }
 
 .app-table caption {
