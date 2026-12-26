@@ -1,0 +1,54 @@
+/** Server-renders each shell screen: catches render-time crashes without a browser. */
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { emptyStats, href, recordResult } from '../../shared';
+import type { Route } from '../../shared';
+import { App } from '../App';
+
+const store = new Map<string, string>();
+const location = { hash: '' };
+
+beforeAll(() => {
+  vi.stubGlobal('location', location);
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, value),
+    removeItem: (key: string) => store.delete(key),
+  });
+  vi.stubGlobal('__APP_VERSION__', 'test');
+});
+
+const render = (route: Route): string => {
+  location.hash = href(route);
+  return renderToStaticMarkup(<App />);
+};
+
+describe('shell screens', () => {
+  it.each<[Route, string]>([
+    [{ name: 'home' }, 'Play vs Bots'],
+    [{ name: 'newGame' }, 'Deal the tiles'],
+    [{ name: 'newGame', mode: 'party' }, 'Player 2 name'],
+    [{ name: 'settings' }, 'Time to call a discard'],
+    [{ name: 'stats' }, 'No finished games yet'],
+    [{ name: 'rules' }, 'Charleston'],
+    [{ name: 'online' }, 'Coming soon'],
+  ])('renders %o', (route, text) => {
+    expect(render(route)).toContain(text);
+  });
+
+  it('renders filled stats', () => {
+    const stats = recordResult(emptyStats(), {
+      sessionId: 's',
+      players: ['Ann', 'Rose', 'Walt', 'June'].map((name, i) => ({ name, human: i === 0 })),
+      cardName: 'Practice',
+      handLabel: 'FF 222 444',
+      at: 0,
+      record: { gameNumber: 1, winner: 0, handId: 'h', value: 25, deltas: [100, -50, -25, -25] },
+    });
+    store.set('amj.stats.v1', JSON.stringify(stats));
+    const html = render({ name: 'stats' });
+    expect(html).toContain('FF 222 444');
+    expect(html).toContain('Rose (bot)');
+  });
+});

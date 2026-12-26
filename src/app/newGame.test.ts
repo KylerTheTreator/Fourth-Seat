@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { EXAMPLE_CARD } from '../card/fixtures';
+import { DEFAULT_RULES } from '../engine';
+import { DEFAULT_SETTINGS } from '../shared';
+import { applyDefaults, botCount, buildSessionConfig, defaultChoices, newGameReducer, parseChoices, pickCard } from './newGame';
+import type { NewGameAction, NewGameChoices } from './newGame';
+
+const start = defaultChoices(DEFAULT_SETTINGS);
+const run = (...actions: NewGameAction[]): NewGameChoices => actions.reduce(newGameReducer, start);
+
+describe('newGameReducer', () => {
+  it('keeps pass-and-play between 2 and 4 people', () => {
+    expect(run({ type: 'removePlayer', index: 0 }).partyNames).toHaveLength(2);
+    const four = run({ type: 'addPlayer' }, { type: 'addPlayer' }, { type: 'addPlayer' });
+    expect(four.partyNames).toEqual(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
+    expect(newGameReducer(four, { type: 'removePlayer', index: 1 }).partyNames).toEqual(['Player 1', 'Player 3', 'Player 4']);
+  });
+  it('sets difficulty for all bots or one', () => {
+    const mixed = run({ type: 'perBot', value: true }, { type: 'botDifficulty', index: 2, difficulty: 'expert' });
+    expect(mixed.difficulties).toEqual(['intermediate', 'intermediate', 'expert']);
+    expect(newGameReducer(mixed, { type: 'perBot', value: false }).difficulties).toEqual(Array(3).fill('intermediate'));
+    expect(run({ type: 'allDifficulty', difficulty: 'beginner' }).difficulties).toEqual(Array(3).fill('beginner'));
+  });
+  it('patches and resets house rules', () => {
+    const changed = run({ type: 'rule', patch: { blanks: 4, hotWall: true } });
+    expect(changed.rules).toEqual({ ...DEFAULT_RULES, blanks: 4, hotWall: true });
+    expect(newGameReducer(changed, { type: 'resetRules' }).rules).toEqual(DEFAULT_RULES);
+  });
+});
+
+describe('parseChoices', () => {
+  it('returns defaults from settings for junk', () => {
+    const settings = { ...DEFAULT_SETTINGS, botSpeed: 'fast' as const, coach: false };
+    for (const junk of [null, 3, 'x']) expect(parseChoices(junk, settings)).toEqual(defaultChoices(settings));
+  });
+  it('keeps good fields and drops bad ones', () => {
+    const parsed = parseChoices(
+      {
+        partyNames: ['Ann', 4, 'Bo'],
+        difficulties: ['expert', 'silly', 'expert'],
+        speed: 'instant',
+        cardId: 'user:1',
+        coach: false,
+        rules: { blanks: 7, mahjongMode: 'strict', hotWall: 'yes' },
+      },
+      DEFAULT_SETTINGS,
+    );
+    expect(parsed).toEqual({
+      ...start,
+      partyNames: ['Ann', 'Bo'],
+      speed: 'instant',
+      cardId: 'user:1',
+      coach: false,
+      rules: { ...DEFAULT_RULES, mahjongMode: 'strict' },
+    });
+  });
+});
+
+describe('buildSessionConfig', () => {
+  const input = { card: EXAMPLE_CARD, settings: DEFAULT_SETTINGS, seed: 's' };
+  it('seats one human and three bots', () => {
+    const config = buildSessionConfig({ ...input, mode: 'bots', choices: start });
+    expect(config.players.map((p) => p.kind)).toEqual(['human', 'bot', 'bot', 'bot']);
+    expect(config.players[0].name).toBe('You');
+    expect(config).toMatchObject({ speed: 'normal', callTimerMs: 5000, autoDraw: true, seed: 's' });
+    expect(botCount(start, 'bots')).toBe(3);
+  });
+  it('seats named humans first, then bots with their own difficulty', () => {
+    const choices = run(
+      { type: 'name', index: 0, name: 'Ann' },
+      { type: 'name', index: 1, name: '  ' },
+      { type: 'perBot', value: true },
+      { type: 'botDifficulty', index: 1, difficulty: 'expert' },
+    );
+    const config = buildSessionConfig({ ...input, mode: 'party', choices });
+    expect(config.players.map((p) => p.name)).toEqual(['Ann', 'Player 2', 'Rose', 'Walt']);
+    expect(config.players[3]).toMatchObject({ kind: 'bot', difficulty: 'expert' });
+    expect(botCount(choices, 'party')).toBe(2);
+  });
+});
+
+describe('applyDefaults', () => {
+  it('updates remembered choices only when there are some', () => {
+    expect(applyDefaults(null, { coach: false }, DEFAULT_SETTINGS)).toBeNull();
+    const stored = run({ type: 'perBot', value: true }, { type: 'card', cardId: 'user:1' });
+    expect(applyDefaults(stored, { botDifficulty: 'expert', coach: false }, DEFAULT_SETTINGS)).toEqual({
+      ...stored,
+      perBot: false,
+      difficulties: ['expert', 'expert', 'expert'],
+      coach: false,
+    });
+  });
+});
+
+describe('pickCard', () => {
+  it('falls back to the first card', () => {
+    expect(pickCard([EXAMPLE_CARD], 'user:gone')).toBe(EXAMPLE_CARD);
+    expect(pickCard([], null)).toBeUndefined();
+  });
+});
