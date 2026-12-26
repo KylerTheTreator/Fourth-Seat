@@ -3,6 +3,7 @@
  * The host's browser is the authority; guests get only what the session redacted for their chair.
  */
 import type { BotDifficulty } from '../bots/types';
+import { validateCard } from '../card';
 import type { Card } from '../card/types';
 import { createRng } from '../core';
 import { DEFAULT_RULES } from '../engine';
@@ -192,6 +193,8 @@ export class HostRoom {
 
   start(options: StartOptions): HostTable {
     if (this.closed || this.session) throw new Error('This room cannot start a game.');
+    // Guests refuse a card that fails this, which would leave them waiting for a game that never appears.
+    if (!validateCard(options.card).ok) throw new Error('This card has problems and cannot be used online.');
     this.options = options;
     this.seed = options.seed ?? makeToken();
     const names: string[] = [...BOT_NAMES];

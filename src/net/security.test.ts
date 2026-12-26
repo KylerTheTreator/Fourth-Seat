@@ -1,5 +1,6 @@
 /** A guest is untrusted: whatever it sends, the game only moves by its own legal actions. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EXAMPLE_CARD } from '../card/fixtures';
 import { SEATS } from '../core';
 import { parseAction, parseGuestMessage, parseHostMessage, parseRoomCode, makeRoomCode } from './protocol';
 import { PROTOCOL_VERSION } from './types';
@@ -169,6 +170,25 @@ describe('hostile rooms', () => {
     await say({ type: 'constructor' });
     expect(table.getSnapshot().table.eventCount).toBe(events);
     expect(table.getSnapshot().players[1].name).toBe('Mallory');
+  });
+
+  it('refuses to start with, or accept, a card that fails validation', async () => {
+    const { room } = await openRoom();
+    const sections = Array.from({ length: 41 }, (_, i) => ({ id: `s${i}`, name: `Section ${i}` }));
+    const card = { ...EXAMPLE_CARD, sections: [...EXAMPLE_CARD.sections, ...sections] };
+    expect(() => room.start(startOptions({ card }))).toThrow('cannot be used online');
+
+    const table = room.start(startOptions());
+    table.start();
+    await advance();
+    const update = { snapshot: { ...table.getSnapshot(), view: null }, events: [] };
+    const send = (sent: unknown) => ({
+      type: 'update', seq: 1, full: true, timerRemainingMs: null,
+      update: { ...update, snapshot: { ...update.snapshot, card: sent } },
+    });
+    expect(parseHostMessage(send(EXAMPLE_CARD))).not.toBeNull();
+    expect(parseHostMessage(send(card))).toBeNull();
+    expect(parseHostMessage(send({ ...EXAMPLE_CARD, hands: 'all of them' }))).toBeNull();
   });
 
   it('cleans names without splitting characters', async () => {
