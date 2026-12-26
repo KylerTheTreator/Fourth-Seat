@@ -1,46 +1,30 @@
-import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { SegmentedControl } from '../../ui';
+
+export { Toggle } from '../../ui';
 
 interface SegmentedProps<T> {
-  legend: string;
+  legend: ReactNode;
+  /** Name for screen readers, when the legend is not plain text. */
+  label?: string;
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
 }
 
-/** A radio group drawn as a row of buttons. */
-export function Segmented<T extends string | number | null>({ legend, value, options, onChange }: SegmentedProps<T>) {
-  const name = useId();
+/** The kit's segmented control with a visible legend, and with any kind of value (null: no limit). */
+export function Segmented<T extends string | number | null>({ legend, label, value, options, onChange }: SegmentedProps<T>) {
   return (
-    <fieldset className="app-seg">
-      <legend>{legend}</legend>
-      <div className="app-seg-options">
-        {options.map((option) => (
-          <label key={String(option.value)}>
-            <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
-            <span>{option.label}</span>
-          </label>
-        ))}
+    <div className="app-seg">
+      <div className="app-legend" aria-hidden="true">
+        {legend}
       </div>
-    </fieldset>
-  );
-}
-
-interface ToggleProps {
-  label: ReactNode;
-  hint?: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-export function Toggle({ label, hint, checked, onChange }: ToggleProps) {
-  return (
-    <label className="app-toggle">
-      <span>
-        {label}
-        {hint && <small>{hint}</small>}
-      </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
+      <SegmentedControl
+        label={label ?? String(legend)}
+        value={options.findIndex((option) => option.value === value)}
+        options={options.map((option, index) => ({ value: index, label: option.label }))}
+        onChange={(index) => onChange(options[index]!.value)}
+      />
+    </div>
   );
 }
