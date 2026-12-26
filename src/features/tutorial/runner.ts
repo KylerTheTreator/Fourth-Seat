@@ -154,6 +154,8 @@ export class LessonRunner {
         const no = gate.type === 'select' && gate.hint ? { ...fallback, say: gate.hint } : fallback;
         if (where === 'rack') {
           if (kind && kinds(touch).includes(kind)) return { through: true };
+          // Putting a chosen tile back is always fine.
+          if (gate.type === 'select' && this.selection.tiles.includes(target.tile!)) return { through: true };
           const wrong = gate.type === 'action' && kind ? gate.wrong?.(kind) : null;
           return wrong ? { through: false, say: wrong } : no;
         }

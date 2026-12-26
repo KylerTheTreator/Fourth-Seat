@@ -88,7 +88,8 @@ export function useSpotlight(root: RefObject<HTMLElement | null>, glow: Glow | u
   return boxes;
 }
 
-export function Spotlight({ boxes }: { boxes: readonly Box[] }) {
+/** `act`: the lit parts are to be tapped. They get the brass outline, which means just that all over the app. */
+export function Spotlight({ boxes, act }: { boxes: readonly Box[]; act: boolean }) {
   if (boxes.length === 0) return null;
   const hole = (b: Box, i: number, className?: string) => (
     <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} className={className} />
@@ -102,7 +103,7 @@ export function Spotlight({ boxes }: { boxes: readonly Box[] }) {
         </mask>
       </defs>
       <rect width="100%" height="100%" className="tut-shade" mask="url(#tut-holes)" />
-      {boxes.map((b, i) => hole(b, i, 'tut-ring'))}
+      {boxes.map((b, i) => hole(b, i, act ? 'tut-ring tut-ring-act' : 'tut-ring'))}
     </svg>
   );
 }
