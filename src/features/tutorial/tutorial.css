@@ -52,7 +52,8 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 .tut-actions .ui-btn { min-width: 112px; min-height: 46px; }
 .tut-count { margin-right: auto; color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .tut-your-turn, .tut-wait { min-height: 46px; display: inline-flex; align-items: center; font-weight: 650; }
-.tut-your-turn { color: var(--ok); }
+/* An instruction, not a button: it stands where Next does on other steps. */
+.tut-your-turn { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
 .tut-wait { color: var(--text-2); }
 @keyframes tut-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 

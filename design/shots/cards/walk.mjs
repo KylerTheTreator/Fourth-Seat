@@ -44,8 +44,11 @@ const tap = (name, exact = true) => page.getByRole('button', { name, exact }).fi
 const keys = async (...names) => {
   for (const name of names) await tap(name);
 };
-const handCount = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('amj.cards.v1')).cards.map((c) => `${c.name}: ${c.hands.length}`).join(', '));
+/** From storage, which is written a moment after the last change. */
+const handCount = async () => {
+  await page.waitForTimeout(700);
+  return page.evaluate(() => JSON.parse(localStorage.getItem('amj.cards.v1')).cards.map((c) => `${c.name}: ${c.hands.length}`).join(', '));
+};
 const check = (what, ok) => console.log(ok ? '  ok  ' : '  FAIL', what);
 
 try {
