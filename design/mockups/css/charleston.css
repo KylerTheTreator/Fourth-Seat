@@ -1,0 +1,53 @@
+.charleston { display: grid; padding-top: var(--safe-t); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+.charleston > * { grid-area: auto; }
+.ch-head { text-align: center; padding: 6px 60px 0; position: relative; }
+.ch-head .icon-btn { position: absolute; top: 4px; left: 10px; } .ch-head .icon-btn.r { left: auto; right: 10px; }
+.ch-head h1 { font: 400 var(--text-xl)/44px var(--font-display); }
+/* The seven passes of a full Charleston */
+.steps { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 12px 0; }
+.steps li { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--on-felt-2); background: var(--felt-well); }
+.steps li .icon { width: 18px; height: 18px; stroke-width: 2.4; }
+.steps .done { color: var(--on-felt); background: rgb(255 255 255 / 0.2); }
+.steps .now { color: var(--on-brass); background: var(--brass); box-shadow: 0 0 0 3px rgb(255 224 154 / 0.35); }
+.steps .gap { width: 8px; background: none; }
+.steps .opt { box-shadow: inset 0 0 0 1.5px var(--felt-line); background: none; }
+
+/* A little plan of the table: who gives to whom */
+.plan { position: relative; align-self: center; justify-self: center; width: min(100vw - 24px, 366px); height: 100%; max-height: 330px; }
+.plan .seat { position: absolute; display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 650; line-height: 1; }
+.plan .avatar { width: 46px; height: 46px; font-size: 22px; }
+.plan .n { top: 6px; left: 50%; transform: translateX(-50%); } .plan .l { left: 4px; top: 42%; transform: translateY(-50%); } .plan .r { right: 4px; top: 42%; transform: translateY(-50%); }
+.plan .r.to { color: var(--brass-hi); } .plan .to .avatar { box-shadow: 0 0 0 3px var(--brass), 0 0 18px 4px var(--brass-glow); }
+.tray { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 226px; padding: 15px 14px 17px; border-radius: var(--r-lg); background: var(--felt-well); box-shadow: inset 0 0 0 1.5px var(--felt-line); display: grid; gap: 12px; }
+.tray .row { --tw: 56px; display: flex; justify-content: center; gap: 9px; }
+.hole { width: var(--tw); height: calc(var(--tw) * 4 / 3); border-radius: calc(var(--tw) * 0.13); border: 2px dashed rgb(255 255 255 / 0.4); }
+.tray p { text-align: center; font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.25; }
+.tray p b { color: var(--on-felt); }
+.arc { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--brass); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 10; }
+.arc .tip { stroke-dasharray: none; }
+.coach { margin: 0 12px 14px; padding: 9px 10px 9px 13px; border-radius: 14px; display: flex; align-items: center; gap: 11px; font-size: var(--text-sm); line-height: 1.3; color: var(--text); background: var(--surface); box-shadow: var(--shadow-float); }
+.coach .icon { color: var(--warn); } .coach b { font-weight: 700; }
+.coach button { margin-left: auto; white-space: nowrap; min-height: 44px; padding: 0 14px; border-radius: 11px; font-weight: 700; color: var(--ok); background: var(--surface-2); }
+.ch-acts { display: grid; grid-template-columns: 56px 56px 1fr; gap: 9px; padding: 10px 10px calc(12px + max(var(--safe-b) - 10px, 0px)); background: var(--wood-lo); }
+.tier .hole { border-color: rgb(255 255 255 / 0.22); }
+/* Blind pass */
+.blind { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); display: grid; justify-items: center; gap: 9px; font-size: 13px; color: var(--on-felt-2); }
+.blind .row { --tw: 38px; display: flex; gap: 6px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: rgb(0 0 0 / 0.24); }
+.seg button { min-height: 44px; border-radius: 10px; font-weight: 700; color: var(--on-felt); }
+.seg .is-on { color: var(--on-brass); background: var(--brass); }
+@media (max-height: 700px) {
+  .steps li { height: 28px; } .plan .avatar { width: 38px; height: 38px; }
+  .tray { padding: 9px 10px 13px; bottom: 2px; gap: 9px; width: 200px; } .tray .row { --tw: 44px; }
+  .coach { margin-bottom: 8px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .charleston { padding: 0; grid-template: 'head plan acts' auto 'steps plan acts' auto 'coach plan acts' minmax(0, 1fr) 'rack rack rack' auto / 288px minmax(0, 1fr) 190px; }
+  .ch-head { grid-area: head; padding: 6px 0 0 calc(var(--safe-l) + 62px); text-align: left; } .ch-head .icon-btn { left: var(--safe-l); top: 6px; } .ch-head .icon-btn.r { display: none; }
+  .steps { grid-area: steps; flex-wrap: wrap; justify-content: flex-start; padding: 10px 0 0 var(--safe-l); } .steps li { width: 26px; height: 28px; } .steps .gap { width: 3px; } .steps { gap: 4px; }
+  .coach { grid-area: coach; align-self: end; margin: 0 0 14px var(--safe-l); flex-wrap: wrap; } .coach .icon { display: none; } .coach button { margin: 0; }
+  .plan { grid-area: plan; max-height: none; width: 340px; } .plan .n { top: 8px; } .plan .avatar { width: 38px; height: 38px; }
+  .tray { padding: 10px 10px 14px; gap: 8px; width: 200px; } .tray .row { --tw: 46px; }
+  .ch-acts { grid-area: acts; align-self: end; grid-template-columns: 1fr 1fr; background: none; padding: 0 calc(var(--safe-r)) 14px 0; } .ch-acts .btn { grid-column: 1 / -1; order: -1; } .ch-acts .tool { background: var(--felt-well); color: var(--on-felt); }
+  .charleston .rack { grid-area: rack; margin: 0; }
+}
