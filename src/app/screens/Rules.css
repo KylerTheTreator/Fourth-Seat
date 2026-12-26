@@ -1,0 +1,68 @@
+.app-rules {
+  padding-block: 4px;
+  line-height: 1.5;
+}
+.app-rules[open] {
+  padding-bottom: 12px;
+}
+.app-rules ul,
+.app-rules ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.app-rules li + li {
+  margin-top: 4px;
+}
+
+.app-compass {
+  display: grid;
+  grid-template-areas:
+    '. across .'
+    'left arrows right'
+    '. you .';
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  max-width: 18rem;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  font-weight: 600;
+}
+.app-compass > span {
+  padding: 8px 4px;
+  border-radius: var(--app-radius);
+  background: var(--app-raised);
+}
+.app-compass-across {
+  grid-area: across;
+}
+.app-compass-left {
+  grid-area: left;
+}
+.app-compass-right {
+  grid-area: right;
+}
+.app-compass-you {
+  grid-area: you;
+  outline: 2px solid var(--app-accent);
+}
+.app-compass > .app-compass-arrows {
+  grid-area: arrows;
+  background: var(--felt);
+  color: var(--on-felt);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.app-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.app-chips span {
+  padding: 4px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--r-full, 999px);
+  font-size: 0.875rem;
+}
