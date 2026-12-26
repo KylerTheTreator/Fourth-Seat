@@ -72,7 +72,7 @@ export interface SeatState {
 export interface DeadHand {
   /** exposures: they fit no X hand · unavailable: only hands whose tiles are publicly gone (R10.3) · false-mahjong */
   reason: 'exposures' | 'unavailable' | 'false-mahjong';
-  /** The exposure that caused it; its jokers cannot be exchanged. */
+  /** The exposure that caused it; its jokers, and those in any later exposure, cannot be exchanged. */
   exposureId: number | null;
 }
 
@@ -202,7 +202,10 @@ export interface GameOverPhase {
 
 export type Claim =
   | { type: 'pass' }
-  /** `tiles` = the 2-5 tiles from your rack (real tiles and/or jokers) that join the discard. */
+  /**
+   * `tiles` = the 2-5 tiles from your rack (real tiles and/or jokers) that join the discard. One rack tile must be left
+   * to discard; when the discard would complete the whole hand, claim Mahjong instead.
+   */
   | { type: 'expose'; tiles: TileId[] }
   | { type: 'mahjong' };
 
@@ -318,7 +321,10 @@ export type GameResult =
       match: WinMatch;
       /** null when the hand was completed by a joker or blank exchange, or was dealt. */
       winningTile: TileId | null;
-      /** true = drawn, exchanged or dealt; false = claimed a discard. */
+      /**
+       * true = drawn, exchanged or dealt; false = claimed a discard. Exposing a discard that completes the hand and
+       * then declaring on your turn, with no exchange in between, still counts as winning on that discard (R13.5).
+       */
       selfDrawn: boolean;
       discarder: Seat | null;
       score: ScoreResult;
