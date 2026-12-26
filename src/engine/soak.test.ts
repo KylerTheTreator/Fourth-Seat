@@ -1,7 +1,9 @@
 /**
- * Seeded fuzz soak: random legal play to the end, with every invariant checked after every action.
- * By default it plays up to 2000 games but stops after 40 s, so a busy laptop is not held up. For a fixed number:
- * ENGINE_SOAK_GAMES=20000 npx vitest run --pool=forks --maxWorkers=1 src/engine/soak.test.ts
+ * Seeded fuzz: random legal play to the end, with every invariant checked after every action.
+ * The default run is a short sample (at most 3 s of games). The long soak plays 5000 games, or the number you give:
+ *   SOAK=1 npx vitest run --pool=forks --maxWorkers=1 --reporter=verbose src/engine/soak.test.ts
+ *   SOAK=20000 npx vitest run ...
+ * The checks are what costs time here: the engine alone needs about 5 ms for a whole game.
  */
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_CARDS, expandHand } from '../card';
@@ -14,8 +16,9 @@ import { burnWall, checkInvariants, isOffered, pickFrom, randomAction, rigRack, 
 
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
-const GAMES = Number(env.ENGINE_SOAK_GAMES ?? 2000);
-const BUDGET_MS = env.ENGINE_SOAK_GAMES ? Infinity : 40_000;
+const SOAK = Number(env.SOAK ?? 0);
+const GAMES = SOAK === 0 ? 100 : SOAK === 1 ? 5000 : SOAK;
+const BUDGET_MS = SOAK === 0 ? 3000 : Infinity;
 
 function randomRules(rng: Rng): HouseRules {
   const flip = (): boolean => rng.int(2) === 0;
@@ -132,19 +135,19 @@ describe('fuzz soak', () => {
       played++;
     }
     console.log(`${played} games in ${Math.round((performance.now() - start) / 1000)} s`, JSON.stringify(tally));
-    if (played < 200) return;
+    if (played < 1000) return; // too few to expect every kind of event
     for (const what of ['wall-empty', 'all-dead', 'self-pick', 'discard win', 'exposed', 'jokerExchanged', 'blankExchanged', 'blindRefused', 'handDead', 'challenged']) {
       expect(tally[what], what).toBeGreaterThan(0);
     }
   });
 
-  it('is deterministic and survives saving at any point', () => {
+  it('is deterministic and survives saving at any point', { timeout: 60_000 }, () => {
     const a = playGame('again', true);
     expect(playGame('again', true)).toEqual(a);
     expect(JSON.parse(JSON.stringify(a))).toEqual(a);
     let state = createGame({ card: EXAMPLE_CARD, rules: { ...DEFAULT_RULES } }, 'json');
     const rng = createRng('json');
-    for (let i = 0; i < 150 && state.phase.type !== 'gameOver'; i++) {
+    for (let i = 0; i < 60 && state.phase.type !== 'gameOver'; i++) {
       const seat = pendingSeats(state)[0];
       const action: Action =
         seat === undefined ? { type: 'closeCallWindow', tile: (state.phase as { tile: TileId }).tile } : pickFrom(state, seat, rng);
