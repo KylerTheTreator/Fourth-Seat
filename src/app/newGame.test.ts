@@ -17,9 +17,9 @@ describe('newGameReducer', () => {
   });
   it('sets difficulty for all bots or one', () => {
     const mixed = run({ type: 'perBot', value: true }, { type: 'botDifficulty', index: 2, difficulty: 'expert' });
-    expect(mixed.difficulties).toEqual(['intermediate', 'intermediate', 'expert']);
-    expect(newGameReducer(mixed, { type: 'perBot', value: false }).difficulties).toEqual(Array(3).fill('intermediate'));
-    expect(run({ type: 'allDifficulty', difficulty: 'beginner' }).difficulties).toEqual(Array(3).fill('beginner'));
+    expect(mixed.difficulties).toEqual(['beginner', 'beginner', 'expert']);
+    expect(newGameReducer(mixed, { type: 'perBot', value: false }).difficulties).toEqual(Array(3).fill('beginner'));
+    expect(run({ type: 'allDifficulty', difficulty: 'intermediate' }).difficulties).toEqual(Array(3).fill('intermediate'));
   });
   it('patches and resets house rules', () => {
     const changed = run({ type: 'rule', patch: { blanks: 4, hotWall: true } });
@@ -29,6 +29,11 @@ describe('newGameReducer', () => {
 });
 
 describe('parseChoices', () => {
+  it('gives a new player beginners, and afterwards whatever was chosen last', () => {
+    expect(parseChoices(null, DEFAULT_SETTINGS).difficulties).toEqual(Array(3).fill('beginner'));
+    const chosen = run({ type: 'allDifficulty', difficulty: 'expert' });
+    expect(parseChoices(JSON.parse(JSON.stringify(chosen)), DEFAULT_SETTINGS).difficulties).toEqual(Array(3).fill('expert'));
+  });
   it('returns defaults from settings for junk', () => {
     const settings = { ...DEFAULT_SETTINGS, botSpeed: 'fast' as const, coach: false };
     for (const junk of [null, 3, 'x']) expect(parseChoices(junk, settings)).toEqual(defaultChoices(settings));

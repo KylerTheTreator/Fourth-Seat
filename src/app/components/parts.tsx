@@ -1,7 +1,7 @@
 /** Building blocks of the shell's screens that the UI kit does not have (yet): panels, fields and links that look like kit controls. */
 import type { ComponentProps, ReactNode } from 'react';
-import { Icon } from '../../ui';
-import type { IconName } from '../../ui';
+import { Icon } from '../../ui/kit';
+import type { IconName } from '../../ui/kit';
 
 /** A titled group: the title lies on the felt, the content on a sheet of ivory paper. */
 export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {

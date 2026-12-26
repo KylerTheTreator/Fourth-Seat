@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from '../../ui';
+import { Button } from '../../ui/kit';
 import { discardGame } from '../game';
 import { replaceRoute } from '../router';
 

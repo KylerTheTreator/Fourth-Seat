@@ -234,6 +234,8 @@ export interface SessionDeps {
   clock?: { now(): number; setTimeout(fn: () => void, ms: number): unknown; clearTimeout(handle: unknown): void };
   /** false = never write the resumable game (tutorial lessons, demos). Default true. */
   persist?: boolean;
+  /** The resumable game could not be written. Called once per session. */
+  onSaveFailed?(): void;
   /** Host-side debugging and tests only. */
   onAction?(action: Action, state: GameState): void;
 }

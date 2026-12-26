@@ -242,12 +242,19 @@ export function compileHand(hand: CardHand): CompiledHand {
   return compiled;
 }
 
+/** Per compiled hand, so validating a card again does not sort every variant again. */
+const signatures = new WeakMap<CompiledHand, string>();
+
 /** Sorted variant keys: two hands with equal signatures are the same hand, however they are written. */
 export function handSignature(hand: CardHand): string {
   const c = compileHand(hand);
-  const keys: string[] = [];
-  for (let v = 0; v < c.variantCount; v++) keys.push(variantKey(c.sizes, variantKinds(c, v)));
-  return keys.sort().join('|');
+  let signature = signatures.get(c);
+  if (signature === undefined) {
+    const keys: string[] = [];
+    for (let v = 0; v < c.variantCount; v++) keys.push(variantKey(c.sizes, variantKinds(c, v)));
+    signatures.set(c, (signature = keys.sort().join('|')));
+  }
+  return signature;
 }
 
 export const variantKinds = (c: CompiledHand, v: number): number[] =>

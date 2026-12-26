@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   haptics: true,
   reducedMotion: false,
   animationSpeed: 'normal',
-  botDifficulty: 'intermediate',
+  botDifficulty: 'beginner',
   botSpeed: 'normal',
   callTimerMs: 5000,
   coach: true,
