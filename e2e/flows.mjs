@@ -63,31 +63,39 @@ const flows = {
   },
 
   async cards({ page, url, check, expect }) {
+    const open = async () => {
+      await page.goto(`${url}#/cards`);
+      await page.reload();
+      await page.locator('.cards-slab').first().click();
+    };
+    const row = (name) => page.getByRole('button', { name });
     await page.goto(`${url}#/cards`);
     await check('cards');
-    await page.locator('.cards-item-main').first().click();
-    await check('cards-open');
-    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await open();
+    await check('cards-menu');
+    await row(/^Look at the card/).click();
     await page.waitForTimeout(300);
     await check('card-view');
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Share', exact: true }).click();
-    await page.getByRole('button', { name: 'Copy link' }).waitFor();
+    await open();
+    await row(/^Share$/).click();
+    await row(/^Copy link/).waitFor();
     await page.waitForTimeout(500);
     await check('card-share');
-    const link = await page.evaluate(
-      () => [...document.querySelectorAll('textarea, input')].map((e) => e.value).find((v) => v.includes('#/import/')) ?? '',
-    );
-    await page.goto(`${url}#/cards`);
-    await page.reload();
-    await page.locator('.cards-item-main').first().click();
-    await page.getByRole('button', { name: 'Copy & edit' }).click();
+    // Catch what would go to the clipboard.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (text) => void (window.copied = text);
+    });
+    await row(/^Copy link/).click();
+    await page.waitForTimeout(300);
+    const link = (await page.evaluate(() => window.copied)) ?? '';
+    await open();
+    await row(/^Make a copy to edit/).click();
     await page.waitForTimeout(500);
     await check('card-editor');
     await page.goto(`${url}#/cards/edit/new`);
     await page.waitForTimeout(500);
     await check('card-new');
-    expect(!!link, 'no share link found in the share dialog');
+    expect(link.includes('#/import/'), 'copying the link did not give an import link');
     if (!link) return;
     await page.goto(link);
     await page.waitForTimeout(800);
@@ -128,7 +136,6 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
     if (only.length && !only.includes(name)) continue;
     console.log(name);
     const page = await newPage('small');
-    page.on('dialog', (dialog) => dialog.accept());
     const check = async (label) => {
       await page.waitForTimeout(300);
       await shot(page, `flow-${label}`);

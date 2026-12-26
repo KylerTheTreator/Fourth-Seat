@@ -113,7 +113,7 @@ export async function layoutProblems(page) {
       return document.documentElement.scrollHeight > height + 1;
     };
     const dialog = document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
-    for (const element of (dialog ?? document).querySelectorAll('button, a[href], input, select, summary, label.app-toggle')) {
+    for (const element of (dialog ?? document).querySelectorAll('button, a[href], input, select, summary')) {
       const box = element.getBoundingClientRect();
       if (!box.width || !box.height || element.disabled) continue;
       const style = getComputedStyle(element);

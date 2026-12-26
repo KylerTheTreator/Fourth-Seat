@@ -58,7 +58,9 @@ describe('resume', () => {
     ['an older version', () => damaged('turn', (s) => (s.version = 0))],
     ['a broken card in the settings', () => damaged('turn', (s) => (s.config.card.hands = null))],
     ['a broken card in the game', () => damaged('turn', (s) => (s.game.options.card.hands[0].groups = 'x'))],
-    ['a missing tile', () => damaged('turn', (s) => s.game.seats[1].rack.pop())],
+    ['a tile missing from a rack', () => damaged('turn', (s) => s.game.seats[1].rack.pop())],
+    // Before play the wall is certainly not empty; a late turn's can be, and then there is nothing to take.
+    ['a tile missing from the wall', () => damaged('courtesy', (s) => s.game.wall.pop())],
     ['a junk Charleston choice', () => damaged('charleston', (s) => (s.game.phase.submitted[1] = {}))],
     ['a junk courtesy offer', () => damaged('courtesy', (s) => (s.game.phase.offers[1] = 'x'))],
     ['a junk dead mark', () => damaged('turn', (s) => (s.game.seats[1].dead = {}))],
