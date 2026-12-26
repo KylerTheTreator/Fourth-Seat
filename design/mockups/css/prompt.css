@@ -1,0 +1,27 @@
+/* Call prompt: floats above the rack, never over it. Its buttons take over the action bar, under the thumb. */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: var(--z-hud); }
+.prompt {
+  position: absolute; z-index: var(--z-prompt); left: 8px; right: 8px; padding: 14px; border-radius: var(--r-xl);
+  color: var(--text); background: var(--surface); box-shadow: var(--shadow-float); display: grid; gap: 13px;
+}
+.prompt-head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.prompt-head .tile { --tw: 58px; }
+.prompt-head h2 { font: 400 var(--text-xl)/1.1 var(--font-display); }
+.prompt-head p { font-size: var(--text-sm); color: var(--text-2); margin-top: 4px; }
+.timer { position: relative; width: 52px; height: 52px; display: grid; place-items: center; font-weight: 750; font-size: var(--text-lg); }
+.timer svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 5; stroke-linecap: round; }
+.timer .track { stroke: var(--surface-3); } .timer .left { stroke: var(--warn); }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.option { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 76px; padding: 9px 4px 8px; border-radius: 13px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 13px; font-weight: 650; line-height: 1; }
+.option .meld { --tw: min(4.7vw, 22px); gap: 1px; }
+.option.is-on { box-shadow: inset 0 0 0 2.5px var(--ok); }
+.is-call .rack, .is-call .acts { z-index: var(--z-prompt); }
+.is-call .mine { visibility: hidden; }
+.is-call .acts { grid-template-columns: 1fr 1.15fr 1.45fr; }
+@media (orientation: portrait) { .prompt { bottom: calc(100% + 12px); } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .prompt { left: var(--safe-l); right: calc(var(--safe-r) + 184px); bottom: calc(100% + 9px); padding: 12px 14px; gap: 10px; }
+  .prompt-head .tile { --tw: 46px; }
+  .options { grid-template-columns: repeat(3, 1fr); } .option { min-height: 68px; } .option .meld { --tw: 22px; }
+  .is-call .acts { grid-template-columns: 1fr; gap: 12px; align-self: end; padding-bottom: 14px; } .is-call .acts .btn { position: static; width: auto; }
+}

@@ -1,0 +1,113 @@
+/* The game table. Portrait first; landscape rearranges the same markup. */
+.table {
+  display: grid; padding-top: var(--safe-t);
+  grid-template: 'hud hud hud' auto 'across across across' auto 'left pool right' minmax(0, 1fr) 'mine mine mine' auto 'rack rack rack' auto 'acts acts acts' auto / 48px minmax(0, 1fr) 48px;
+}
+.hud { grid-area: hud; display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; z-index: var(--z-hud); }
+.wall { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 11px; border-radius: var(--r-full); background: var(--felt-well); font-size: var(--text-sm); color: var(--on-felt-2); }
+.wall b { color: var(--on-felt); font-size: var(--text-lg); line-height: 1; }
+.wall .stack { position: relative; width: 15px; height: 22px; }
+.wall .stack .tile { --tw: 14px; position: absolute; left: 0; top: 3px; box-shadow: 0 1.5px 0 var(--tile-lip); }
+.wall .stack .tile + .tile { top: -1px; }
+
+/* Opponents */
+.across { grid-area: across; padding: 2px 10px 6px; display: grid; gap: 7px; }
+.plate { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.plate .who { line-height: 1.15; font-weight: 650; font-size: var(--text-sm); }
+.plate .who small { display: block; font-weight: 500; font-size: 12px; color: var(--on-felt-2); }
+.backs { --tw: 15px; display: flex; gap: 1.5px; margin-left: auto; padding: 0 5px 3px; border-radius: 4px; background: linear-gradient(transparent 55%, var(--wood) 55%); }
+.backs .tile { box-shadow: inset 0 1px 0 var(--tile-back-light), 0 1.5px 0 var(--tile-lip); }
+.melds { display: flex; flex-wrap: wrap; gap: 5px 10px; justify-content: center; }
+.meld { display: flex; gap: 1.5px; }
+.across .melds { --tw: 27px; }
+.meld.can-swap { border-radius: 6px; box-shadow: 0 0 0 2px var(--brass), 0 0 14px 2px var(--brass-glow); }
+
+.side { grid-area: left; display: flex; flex-direction: column; align-items: center; gap: 9px; padding-top: 4px; min-height: 0; }
+.side.right { grid-area: right; }
+.side .who { font-size: 12px; font-weight: 650; line-height: 1.1; text-align: center; margin-top: -3px; }
+.side .who small { display: block; font-weight: 500; font-size: 12px; color: var(--on-felt-2); }
+/* Side exposures cascade upright: each buried tile still shows its index strip. */
+.side .melds { --tw: 33px; flex-direction: column; flex-wrap: nowrap; gap: 9px; align-items: center; }
+.side .meld { flex-direction: column; gap: 0; }
+.side .meld .tile + .tile { margin-top: calc(var(--tw) * var(--cascade, -0.95)); }
+[data-legible='on'] .side { --cascade: -0.76; }
+.side .avatar { margin-right: 5px; }
+.side .backs { --tw: 9px; margin: 0; padding: 5px 0; flex-direction: column; gap: 1.5px; background: none; }
+.side .backs .tile { width: 24px; height: 7px; border-radius: 2px; }
+
+/* Discards */
+.pool { grid-area: pool; position: relative; margin: 2px 2px 0; padding: 9px 0 0; border-radius: var(--r-lg); background: var(--felt-well); box-shadow: inset 0 0 0 1px var(--felt-line); display: flex; flex-direction: column; min-height: 0; }
+/* Discards step down in size as the pool fills: 28px to 45 tiles, 25 to 70, then 21. */
+.discards { --tw: 28px; --gap: 2.5px; flex: 1; display: grid; grid-template-columns: repeat(auto-fill, var(--tw)); gap: 5px var(--gap); align-content: start; justify-content: center; padding: 0 4px; min-height: 0; }
+.discards .tile:nth-child(3n) { rotate: 1.4deg; } .discards .tile:nth-child(4n + 1) { rotate: -1.6deg; } .discards .tile:nth-child(7n) { rotate: 2deg; }
+.latest { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 10px 12px; }
+.latest .tile { --tw: 48px; }
+.latest p { font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.2; }
+.latest b { display: block; color: var(--on-felt); font: 400 var(--text-lg)/1.15 var(--font-display); }
+.pool.is-drop { box-shadow: inset 0 0 0 2.5px var(--brass), inset 0 0 40px var(--brass-glow); }
+.drop-hint { position: absolute; inset: auto 0 14px; text-align: center; font-weight: 650; color: var(--brass-hi); }
+.dragging { position: absolute; z-index: var(--z-drag); --tw: 68px; rotate: -5deg; filter: drop-shadow(0 18px 16px rgb(0 0 0 / 0.4)); }
+
+.pool.is-busy .discards { --tw: 25px; } .pool.is-full .discards { --tw: 21px; gap: 3px 2px; }
+
+/* Crowded tables (3 or 4 exposures): shrink first, then fold each exposure to one tile with a count. */
+.across.is-crowded .melds, .mine.is-crowded .melds { --tw: min(5.6vw, 26px); flex-wrap: nowrap; gap: 9px; }
+.side.is-crowded .melds { --tw: 28px; gap: 6px; }
+.mine.is-stacked { flex-direction: column; align-items: stretch; gap: 7px; } .mine.is-stacked .melds { justify-content: flex-start; }
+.mine.is-stacked .say { display: flex; align-items: baseline; gap: 10px; }
+.side .meld { position: relative; } .side .meld::after { display: none; }
+
+/* My strip */
+.mine { grid-area: mine; padding: 9px 12px 13px; display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.mine .say { min-width: 0; margin-right: auto; }
+.mine .say b { display: block; font: 400 var(--text-lg)/1.15 var(--font-display); }
+.mine .say span { font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.25; display: block; }
+.mine .melds { --tw: 32px; justify-content: flex-end; flex-wrap: nowrap; }
+
+.rack { grid-area: rack; }
+.acts { grid-area: acts; z-index: var(--z-rack); display: grid; grid-template-columns: 56px 56px 64px 1fr; gap: 9px; padding: 10px 10px calc(12px + max(var(--safe-b) - 10px, 0px)); background: var(--wood-lo); }
+.tool { position: relative; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 13px; color: #f7e9d2; font-size: 12px; font-weight: 600; line-height: 1; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
+.acts .btn { min-height: 50px; min-width: 0; padding: 0 8px; }
+
+/* Short screens fold a crowded side to one tile per exposure, with its size (and J if it holds a joker). */
+@media (max-height: 700px) {
+  .side.is-crowded .meld .tile:not(:first-child) { display: none; }
+  .side.is-crowded .meld::after { display: block; content: attr(data-n); position: absolute; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px/18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
+}
+
+/* Small phones */
+@media (orientation: portrait) and (max-height: 700px) {
+  .rack { --pad: 12px; }
+  .table .latest .tile { --tw: 38px; } .latest { padding: 5px 8px 9px; }
+  .discards { --tw: 22px; gap: 4px 2px; }
+  .side .melds { --tw: 29px; } .across .melds { --tw: 24px; }
+  .mine { padding: 7px 12px 11px; min-height: 48px; }
+  .side .backs .tile { height: 5px; }
+  .side .melds + .backs { display: none; }
+  .side.is-crowded .melds { --tw: 27px; gap: 5px; }
+  /* Discards overlap like a hand of cards; every index stays readable. */
+  .pool.is-full .discards { grid-auto-rows: calc(var(--tw) * 0.85); }
+}
+
+/* Landscape: one tier of 14, actions to the right of the table */
+@media (orientation: landscape) and (max-height: 560px) {
+  .table { padding: 0 var(--safe-r) 0 var(--safe-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'rack rack rack' auto / 122px minmax(0, 1fr) 176px; }
+  .hud { padding: 6px 4px 0 10px; gap: 6px; } .hud .wall { padding: 0 11px 0 9px; } .hud .wall > span { display: none; }
+  .across { grid-template-columns: auto 1fr; align-items: center; padding: 6px 4px 5px; gap: 8px; }
+  .across .plate .backs { display: none; } .across .melds { --tw: 25px; justify-content: flex-start; flex-wrap: nowrap; }
+  .side { flex-flow: row wrap; align-content: flex-start; justify-content: flex-start; gap: 8px 12px; padding: 8px 4px 0 2px; }
+  .side.right { padding: 2px 4px 0 12px; }
+  .side .who { text-align: left; } .side .backs { display: none; }
+  .side .melds { --tw: 25px; flex-flow: row wrap; justify-content: flex-start; width: 100%; gap: 6px; } .side .meld { flex-direction: row; gap: 1.5px; } .side .meld .tile + .tile { margin-top: 0; }
+  .pool { flex-direction: row; padding: 7px 4px; margin: 0; }
+  .pool .discards { --tw: 26px; gap: 4px 2.5px; justify-content: start; } .pool.is-busy .discards, .pool.is-full .discards { --tw: 21px; }
+  .across.is-crowded .melds { --tw: 21px; } .side.is-crowded .melds { --tw: 26px; gap: 8px 14px; } .side.is-crowded .meld { width: 32px; } .mine.is-crowded .melds { --tw: 26px; } .mine.is-stacked { flex-direction: row; align-items: center; } .mine.is-stacked .say span { display: none; }
+  .latest { flex-direction: column; gap: 9px; width: 96px; padding: 0 4px; text-align: center; } .latest .tile { --tw: 40px; }
+  .latest b { font-size: var(--text-md); } .latest p { font-size: 12px; }
+  .mine { padding: 5px 8px 9px 4px; min-height: 50px; } .mine .melds { --tw: 28px; }
+  .acts { grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 0 0 0 8px; background: none; align-self: center; position: relative; }
+  .acts .tool { min-height: 44px; background: var(--felt-well); color: var(--on-felt); }
+  .acts .btn { position: absolute; right: 0; bottom: calc(100% + 8px); width: 168px; min-height: 46px; }
+  .rack { --gap: 3px; --tw: min(calc((100vw - var(--safe-l) - var(--safe-r) - 13 * var(--gap) - 8px) / 14), 52px); margin: 0 calc(var(--safe-r) * -1) 0 calc(var(--safe-l) * -1); display: flex; justify-content: center; gap: var(--gap); padding-bottom: max(var(--safe-b) - 12px, 2px); }
+  .tier { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--tw); background: none; padding-bottom: 5px; height: calc(var(--tw) * 4 / 3 + 7px); }
+}
