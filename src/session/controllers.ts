@@ -61,17 +61,19 @@ export interface BotControllerOptions {
   difficulty: BotDifficulty;
   /** The bot's only randomness. Read again for each decision, so it can be reseeded between games. */
   rng: () => Rng;
+  /** Fixed for one game, different in the next: which hands the bot likes (see BotContext). Never shown to players. */
+  temper?: () => string;
   clock: Clock;
   /** How long this decision should seem to take. */
   delayMs: (view: SeatView) => number;
 }
 
 export function createBotController(options: BotControllerOptions): SeatController {
-  const { card, difficulty, rng, clock, delayMs } = options;
+  const { card, difficulty, rng, temper, clock, delayMs } = options;
   return {
     kind: 'bot',
     requestAction: ({ view }: ActionRequest, signal) =>
-      decideLater(clock, delayMs(view), signal, () => chooseBotAction({ view, card, difficulty, rng: rng() })),
+      decideLater(clock, delayMs(view), signal, () => chooseBotAction({ view, card, difficulty, rng: rng(), temper: temper?.() })),
   };
 }
 
