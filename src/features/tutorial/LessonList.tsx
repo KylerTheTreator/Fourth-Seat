@@ -1,0 +1,47 @@
+/** All lessons, with ticks, "continue" and "I know this". */
+import { href } from '../../shared';
+import { LESSONS } from './lessons';
+import { markDone, useProgress } from './progress';
+
+export function LessonList() {
+  const { done, resume } = useProgress();
+  const upNext = LESSONS.find((l) => l.id === resume?.lesson) ?? LESSONS.find((l) => !done.includes(l.id));
+  return (
+    <main className="tut-list">
+      <h1>Learn to play</h1>
+      <p className="tut-lead">
+        {done.length === 0
+          ? 'New to American Mahjong? Ten short lessons, and you play from the fourth one on.'
+          : done.length < LESSONS.length
+            ? `${done.length} of ${LESSONS.length} lessons done.`
+            : 'All lessons done. Replay any of them whenever you like.'}
+      </p>
+      {upNext && (
+        <a className="tut-btn tut-btn-main tut-start" href={href({ name: 'tutorial', lessonId: upNext.id })}>
+          {resume?.lesson === upNext.id ? 'Continue' : done.length ? 'Next' : 'Start'}: {upNext.title}
+        </a>
+      )}
+      <ol className="tut-lessons">
+        {LESSONS.map((lesson, i) => {
+          const ticked = done.includes(lesson.id);
+          return (
+            <li key={lesson.id} className={ticked ? 'tut-ticked' : undefined}>
+              <a className="tut-item" href={href({ name: 'tutorial', lessonId: lesson.id })}>
+                <span className="tut-num" role="img" aria-label={ticked ? 'Done' : `Lesson ${i + 1}`}>
+                  {ticked ? '✓' : i + 1}
+                </span>
+                <span className="tut-name">{lesson.title}</span>
+                <span className="tut-goal">{lesson.goal}</span>
+              </a>
+              {!ticked && (
+                <button type="button" className="tut-btn tut-btn-quiet" onClick={() => markDone(lesson.id)} aria-label={`Skip ${lesson.title}`}>
+                  Skip
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </main>
+  );
+}
