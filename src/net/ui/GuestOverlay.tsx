@@ -47,7 +47,7 @@ function Overlay({ guest, onEnd }: { guest: GuestRoom; onEnd?: () => void }) {
           type="button"
           className="net-btn net-btn-primary"
           autoFocus
-          onClick={() => (onEnd ? onEnd() : navigate({ name: 'home' }))}
+          onClick={() => (onEnd ? onEnd() : navigate({ name: 'online' }))}
         >
           Leave the table
         </button>

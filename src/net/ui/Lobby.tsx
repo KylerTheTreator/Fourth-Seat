@@ -394,7 +394,7 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
         </p>
       )}
       <p className="net-muted">
-        Keep this screen open: the game lives on your phone. If you close it, the game ends for everyone.
+        The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone.
       </p>
       <button type="button" className="net-btn net-btn-primary" onClick={start}>
         Start game
