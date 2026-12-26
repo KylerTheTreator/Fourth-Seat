@@ -5,7 +5,7 @@
 import { countKinds, kindOf } from '../../core';
 import type { TileId, TileKind } from '../../core';
 import type { SeatAction, SeatView } from '../../engine';
-import type { ActionGate, Anchor, Gate, Lesson, Step } from './lessons/types';
+import type { ActionGate, Gate, Lesson, Step } from './lessons/types';
 import { kinds, rigGame } from './rig';
 import { ScriptedTable } from './scriptedTable';
 import type { Schedule } from './scriptedTable';
@@ -48,6 +48,18 @@ const TAP_NEXT = 'Nothing to do here yet. Tap Next when you’re ready.';
 const HELP_AFTER = 2;
 /** Harmless at any time. */
 const FREE_ANCHORS = ['card', 'sort'];
+/** Parts that are looked at rather than pressed: no need to scold anyone for touching them. */
+const isScenery = (anchor: string | undefined): boolean => !anchor || /^(rack|wall|discards|last-discard|seat-|exposures-)/.test(anchor);
+
+interface Verdict {
+  through: boolean;
+  /** The tap is what the step asked for. */
+  done?: boolean;
+  /** Tell the learner why not. */
+  say?: string;
+  counts?: boolean;
+}
+
 const NEXT: Gate = { type: 'next' };
 
 const sameTiles = (a: readonly TileKind[], b: readonly TileKind[]): boolean => {
@@ -103,45 +115,52 @@ export class LessonRunner {
     else if (stepIndex > 0) this.goTo(stepIndex - 1);
   }
 
-  /** Something was touched. Returns whether the table may react to it. */
+  /** Something was tapped. Returns whether the table may react to it. */
   tap(target: Tap): boolean {
-    const { phase, gate, busy } = this.state;
-    if (phase !== 'steps') return false;
-    if (target.anchor && FREE_ANCHORS.includes(target.anchor) && !(gate.type === 'anchor' && gate.anchor === target.anchor)) return true;
-    if (busy) return false;
-    const kind = target.kind ?? (target.tile === undefined ? undefined : kindOf(target.tile));
-    switch (gate.type) {
-      case 'next':
-        this.nudge(TAP_NEXT, false);
-        return false;
-      case 'tile':
-        if (kind && target.where === (gate.where ?? 'board') && kinds(gate.tiles).includes(kind)) this.finishStep();
-        else this.nudge((kind && gate.wrong?.(kind)) || TRY_GLOWING);
-        return false;
-      case 'anchor':
-        if (target.anchor !== gate.anchor) {
-          this.nudge(TRY_GLOWING);
-          return false;
-        }
-        this.finishStep();
-        return true;
-      case 'select':
-        return this.allow(target, kind, gate.tiles, ['blind'], undefined);
-      case 'hand':
-        this.nudge('Tap a hand on the card.');
-        return false;
-      case 'action':
-        return this.allow(target, kind, gate.touch ?? '', gate.buttons ?? [], gate.wrong);
-    }
+    const verdict = this.judge(target);
+    if (verdict.done) this.finishStep();
+    else if (verdict.say !== undefined) this.nudge(verdict.say, verdict.counts);
+    return verdict.through;
   }
 
-  private allow(target: Tap, kind: TileKind | undefined, touch: string, buttons: Anchor[], wrong: ActionGate['wrong']): boolean {
-    const okTile = kind !== undefined && (target.where !== 'rack' || kinds(touch).includes(kind));
-    const okButton = target.anchor !== undefined && (buttons as string[]).includes(target.anchor);
-    // A tile on the table counts as part of the area it lies in (an exposure, the discards).
-    if (target.where === 'rack' ? okTile : okButton) return true;
-    this.nudge((target.where === 'rack' && kind && wrong?.(kind)) || TRY_GLOWING);
-    return false;
+  /** The same question without consequences, e.g. for the start of a drag. */
+  allows(target: Tap): boolean {
+    return this.judge(target).through;
+  }
+
+  private judge(target: Tap): Verdict {
+    const { phase, gate, busy } = this.state;
+    if (phase !== 'steps') return { through: false };
+    const { anchor, where } = target;
+    const kind = target.kind ?? (target.tile === undefined ? undefined : kindOf(target.tile));
+    if (gate.type === 'anchor' && anchor === gate.anchor && !busy) return { through: true, done: true };
+    if (anchor && FREE_ANCHORS.includes(anchor)) return { through: true };
+    if (busy) return { through: false };
+    const fallback: Verdict = { through: false, say: TRY_GLOWING };
+    switch (gate.type) {
+      case 'next':
+        return where !== 'rack' && isScenery(anchor) ? { through: false } : { through: false, say: TAP_NEXT, counts: false };
+      case 'tile':
+        if (kind && where === (gate.where ?? 'board') && kinds(gate.tiles).includes(kind)) return { through: false, done: true };
+        return { through: false, say: (kind && gate.wrong?.(kind)) || TRY_GLOWING };
+      case 'hand':
+        return { through: false, say: 'Tap a hand on the card.' };
+      case 'select':
+      case 'action': {
+        const touch = gate.type === 'select' ? gate.tiles : (gate.touch ?? '');
+        const buttons: string[] = gate.type === 'select' ? ['blind'] : (gate.buttons ?? []);
+        if (where === 'rack') {
+          if (kind && kinds(touch).includes(kind)) return { through: true };
+          const wrong = gate.type === 'action' && kind ? gate.wrong?.(kind) : null;
+          return wrong ? { through: false, say: wrong } : fallback;
+        }
+        // A tile on the table counts as part of the area it lies in (an exposure, the discards).
+        if (anchor && buttons.includes(anchor)) return { through: true };
+        return isScenery(anchor) ? { through: false } : fallback;
+      }
+      case 'anchor':
+        return isScenery(anchor) ? { through: false } : fallback;
+    }
   }
 
   /** The table reports which rack tiles are lifted. */
