@@ -755,6 +755,7 @@ export class LocalSession implements GameSession {
           ? { endsAt: countdown.endsAt, durationMs: countdown.durationMs }
           : null,
       speed: this.config.speed,
+      autoDraw: this.config.autoDraw,
       paused: this.paused,
     };
   }

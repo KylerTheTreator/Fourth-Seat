@@ -10,8 +10,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* No pull-to-refresh: a reload in the middle of a game closes an online host's table. */
+html, body { overscroll-behavior-y: none; }
 body {
-  margin: 0; min-height: 100dvh;
+  margin: 0; min-height: 100vh; min-height: 100dvh;
   font: 400 var(--text-md) / var(--leading) var(--font-ui);
   color: var(--text); background: var(--bg);
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
