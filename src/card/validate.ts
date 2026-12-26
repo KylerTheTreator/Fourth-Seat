@@ -183,6 +183,14 @@ export function validateHand(hand: CardHand): CardIssue[] {
 
 /** Comparing whole expansions is only worth it for hands of a normal size. */
 const MAX_SIGNATURE_VARIANTS = 3000;
+/** Stops a malicious link from freezing the app. The practice card needs about 2,000; an extreme real hand 648. */
+const MAX_CARD_VARIANTS = 500_000;
+
+/** Number of ways to fill in the placeholders, before removing duplicates and unbuildable ones. */
+function rawVariants(hand: Pick<CardHand, 'groups' | 'numberIn'>): number {
+  const lists = assignmentLists(hand);
+  return lists.suits.length * lists.numbers.length * lists.winds.length * lists.dragons.length;
+}
 
 function checkCard(input: unknown, report: Report): Card | null {
   if (!isObj(input)) {
@@ -231,7 +239,8 @@ function checkCard(input: unknown, report: Report): Card | null {
   }
   const ids = new Set<string>();
   const signatures = new Map<string, number>();
-  input.hands.forEach((h: unknown, i) => {
+  let versions = 0;
+  for (const [i, h] of (input.hands as unknown[]).entries()) {
     const id = isObj(h) && isId(h.id) ? h.id : undefined;
     if (id !== undefined) {
       if (ids.has(id)) report({ code: 'duplicate-id', handId: id, message: `Two hands share the id "${id}".` });
@@ -241,11 +250,15 @@ function checkCard(input: unknown, report: Report): Card | null {
     if (isObj(h) && typeof h.section === 'string' && !sectionIds.has(h.section)) {
       report({ code: 'unknown-section', handId: id, message: 'This hand belongs to a section that is not on the card.' });
     }
-    if (!hand) return;
+    if (!hand) continue;
     hands.push(hand);
-    const lists = assignmentLists(hand);
-    const raw = lists.suits.length * lists.numbers.length * lists.winds.length * lists.dragons.length;
-    if (raw > MAX_SIGNATURE_VARIANTS) return;
+    const raw = rawVariants(hand);
+    versions += raw;
+    if (versions > MAX_CARD_VARIANTS) {
+      report({ code: 'schema', message: 'This card has too many hands with a lot of "any" choices.' });
+      return null;
+    }
+    if (raw > MAX_SIGNATURE_VARIANTS) continue;
     const signature = handSignature(hand);
     const first = signatures.get(signature);
     if (first === undefined) signatures.set(signature, i + 1);
@@ -255,7 +268,7 @@ function checkCard(input: unknown, report: Report): Card | null {
         message: `This is the same hand as hand ${first} on the card.`,
       });
     }
-  });
+  }
   const author = text(input.author, CARD_LIMITS.name);
   const description = text(input.description, CARD_LIMITS.text);
   return {
