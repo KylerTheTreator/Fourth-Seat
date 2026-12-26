@@ -4,8 +4,6 @@ import type { HostMessage } from './types';
 import { LoopbackNetwork } from './loopback';
 import { addGuest, advance, clientsOf, openRoom, playRound, playToEnd, startOptions, startedTable } from './testing/kit';
 
-vi.mock('../bots', () => import('./testing/fakeBots'));
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
