@@ -17,7 +17,7 @@ import './table.css';
 import './charleston.css';
 
 type Blind = 0 | 1 | 2 | 3;
-const WORDS = ['None', 'One', 'Two', 'Three'];
+const WORDS = ['No', 'One', 'Two', 'Three'];
 
 /** The seven passes of a full Charleston: two rounds of three, then the courtesy pass. */
 function Steps({ now, second, courtesy }: { now: number; second: boolean; courtesy: boolean }) {
@@ -77,7 +77,7 @@ function Plan({ to, ready, children }: { to: PassDirection | null; ready: readon
       {seat(acrossFrom(me), 'n')}
       {seat(leftOf(me), 'l')}
       {seat(rightOf(me), 'r')}
-      <div className="tbl-tray">{children}</div>
+      <div className={to ? 'tbl-tray' : 'tbl-tray is-question'}>{children}</div>
     </main>
   );
 }
@@ -135,6 +135,7 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
     now = (phase.round === 1 ? ['right', 'across', 'left'] : ['left', 'across', 'right']).indexOf(phase.direction) + (phase.round - 1) * 3;
     if (done) message = waiting;
     else if (phase.mustPassOwn === me) message = 'Everyone went blind, so nothing can move. Choose three of your own';
+    else if (tiles.length === 0) message = <>Choose {WORDS[missing].toLowerCase()} for <b>{receiver}</b></>;
     else if (missing > 0) {
       message = (
         <>
@@ -151,7 +152,7 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
   } else {
     title = 'Courtesy pass';
     now = 6;
-    message = done ? waiting : <>Offer {receiver} up to three tiles. You both trade as many as the smaller offer, first tiles first</>;
+    message = done ? waiting : <>Offer {receiver} up to three tiles. You trade as many as the smaller offer, in this order</>;
   }
 
   const holes = done || phase.type === 'charlestonVote' ? 0 : Math.max(0, missing);

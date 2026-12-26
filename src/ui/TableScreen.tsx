@@ -19,17 +19,24 @@ import { TableSheets } from './table/Sheets';
 import { useRack } from './table/useRack';
 import { useTableEvents } from './table/useTableEvents';
 
+/** What the player has picked on their rack but not sent yet. */
+export interface TableSelection {
+  tiles: TileId[];
+  blind: number;
+}
+
 export interface TableScreenProps {
   client: TableClient;
   /** Leave the table; the App shell disposes the client. */
   onExit: () => void;
   /**
    * Slot for the coach (features/tutorial), supplied by the App shell when enabled. Rendered only while
-   * snapshot.view is not null. Call `onSuggest` with rack tile ids to highlight.
+   * snapshot.view is not null. Call `onSuggest` with rack tile ids to highlight. `selection` = the rack tiles
+   * selected right now and the number of blind tiles.
    */
-  renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void) => ReactNode;
+  renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void, selection: TableSelection) => ReactNode;
   /** Called when the selected rack tiles or the number of blind tiles change (tutorial steps wait for this). */
-  onSelectionChange?: (selection: { tiles: TileId[]; blind: number }) => void;
+  onSelectionChange?: (selection: TableSelection) => void;
 }
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
@@ -116,11 +123,14 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
     selectionListener.current = onSelectionChange;
   });
   const reported = useRef('|0');
+  const [selection, setSelection] = useState<TableSelection>({ tiles: [], blind: 0 });
   const reportSelection = useCallback((tiles: readonly TileId[], blind: number) => {
     const key = `${tiles.join()}|${blind}`;
     if (key === reported.current) return;
     reported.current = key;
-    selectionListener.current?.({ tiles: [...tiles], blind });
+    const next = { tiles: [...tiles], blind };
+    setSelection(next);
+    selectionListener.current?.(next);
   }, []);
 
   const value = useMemo<TableContextValue>(
@@ -143,7 +153,7 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
     setSuggested((old) => (tiles.length === old.size && tiles.every((id) => old.has(id)) ? old : new Set(tiles)));
   }, []);
   const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: () => setCoachOpen((open) => !open) } : null;
-  const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest);
+  const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest, selection);
   const recap = events.recap.length > 0 && view && (
     <aside className="tbl-recap">
       <b>Since you last looked</b>
