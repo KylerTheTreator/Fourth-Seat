@@ -19,10 +19,10 @@ describe('toast', () => {
     stop();
   });
 
-  it('keeps the newest three and does not stack repeats', () => {
+  it('keeps the newest two and does not stack repeats', () => {
     for (const message of ['a', 'b', 'c', 'd', 'b']) toast(message);
-    expect(getToasts().map((t) => t.message)).toEqual(['c', 'd', 'b']);
+    expect(getToasts().map((t) => t.message)).toEqual(['d', 'b']);
     dismissToast(getToasts()[0].id);
-    expect(getToasts()).toHaveLength(2);
+    expect(getToasts()).toHaveLength(1);
   });
 });

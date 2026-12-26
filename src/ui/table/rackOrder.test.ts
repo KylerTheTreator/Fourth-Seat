@@ -67,12 +67,21 @@ describe('moveTile', () => {
 });
 
 describe('pressSort', () => {
+  it('sorts the drawn tile in, and it stays there', () => {
+    const drawnLast = reconcile(undefined, [b1, c1, n], 4, b1);
+    const sorted = pressSort(drawnLast, b1);
+    expect(sorted).toMatchObject({ slots: [b1, c1, n, null], sort: 'suit' });
+    expect(reconcile(sorted, [b1, c1, n], 4, b1)).toBe(sorted);
+    expect(pressSort(sorted, b1).sort).toBe('number');
+    expect(reconcile(sorted, [b2, c1, n], 4, b2).slots).toEqual([c1, n, b2, null]);
+  });
+
   it('sorts and closes gaps, then toggles between suit and number', () => {
     const messy = { slots: [d1, null, b2, b1], sort: 'suit' as const, auto: false };
     const bySuit = pressSort(messy);
-    expect(bySuit).toEqual({ slots: [b1, b2, d1, null], sort: 'suit', auto: true });
+    expect(bySuit).toEqual({ slots: [b1, b2, d1, null], sort: 'suit', auto: true, settled: null });
     const byNumber = pressSort(bySuit);
-    expect(byNumber).toEqual({ slots: [b1, d1, b2, null], sort: 'number', auto: true });
+    expect(byNumber).toEqual({ slots: [b1, d1, b2, null], sort: 'number', auto: true, settled: null });
     expect(pressSort(byNumber).sort).toBe('suit');
   });
 });
