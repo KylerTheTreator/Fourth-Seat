@@ -195,7 +195,8 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
         {pass && pass.maxBlind > 0 && !done && (
           <div className="tbl-blind" data-anchor="blind">
             <p>
-              Send on this many <span className="tbl-blind-from">tiles from {giver}</span> without looking
+              <b>Blind pass</b>
+              <span className="tbl-blind-from">Send on tiles from {giver} without looking</span>
             </p>
             <SegmentedControl<Blind>
               label="Blind tiles"

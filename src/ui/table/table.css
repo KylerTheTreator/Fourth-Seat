@@ -1,6 +1,7 @@
 /* The game table. Portrait first; landscape rearranges the same markup. */
 .tbl-screen { position: relative; }
 .tbl {
+  --off-face: rgb(255 255 255 / 0.11); --off-ink: rgb(255 243 220 / 0.66);
   position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; -webkit-user-select: none; user-select: none; overscroll-behavior: none;
 }
 .tbl :where(p, h1, h2, ol, ul) { margin: 0; padding: 0; }
@@ -21,6 +22,8 @@
 
 /* Toasts: one at a time, over the wall count (the pass steps in the Charleston), so that they never hide a seat. */
 .tbl-screen .ui-toaster { top: calc(var(--safe-t) + 5px); padding: 0 60px; } .tbl-screen .ui-toast:not(:last-child) { display: none; }
+/* The message takes the wall count's place for a moment, instead of lying on top of it. */
+.tbl-wall { transition: opacity var(--t-quick); }
 .tbl-screen .ui-toast { padding: 6px 12px; font-size: 13px; line-height: 1.25; text-wrap: balance; }
 .tbl-screen:has(.tbl-charleston) .ui-toaster { top: calc(var(--safe-t) + 50px); }
 .tbl-screen:has(.tbl-results, .tbl-handoff) .ui-toaster { display: none; }
@@ -56,7 +59,7 @@
 /* Side exposures cascade upright: each buried tile still shows its index strip. */
 .tbl-side .tbl-melds { --tw: 33px; flex-direction: column; flex-wrap: nowrap; gap: 9px; align-items: center; }
 .tbl-side .tbl-meld { position: relative; flex-direction: column; gap: 0; }
-.tbl-side .tbl-meld .tile + .tile { margin-top: calc(var(--tw) * var(--cascade, -0.95)); }
+.tbl-side .tbl-meld .tile + .tile { margin-top: calc(var(--tw) * var(--cascade, -0.98)); }
 :root[data-legible='on'] .tbl-side { --cascade: -0.76; }
 .tbl-side .tbl-backs { margin: 0; padding: 5px 0; flex-direction: column; background: none; }
 .tbl-side .tbl-backs .tile { width: 24px; height: 7px; border-radius: 2px; }
@@ -146,8 +149,11 @@
 /* Short screens fold a crowded side to one tile per exposure, with its size (and J if it holds a joker). */
 @media (max-height: 700px) {
   .tbl-side.is-crowded .tbl-meld .tile:not(:first-child) { display: none; }
-  .tbl-side.is-crowded .tbl-meld::after { content: attr(data-n); position: absolute; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
+  .tbl-side.is-crowded .tbl-meld.has-joker::before { content: 'J'; position: absolute; z-index: 1; right: -7px; top: -4px; width: 17px; border-radius: 50%; text-align: center; font: 750 12px / 17px var(--font-ui); color: var(--on-mahjong); background: var(--mahjong); }
+  .tbl-side.is-crowded .tbl-meld::after { content: '×' attr(data-n); position: absolute; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
 }
+
+@media (orientation: portrait) { .tbl-screen:has(.ui-toast) .tbl-wall { opacity: 0; } }
 
 /* Small phones */
 @media (orientation: portrait) and (max-height: 700px) {
@@ -158,7 +164,7 @@
   .tbl-side .tbl-backs .tile { height: 5px; }
   .tbl-side .tbl-melds + .tbl-backs { display: none; }
   .tbl-side.is-crowded .tbl-melds { --tw: 27px; gap: 5px; }
-  .tbl-coach { max-height: 26dvh; margin-bottom: 7px; }
+  .tbl-coach { max-height: max(88px, 100dvh - 530px); margin-bottom: 7px; }
 }
 
 /* Landscape: one tier of 14, actions to the right of the table */

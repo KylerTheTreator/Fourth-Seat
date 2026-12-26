@@ -31,7 +31,7 @@
 .tbl-tray p b { color: var(--on-felt); }
 .tbl-arc { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--brass); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 10; }
 .tbl-arc .is-tip { stroke-dasharray: none; }
-.tbl-blind { display: grid; gap: 7px; } .tbl-blind p { font-size: 13px; }
+.tbl-blind { display: grid; gap: 7px; } .tbl-blind p { font-size: 13px; } .tbl-blind b, .tbl-blind-from { display: block; }
 .tbl-charleston .tbl-coach { grid-area: coach; }
 .tbl-charleston .tbl-acts { grid-template-columns: 56px 56px minmax(0, 1fr); } .tbl-charleston .tbl-acts.is-vote { grid-template-columns: 56px 56px 1fr 1fr; }
 
@@ -41,12 +41,10 @@
   .tbl-tray p { font-size: 13px; }
   .tbl-blind-from { display: none; } .tbl-blind { grid-template-columns: 62px 1fr; align-items: center; } .tbl-blind p { font-size: 12px; line-height: 1.15; text-align: left; } .tbl-blind .ui-seg label { padding: 0; }
   .tbl-plan-seat.is-n { top: 2px; gap: 4px; }
-  /* A long hint scrolls: the plan keeps the room it needs. */
-  .tbl-charleston .tbl-coach { max-height: max(88px, 100dvh - 530px); }
 }
 /* An open hint can squeeze the plan: the name then stands beside the avatar, clear of the tray. */
 @container plan (max-height: 236px) {
-  .tbl-plan-seat.is-n { grid-auto-flow: column; align-items: center; max-width: 180px; }
+  .tbl-plan-seat.is-n { grid-auto-flow: column; align-items: center; gap: 10px; max-width: 180px; }
 }
 /* No room at all: the tray says who gets the tiles. */
 @container plan (max-height: 176px) {

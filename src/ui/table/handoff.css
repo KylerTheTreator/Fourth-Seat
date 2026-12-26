@@ -1,5 +1,8 @@
 .tbl-handoff { z-index: var(--z-privacy); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 24px); }
-.tbl-handoff-tiles { --tw: clamp(40px, 13vw, 54px); display: flex; gap: 6px; padding: 14px 16px 8px; border-radius: 10px; background: linear-gradient(transparent 45%, var(--wood-hi) 45%, var(--wood-lo)); box-shadow: 0 8px 20px var(--shadow-cast); }
+.tbl-handoff-tiles { --tw: clamp(40px, 13vw, 54px); position: relative; display: flex; gap: 6px; padding: 0 18px 12px; }
+/* The strip of rack they stand on, with the same brass lip as the real one. */
+.tbl-handoff-tiles::before { content: ''; position: absolute; inset: 58% 0 0; border-radius: 4px 4px 9px 9px; background: linear-gradient(var(--wood-hi), var(--wood) 40%, var(--wood-lo)); box-shadow: inset 0 2px 0 var(--brass), inset 0 3px 0 rgb(0 0 0 / 0.25), 0 8px 18px var(--shadow-cast); }
+.tbl-handoff-tiles .tile:nth-child(n) { z-index: 1; }
 .tbl-handoff-who { align-self: center; display: grid; justify-items: center; gap: 10px; text-align: center; }
 .tbl-handoff-who .ui-avatar { width: 92px; height: 92px; font-size: 44px; margin-top: 8px; }
 .tbl-handoff-who h1 { font: 400 clamp(2.4rem, 12vw, 3.4rem) / 1.05 var(--font-display); overflow-wrap: anywhere; }

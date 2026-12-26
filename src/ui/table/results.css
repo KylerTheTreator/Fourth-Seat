@@ -34,5 +34,5 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .tbl-results-scroll { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: calc(var(--safe-l) + 14px) calc(var(--safe-r) + 14px); } .tbl-win, .tbl-won { grid-column: 1 / -1; } .tbl-won { --tw: 40px; }
   .tbl-reveal-tiles { --tw: 22px; } .tbl-res-acts { justify-content: end; grid-template-columns: 170px 220px; padding-inline: calc(var(--safe-l) + 14px) calc(var(--safe-r) + 14px); padding-top: 6px; }
-  .tbl-res-acts.is-waiting { grid-template-columns: 1fr 150px 110px; } .tbl-res-acts p { grid-column: auto; }
+  .tbl-res-acts.is-waiting { grid-template-columns: 1fr 150px 160px; } .tbl-res-acts p { grid-column: auto; }
 }
