@@ -6,8 +6,6 @@ body:has(.tut-page) {
   background: radial-gradient(120% 75vh at 50% 34vh, var(--felt-hi), var(--felt) 48%, var(--felt-lo)) fixed var(--felt-lo);
 }
 .tut-page { --tut-soft: var(--on-felt-2); max-width: 36rem; margin: 0 auto; padding: 0 var(--s-4) calc(var(--s-4) + var(--safe-b)); }
-/* The shell's Back button sits outside the page: give it the felt look too. */
-body:has(.tut-page) .app-shellbar .ui-icon-btn { background: var(--felt-well); }
 .tut-page :where(h1, h2) { font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display); margin: 0; }
 .tut-lesson { display: flex; flex-direction: column; gap: var(--s-3); min-height: calc(100dvh - 60px - var(--safe-t)); padding-bottom: 0; }
 /* Paper on the felt. */
