@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSavedSession, createRemoteClient, createSession, loadSavedSession, restoreSession } from './index';
+import { SAVE_DELAY_MS } from './localSession';
 import type { SavedSession, TableUpdate } from './index';
 import { resetScript } from './testing/fakeEngine';
 import { PARTY, advance, config, play, store, useMemoryStorage } from './testing/helpers';
@@ -47,6 +48,31 @@ describe('save and resume', () => {
     session.start();
     expect(session.getSnapshot().view).toBeNull();
     expect(session.getSnapshot().handoff?.player).toBe(1);
+    session.dispose();
+  });
+
+  it('writes moments after a move, and at once when the session goes', async () => {
+    const session = createSession(config({ speed: 'normal', firstDealer: 0 }));
+    session.start();
+    expect(store.has(KEY)).toBe(false);
+    await advance(SAVE_DELAY_MS);
+    expect(store.has(KEY)).toBe(true);
+
+    session.confirmHandoff();
+    await play(session);
+    const now = session.save().game;
+    expect(loadSavedSession()!.game).not.toEqual(now);
+    session.dispose();
+    expect(loadSavedSession()!.game).toEqual(now);
+  });
+
+  it('keeps one copy of the card, and still reads a save that has two', async () => {
+    const session = await midGame();
+    const stored = JSON.parse(store.get(KEY)!);
+    expect(stored.game.options.card).toBeUndefined();
+    expect(loadSavedSession()!.game.options.card).toEqual(stored.config.card);
+    store.set(KEY, JSON.stringify(session.save()));
+    expect(loadSavedSession()).not.toBeNull();
     session.dispose();
   });
 

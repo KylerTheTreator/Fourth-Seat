@@ -11,7 +11,7 @@ import { DEFAULT_RULES } from '../engine';
 import type { HouseRules, SeatAction, SeatView } from '../engine/types';
 import { createSession, restoreSession } from './index';
 import type { GameSession, SessionConfig, TableSnapshot } from './index';
-import { parseSavedSession } from './persistence';
+import { parseSavedSession, writeSavedSession } from './persistence';
 import { advance, bot, config, human, store, useMemoryStorage } from './testing/helpers';
 
 const KEY = 'amj.game.v1';
@@ -99,11 +99,9 @@ const count = (s: TableSnapshot) =>
 async function playOut(first: SessionConfig, rng: Rng, games: number): Promise<void> {
   const watch = (session: GameSession) =>
     session.subscribe(() => {
-      const raw = store.get(KEY);
-      if (raw && !parseSavedSession(JSON.parse(raw))) {
-        const { phase } = JSON.parse(raw).game;
-        throw new Error(`Unreadable save in ${JSON.stringify(phase)}`);
-      }
+      writeSavedSession(session.save()); // every position, not only those the session gets round to writing
+      const raw = JSON.parse(store.get(KEY)!);
+      if (!parseSavedSession(raw)) throw new Error(`Unreadable save in ${JSON.stringify(raw.game.phase)}`);
     });
   let session = createSession(first);
   watch(session);
@@ -120,9 +118,8 @@ async function playOut(first: SessionConfig, rng: Rng, games: number): Promise<v
     }
     expect(count(before)).toBeGreaterThanOrEqual(52);
     if (rng.int(40) === 0) {
-      const raw = JSON.parse(store.get(KEY)!);
       session.dispose();
-      session = restoreSession(raw);
+      session = restoreSession(parseSavedSession(JSON.parse(store.get(KEY)!))!);
       watch(session);
       session.start();
       continue;

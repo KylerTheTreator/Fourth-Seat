@@ -29,6 +29,8 @@ import type {
 export const MAX_ATTEMPTS = 3;
 /** Online only: the longest holdTimer() can keep a call window open. */
 export const HOLD_CAP_MS = 30_000;
+/** Moves that come close together are saved once, after the screen has had them. */
+export const SAVE_DELAY_MS = 300;
 
 interface Request {
   key: string;
@@ -74,6 +76,7 @@ export class LocalSession implements GameSession {
   private paused = false;
   private disposed = false;
   private saveFailed = false;
+  private saveTimer: unknown = null;
   private removeVisibilityListener: () => void = () => {};
 
   constructor(config: SessionConfig, deps: SessionDeps = {}, saved?: SavedSession) {
@@ -219,6 +222,7 @@ export class LocalSession implements GameSession {
 
   readonly dispose = (): void => {
     if (this.disposed) return;
+    this.flushSave();
     this.disposed = true;
     this.stop();
     this.removeVisibilityListener();
@@ -289,10 +293,18 @@ export class LocalSession implements GameSession {
     if (typeof document === 'undefined') return;
     const page = document;
     const listener = () => {
-      if (page.visibilityState === 'hidden') this.putRackAway();
+      if (page.visibilityState !== 'hidden') return;
+      this.putRackAway();
+      this.flushSave();
     };
+    // A reload or a closed tab: the last move must not be waiting on a timer.
+    const leaving = () => this.flushSave();
     page.addEventListener('visibilitychange', listener);
-    this.removeVisibilityListener = () => page.removeEventListener('visibilitychange', listener);
+    globalThis.addEventListener?.('pagehide', leaving);
+    this.removeVisibilityListener = () => {
+      page.removeEventListener('visibilitychange', listener);
+      globalThis.removeEventListener?.('pagehide', leaving);
+    };
   }
 
   /**
@@ -689,6 +701,19 @@ export class LocalSession implements GameSession {
   /** Remote games are not saved: the guests' places cannot be restored. */
   private persist(): void {
     if (!this.started || this.deps.persist === false || this.hasRemote()) return;
+    // At once when no later chance is certain: a hidden page may be discarded, and a finished game is in the stats.
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (hidden || this.game.phase.type === 'gameOver') return this.writeSave();
+    this.saveTimer ??= this.clock.setTimeout(() => this.writeSave(), SAVE_DELAY_MS);
+  }
+
+  private flushSave(): void {
+    if (this.saveTimer !== null) this.writeSave();
+  }
+
+  private writeSave(): void {
+    if (this.saveTimer !== null) this.clock.clearTimeout(this.saveTimer);
+    this.saveTimer = null;
     if (writeSavedSession(this.save()) || this.saveFailed) return;
     this.saveFailed = true;
     this.deps.onSaveFailed?.();

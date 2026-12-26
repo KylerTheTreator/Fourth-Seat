@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSession } from '../session';
+import { writeSavedSession } from '../session/persistence';
 import { advance, config, store, useMemoryStorage } from '../session/testing/helpers';
 import { pilot } from '../session/testing/pilot';
 import { TableScreen } from '../ui';
@@ -16,8 +17,9 @@ beforeAll(async () => {
   useMemoryStorage();
   const session = createSession(config({ speed: 'instant' }));
   session.subscribe(() => {
-    const raw = store.get(KEY);
-    if (raw) saves.set(JSON.parse(raw).game.phase.type, raw);
+    writeSavedSession(session.save()); // every phase, not only those the session gets round to writing
+    const raw = store.get(KEY)!;
+    saves.set(JSON.parse(raw).game.phase.type, raw);
   });
   session.start();
   for (let i = 0; i < 300 && !saves.has('gameOver'); i++) {
@@ -57,7 +59,7 @@ describe('resume', () => {
     ['cut-off text', () => '{"version":1,"config":'],
     ['an older version', () => damaged('turn', (s) => (s.version = 0))],
     ['a broken card in the settings', () => damaged('turn', (s) => (s.config.card.hands = null))],
-    ['a broken card in the game', () => damaged('turn', (s) => (s.game.options.card.hands[0].groups = 'x'))],
+    ['another card in the game', () => damaged('turn', (s) => (s.game.options.card = { ...s.config.card, hands: [] }))],
     ['a tile missing from a rack', () => damaged('turn', (s) => s.game.seats[1].rack.pop())],
     // Before play the wall is certainly not empty; a late turn's can be, and then there is nothing to take.
     ['a tile missing from the wall', () => damaged('courtesy', (s) => s.game.wall.pop())],
