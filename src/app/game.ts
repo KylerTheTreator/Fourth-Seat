@@ -8,8 +8,9 @@ import { useSyncExternalStore } from 'react';
 import { handNotation } from '../card';
 import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
-import type { SavedSession, SessionConfig, TableClient } from '../session/types';
-import { saveResult } from '../shared';
+import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
+import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
+import { isIntact } from './savedGame';
 
 export interface ActiveGame {
   client: TableClient;
@@ -25,6 +26,9 @@ export interface ActiveGame {
 
 export type StartResult = { ok: true } | { ok: false; message: string };
 
+export const SAVE_DISCARDED =
+  'Your saved game could not be read (it may be from an older version of the app), so it was removed. Sorry about that.';
+
 let active: ActiveGame | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -37,6 +41,13 @@ export const useActiveGame = (): ActiveGame | null => useSyncExternalStore(subsc
 function setActive(next: ActiveGame | null): void {
   active = next;
   for (const listener of [...listeners]) listener();
+}
+
+/** Something the player should be told on the home screen, e.g. that a saved game was thrown away. */
+let notice: string | null = null;
+export const getNotice = (): string | null => notice;
+export function clearNotice(): void {
+  notice = null;
 }
 
 export const newSeed = (): string =>
@@ -100,6 +111,7 @@ function makeActive(client: TableClient, coach: boolean, begin: () => void): Act
 function attempt(build: () => ActiveGame): StartResult {
   try {
     const next = build();
+    clearNotice();
     active?.client.dispose();
     setActive(next);
     return { ok: true };
@@ -124,9 +136,16 @@ export function startGame(config: SessionConfig & { seed: string }, coach: boole
 /** Continue the game in storage (after the app was closed or reloaded). */
 export function resumeGame(coach: boolean): StartResult {
   const saved = readSaved();
-  if (!saved) return { ok: false, message: 'There is no saved game to resume.' };
+  if (!saved) return { ok: false, message: notice ?? 'There is no saved game to resume.' };
+  let session: GameSession;
+  try {
+    session = restoreSession(saved);
+  } catch (error) {
+    console.error(error);
+    dropSaved();
+    return { ok: false, message: SAVE_DISCARDED };
+  }
   return attempt(() => {
-    const session = restoreSession(saved);
     trackStats(session, saved.seed, saved.history.length);
     return makeActive(session, coach, () => session.start());
   });
@@ -140,19 +159,40 @@ export function adoptClient(client: TableClient, coach: boolean): StartResult {
   });
 }
 
+/** Settings turned hints on or off: that applies to the game in progress too. */
+export function setCoach(coach: boolean): void {
+  if (active) active.coach = coach;
+}
+
 /** Leave the table. The saved copy stays, so it can be resumed. */
 export function endGame(): void {
   active?.client.dispose();
   setActive(null);
 }
 
-function readSaved(): SavedSession | null {
+/** Delete the stored game because it is unusable, and say so. */
+function dropSaved(): void {
+  notice = SAVE_DISCARDED;
   try {
-    return loadSavedSession();
+    clearSavedSession();
   } catch (error) {
     console.error(error);
-    return null;
   }
+}
+
+/** The stored game if it can be played; anything else found there is removed. Never throws. */
+function readSaved(): SavedSession | null {
+  const stored = hasItem(STORAGE_KEYS.resumableGame);
+  let saved: SavedSession | null = null;
+  try {
+    saved = loadSavedSession();
+    if (saved && !isIntact(saved)) saved = null;
+  } catch (error) {
+    console.error(error);
+    saved = null;
+  }
+  if (stored && !saved) dropSaved();
+  return saved;
 }
 
 /** For the Resume button; null = nothing to resume. */

@@ -16,6 +16,9 @@ export class TableEmitter {
   private readonly queue: (() => void)[] = [];
   private delivering = false;
 
+  /** `onUnwatched` runs when the last `onUpdate` listener unsubscribes: no table screen is open any more. */
+  constructor(private readonly onUnwatched: () => void = () => {}) {}
+
   readonly subscribe = (listener: () => void): Unsubscribe => {
     this.changes.add(listener);
     return () => void this.changes.delete(listener);
@@ -23,7 +26,9 @@ export class TableEmitter {
 
   readonly onUpdate = (listener: (update: TableUpdate) => void): Unsubscribe => {
     this.updates.add(listener);
-    return () => void this.updates.delete(listener);
+    return () => {
+      if (this.updates.delete(listener) && this.updates.size === 0) this.onUnwatched();
+    };
   };
 
   /**
