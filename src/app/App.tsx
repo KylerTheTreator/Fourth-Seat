@@ -63,7 +63,9 @@ export function App() {
   const route = useRoute();
   // One key per screen: a new screen starts fresh (state, scroll, error boundary).
   const screen = href(route);
-  useEffect(() => window.scrollTo(0, 0), [screen]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
   return (
     <>
       <ErrorBoundary key={screen} inGame={route.name === 'table'}>
