@@ -1,0 +1,126 @@
+// Shared set-up for the browser tests: preview server, headless Edge, screenshots and layout checks.
+//
+// BROWSER_LOCK=<dir>  take this folder as a lock while a browser is open (for machines that can only afford one).
+import { mkdirSync, rmdirSync, statSync } from 'node:fs';
+import { freemem } from 'node:os';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+
+export const SHOTS = 'design/shots/e2e';
+export const VIEWPORTS = { small: { width: 360, height: 640 }, tall: { width: 390, height: 844 } };
+/** A run is cut off here, so that a shared browser is never held for long. */
+const RUN_LIMIT_MS = 220_000;
+const MIN_FREE_MB = 700;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function takeLock(dir) {
+  for (;;) {
+    try {
+      mkdirSync(dir);
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      // Older than any run may last: its holder crashed.
+      try {
+        if (Date.now() - statSync(dir).mtimeMs > 8 * 60_000) rmdirSync(dir);
+      } catch {
+        /* someone else got there first */
+      }
+      await sleep(20_000);
+    }
+  }
+}
+
+/**
+ * Run `scenario({ newPage, url, report })` with one browser and one server, and close both whatever happens.
+ * `report` collects findings; page errors and console errors land there by themselves.
+ */
+export async function withBrowser(scenario) {
+  const lock = process.env.BROWSER_LOCK;
+  if (lock) await takeLock(lock);
+  let server;
+  let browser;
+  let timer;
+  const findings = [];
+  const report = (text) => {
+    if (findings.includes(text)) return;
+    findings.push(text);
+    console.log(`  ! ${text}`);
+  };
+  try {
+    const free = Math.round(freemem() / 1048576);
+    if (lock && free < MIN_FREE_MB) throw new Error(`Only ${free} MB free; not starting a browser.`);
+    mkdirSync(SHOTS, { recursive: true });
+    server = await preview({ logLevel: 'silent', preview: { port: 4317 } });
+    const url = server.resolvedUrls.local[0];
+    browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true });
+    const newPage = async (size = 'small', options = {}) => {
+      const context = await browser.newContext({
+        viewport: VIEWPORTS[size],
+        hasTouch: true,
+        isMobile: true,
+        ...options,
+      });
+      context.setDefaultTimeout(5000);
+      const page = await context.newPage();
+      page.on('pageerror', (error) => report(`page error: ${error.message}`));
+      page.on('console', (message) => {
+        if (message.type() === 'error') report(`console error: ${message.text().slice(0, 200)}`);
+      });
+      return page;
+    };
+    const limit = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Run limit reached.')), RUN_LIMIT_MS);
+    });
+    await Promise.race([scenario({ newPage, url, report }), limit]);
+  } catch (error) {
+    report(`run failed: ${error.message.split('\n').slice(0, 6).join(' | ')}`);
+  } finally {
+    clearTimeout(timer);
+    await browser?.close().catch(() => {});
+    await server?.close().catch(() => {});
+    if (lock) rmdirSync(lock);
+  }
+  return findings;
+}
+
+export const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+/**
+ * Layout problems on the current screen: sideways scrolling, and controls that are off-screen or covered. Controls
+ * inside something that scrolls are left alone.
+ */
+export async function layoutProblems(page) {
+  return page.evaluate(() => {
+    const out = [];
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    if (document.documentElement.scrollWidth > width + 1) out.push(`page scrolls sideways (${document.documentElement.scrollWidth}px)`);
+    const scrolls = (element) => {
+      for (let at = element.parentElement; at; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        if (/(auto|scroll)/.test(style.overflowY + style.overflowX) && (at.scrollHeight > at.clientHeight + 1 || at.scrollWidth > at.clientWidth + 1)) return true;
+      }
+      return document.documentElement.scrollHeight > height + 1;
+    };
+    const dialog = document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
+    for (const element of (dialog ?? document).querySelectorAll('button, a[href], input, select, summary, label.app-toggle')) {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height || element.disabled) continue;
+      const style = getComputedStyle(element);
+      if (style.visibility === 'hidden' || style.pointerEvents === 'none' || Number(style.opacity) === 0) continue;
+      if (scrolls(element)) continue;
+      const name = (element.getAttribute('aria-label') ?? element.textContent ?? element.tagName).trim().slice(0, 30);
+      if (box.right > width + 1 || box.bottom > height + 1 || box.left < -1 || box.top < -1) {
+        out.push(`off-screen: "${name}" at ${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)}`);
+        continue;
+      }
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (top && !element.contains(top) && !top.contains(element) && !top.closest('label')?.contains(element)) {
+        out.push(`covered: "${name}" by .${String(top.className?.baseVal ?? top.className).split(' ')[0] || top.tagName}`);
+      }
+    }
+    return out;
+  });
+}
