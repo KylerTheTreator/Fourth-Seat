@@ -175,7 +175,7 @@ body:has(.cards-screen) { background: var(--felt-lo); }
 .cards-points input { width: 44px; padding: 0; border: 0; background: none; text-align: center; font-size: 1.2rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 
 /* Sheets */
-.cards-text-sheet .ui-sheet-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 0; }
+.cards-text-sheet > .ui-sheet-box > .ui-sheet-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 0; }
 .cards-text-sheet textarea { flex: 1; min-height: 160px; resize: none; }
 .cards-text-sheet .cards-problems { flex: 0 1 auto; max-height: 30%; overflow-y: auto; }
 .cards-help h3 { margin: var(--s-5) 0 var(--s-1); font: 400 var(--text-lg) / 1.2 var(--font-display); }
