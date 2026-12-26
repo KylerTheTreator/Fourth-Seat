@@ -6,8 +6,6 @@ import {
   CODE, addGuest, advance, clientsOf, openRoom, playRound, playToEnd, startedTable, token,
 } from './testing/kit';
 
-vi.mock('../bots', () => import('./testing/fakeBots'));
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
@@ -85,7 +83,10 @@ describe('a guest drops', () => {
     network.mute(network.joined[0]);
     await advance(15_000);
     expect(room.getLobby().players[1]).toMatchObject({ name: 'Ann', connected: false });
-    await advance(COVER + 2_000);
+    // Longer than the in-game cover: people lock their phones while waiting.
+    await advance(60_000);
+    expect(room.getLobby().players[1].kind).toBe('remote');
+    await advance(70_000);
     expect(room.getLobby().players[1].kind).toBe('open');
   });
 
