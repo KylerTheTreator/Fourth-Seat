@@ -3,22 +3,23 @@
  * It returns a fresh object holding only known fields with legal types. It does NOT judge whether hands are
  * complete or playable (drafts are allowed); that is `validateCard`'s job.
  */
-import { CARD_SCHEMA_VERSION } from '../../card';
+import { CARD_LIMITS, CARD_SCHEMA_VERSION } from '../../card';
 import type { Card, CardHand, CardSection, HandGroup, NumberRef, NumberVar, TilePattern } from '../../card';
 import type { TileNumber } from '../../core';
 
+/** The validator's limits, so that whatever is stored here can also pass `validateCard`. */
 export const LIMITS = {
-  name: 80,
-  author: 60,
-  description: 500,
-  note: 200,
-  sectionName: 60,
-  id: 80,
-  sections: 40,
-  hands: 300,
+  name: CARD_LIMITS.name,
+  author: CARD_LIMITS.name,
+  description: CARD_LIMITS.text,
+  note: CARD_LIMITS.note,
+  sectionName: CARD_LIMITS.name,
+  id: CARD_LIMITS.id,
+  sections: CARD_LIMITS.sections,
+  hands: CARD_LIMITS.hands,
   /** The editor stops at 14 groups; a little slack keeps odd imports editable. */
   groups: 24,
-  value: 1000,
+  value: CARD_LIMITS.value,
 } as const;
 
 export type ParsedCard = { ok: true; card: Card } | { ok: false; error: string };

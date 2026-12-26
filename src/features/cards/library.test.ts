@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUNDLED_CARDS } from '../../card';
+import { BUNDLED_CARDS, validateCard } from '../../card';
 import { EXAMPLE_CARD } from '../../card/fixtures';
 import { STORAGE_KEYS } from '../../shared';
 import {
@@ -77,6 +77,7 @@ describe('store', () => {
     const unfinished = { ...user.hands[0], id: 'half', groups: user.hands[0].groups.slice(0, 2) };
     dispatchLibrary({ type: 'save', card: { ...user, hands: [...user.hands, unfinished] } });
     expect(getCard('user:one')!.hands).toEqual(user.hands);
+    expect(validateCard(getCard('user:one')).ok).toBe(true);
     dispatchLibrary({ type: 'save', card: { ...other, hands: [unfinished] } });
     expect(getCard('user:two')).toBeNull();
     expect(getLibrary().cards[1].hands).toEqual([unfinished]);

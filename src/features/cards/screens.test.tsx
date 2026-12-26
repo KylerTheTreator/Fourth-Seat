@@ -1,7 +1,7 @@
 /** Server-render smoke tests: every screen draws from real data without a browser. */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { BUNDLED_CARDS } from '../../card';
+import { BUNDLED_CARDS, analyzeCard } from '../../card';
 import { EXAMPLE_CARD } from '../../card/fixtures';
 import { CardSheet, CardView } from '../../ui';
 import { HandEditor } from './HandEditor';
@@ -14,16 +14,21 @@ const text = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&
 describe('card view', () => {
   it('prints sections, notation and values', () => {
     const out = text(renderToStaticMarkup(<CardView card={EXAMPLE_CARD} />));
-    for (const part of ['Consecutive Run', 'NEWS', 'FF 222 444 666 888', 'X 25', 'C 50']) expect(out).toContain(part);
+    for (const part of ['Consecutive Run', 'NEWS', 'FF 222 444 666 888', '25X', '50C']) expect(out).toContain(part);
   });
   it('marks hands for the coach and offers filters in the sheet', () => {
     const html = renderToStaticMarkup(
       <CardSheet card={EXAMPLE_CARD} onClose={noop} highlight={['run-kongs']} dimmed={['news-pairs']} tilesAway={{ 'evens-pungs': 3 }} />,
     );
     expect(html).toContain('cv-highlight');
-    expect(html).toContain('cv-dimmed');
+    expect(html).toContain('cv-dead');
     expect(text(html)).toContain('3 away');
     expect(html).toContain('aria-label="Show section"');
+  });
+  it('shows analyzer results', () => {
+    const analysis = analyzeCard(EXAMPLE_CARD, ['F', 'F', '2B', '2B', '2B'], []);
+    const out = text(renderToStaticMarkup(<CardView card={EXAMPLE_CARD} analysis={analysis} />));
+    expect(out).toContain('9 away');
   });
 });
 

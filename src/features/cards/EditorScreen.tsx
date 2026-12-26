@@ -1,5 +1,5 @@
 /** Whole-card editing: details, sections and the list of hands. One hand at a time opens in HandEditor. */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BUNDLED_CARDS } from '../../card';
 import type { Card, CardHand } from '../../card';
 import { href, navigate } from '../../shared';
@@ -58,6 +58,15 @@ function Editor({ initial }: { initial: Card }) {
   const [typing, setTyping] = useState(false);
   const lastTag = useRef<string | null>(null);
   const warnings = useMemo(() => cardWarnings(card), [card]);
+
+  // Back on the list, stay at the hand that was just edited instead of the top of a long card.
+  const lastHand = useRef<string | null>(null);
+  useEffect(() => {
+    if (handId) lastHand.current = handId;
+    else if (lastHand.current) {
+      document.getElementById(`cards-hand-${lastHand.current}`)?.scrollIntoView({ block: 'center' });
+    }
+  }, [handId]);
 
   const persist = (next: Card) => {
     setCard(next);
@@ -280,7 +289,7 @@ function Editor({ initial }: { initial: Card }) {
             {handsIn(card, section.id).map((hand) => {
               const problem = handProblems(hand)[0]?.message ?? warnings.get(hand.id);
               return (
-                <li key={hand.id}>
+                <li key={hand.id} id={`cards-hand-${hand.id}`}>
                   <button type="button" className="cards-hand cv-suits" onClick={() => setHandId(hand.id)}>
                     <HandNotationLine hand={hand} />
                     <span className="cards-hand-score">

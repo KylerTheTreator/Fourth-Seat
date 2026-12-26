@@ -8,4 +8,3 @@ export type { CardViewProps } from './cardview/CardView';
 export { HandNotationLine } from './cardview/CardView';
 export { CardSheet } from './cardview/CardSheet';
 export type { CardSheetProps } from './cardview/CardSheet';
-export { handTokens } from './cardview/notation';

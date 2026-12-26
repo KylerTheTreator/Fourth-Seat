@@ -1,9 +1,10 @@
 /** One hand: preview, tap-to-build composer or typed notation, and the hand's settings. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { handNotation } from '../../card';
 import type { Card, CardHand, GroupSize, HandGroup, SuitRef, TilePattern } from '../../card';
 import type { TileNumber } from '../../core';
-import { CardView, handTokens } from '../../ui';
+import { CardView } from '../../ui';
 import { ScreenHeader } from './parts';
 import {
   fromDraft, insertGroup, isNumberTile, nextSuit, removeGroup, replaceGroup, suitOf, toDraft, withSuit,
@@ -74,7 +75,7 @@ function chip(group: HandGroup): { text: string; color: string } {
   if (tile.t === 'wind' && tile.wind.length > 1) {
     return { text: `Wind${tile.wind === 'any1' ? '' : tile.wind.slice(3)} ×${size}`, color };
   }
-  const token = handTokens({ id: 'chip', section: '', value: 1, concealed: false, groups: [{ size, tile }] })[0];
+  const token = handNotation({ id: 'chip', section: '', value: 1, concealed: false, groups: [{ size, tile }] })[0];
   return { text: token.text, color };
 }
 
@@ -106,6 +107,9 @@ export function HandEditor(props: HandEditorProps) {
   const [color, setColor] = useState<SuitRef>('a');
   /** The text box while the player is in it; null = show the hand as text. */
   const [text, setText] = useState<string | null>(null);
+
+  // A new hand starts at the top, wherever the last one was scrolled to.
+  useEffect(() => window.scrollTo(0, 0), []);
 
   const { groups } = draft;
   const current = selected !== null ? groups[selected] : undefined;
@@ -184,7 +188,11 @@ export function HandEditor(props: HandEditorProps) {
       {props.notice}
 
       <div className="cards-preview">
-        <CardView card={{ ...card, sections: section ? [section] : [], hands: [hand] }} expandable={false} />
+        {groups.length ? (
+          <CardView card={{ ...card, sections: section ? [section] : [], hands: [hand] }} expandable={false} />
+        ) : (
+          <p className="cards-hint">The hand appears here as you build it.</p>
+        )}
       </div>
 
       <div className="cards-row">
@@ -294,6 +302,23 @@ export function HandEditor(props: HandEditorProps) {
         </button>
       </div>
 
+      {(!typing || (current && suitOf(current.tile))) && (
+        <div className="cards-sizes" role="group" aria-label="Suit colour">
+          {COLORS.map(([value, label, name], i) => (
+            <button
+              key={value}
+              type="button"
+              className={`cards-key ${i < 3 ? `cv-suit${i + 1} cards-dot` : 'cards-exact'}`}
+              aria-label={name}
+              aria-pressed={color === value}
+              onClick={() => pressColor(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {typing ? (
         <form
           className="cards-column"
@@ -345,20 +370,6 @@ export function HandEditor(props: HandEditorProps) {
               >
                 <b>{value}</b>
                 <small>{label}</small>
-              </button>
-            ))}
-          </div>
-          <div className="cards-sizes" role="group" aria-label="Suit colour">
-            {COLORS.map(([value, label, name], i) => (
-              <button
-                key={value}
-                type="button"
-                className={`cards-key ${i < 3 ? `cv-suit${i + 1} cards-dot` : 'cards-exact'}`}
-                aria-label={name}
-                aria-pressed={color === value}
-                onClick={() => pressColor(value)}
-              >
-                {label}
               </button>
             ))}
           </div>
