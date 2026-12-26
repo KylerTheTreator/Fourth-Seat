@@ -97,6 +97,12 @@ async function room(page, context, shoot, guestToo) {
   return guest;
 }
 
+async function openCopy(page) {
+  await page.locator('.cards-slab').first().click();
+  await page.getByRole('button', { name: 'Make a copy to edit' }).click();
+  await page.locator('.cards-section .cv-hand').first().waitFor();
+}
+
 /** name: { hash, storage, before, steps } */
 const SCREENS = {
   home: { hash: '#/' },
@@ -143,6 +149,63 @@ const SCREENS = {
     },
     silent: true,
   },
+  cards: { hash: '#/cards' },
+  'card-menu': { hash: '#/cards', steps: (page) => page.locator('.cards-slab').first().click() },
+  'card-import': { hash: '#/cards', steps: (page) => page.getByRole('button', { name: 'Import' }).click() },
+  'card-editor': { hash: '#/cards', steps: openCopy },
+  'card-hand': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.locator('.cards-keys').first().waitFor();
+    },
+  },
+  'card-hand-group': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.locator('.cards-group').last().click();
+    },
+  },
+  'card-hand-menu': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.getByRole('button', { name: 'More for this hand' }).click();
+    },
+  },
+  'card-editor-menu': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.getByRole('button', { name: 'Card menu' }).click();
+    },
+  },
+  'card-view': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.locator('.cards-slab').first().click();
+      await page.getByRole('button', { name: 'Look at the card' }).click();
+    },
+  },
+  'card-share': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.locator('.cards-slab').first().click();
+      await page.getByRole('button', { name: 'Share' }).click();
+    },
+  },
+  'card-hand-new': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Type in a card' }).click();
+      await page.locator('.cards-add').first().click();
+      await page.locator('.cards-keys').first().waitFor();
+    },
+  },
   update: {
     hash: '#/',
     init: () => {
@@ -164,7 +227,7 @@ const problems = (page) =>
     if (document.documentElement.scrollWidth > width) found.add(`page is ${document.documentElement.scrollWidth}px wide`);
     for (const element of root.querySelectorAll('button, a[href], input, select, summary')) {
       const box = (element.closest('label') ?? element).getBoundingClientRect();
-      if (!box.width || element.closest('p, li > a')) continue;
+      if (!box.width || element.closest('p, li > a, .cards-jump')) continue;
       const name = (element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 30) || element.className;
       if (box.width < 43.5 || box.height < 43.5) found.add(`small: ${name} ${Math.round(box.width)}x${Math.round(box.height)}`);
       if (box.right > width + 1 || box.left < -1) found.add(`off the side: ${name}`);
