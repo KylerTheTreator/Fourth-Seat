@@ -5,7 +5,8 @@
 .tbl-expo { display: grid; gap: 13px; padding: 12px 0 16px; } .tbl-expo + .tbl-expo { border-top: 1px solid var(--line); }
 .tbl-expo-tiles { --tw: min(48px, calc((100vw - 40px - 30px) / 6)); display: flex; gap: 6px; }
 .tbl-expo-text { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; } .tbl-expo-text b { font-weight: 600; } .tbl-expo-text .ui-btn { white-space: normal; }
-.tbl-pick { --tw: 45px; display: flex; flex-wrap: wrap; gap: 12px 7px; padding: 6px 0 10px; }
+.tbl-pick.is-small { --tw: 34px; gap: 9px 5px; padding: 0 0 4px; }
+.tbl-pick:not(.is-small) { --tw: 45px; display: flex; flex-wrap: wrap; gap: 12px 7px; padding: 6px 0 10px; }
 .tbl-rules p { margin: 0 0 10px; line-height: 1.5; } .tbl-rules h3 .tile { vertical-align: -7px; margin-left: 6px; }
 .tbl-card-sheet .ui-sheet-body { padding-inline: 10px; }
 .tbl-rules ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }

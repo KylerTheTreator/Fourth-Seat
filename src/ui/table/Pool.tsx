@@ -18,7 +18,7 @@ export interface PoolProps {
 
 /** The discards. The latest stands apart, large and named, until the next one lands. */
 export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
-  const { snapshot, me, names } = useTable();
+  const { snapshot, me, names, openSheet } = useTable();
   const { settled, latest } = poolOf(snapshot.table);
   const grid = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 280, height: 200 });
@@ -63,6 +63,7 @@ export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
           </p>
         </div>
       )}
+      {settled.length > 0 && <button type="button" className="tbl-pool-open" aria-label="See all discards" onClick={() => openSheet({ type: 'discards' })} />}
       {hovering !== null && <p className="tbl-drop-hint">Let go to discard {tileName(hovering)}</p>}
       {children}
     </section>

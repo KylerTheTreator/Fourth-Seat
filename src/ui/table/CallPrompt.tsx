@@ -76,14 +76,16 @@ export function CallPrompt({ call }: { call: CallState }) {
 
 /** Takes over the action bar during a call. */
 export function CallActions({ call }: { call: CallState }) {
-  const { passAndPlay } = useTable();
+  const { passAndPlay, coached, suggested } = useTable();
+  // Brass draws the eye: not when the coach, who marks the tiles of a call it likes, says to let this one go.
+  const advised = !coached || suggested.size > 0;
   // These buttons take the place of the action bar without warning.
   const settled = useSettled(call.tile);
   return (
     <footer className="tbl-acts is-call">
       <Button data-anchor="claim-pass" onClick={() => settled() && call.pass()}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
       {call.options.length > 0 && (
-        <Button variant="primary" data-anchor="call" disabled={!call.current} onClick={() => settled() && call.call()}>
+        <Button variant={advised ? 'primary' : 'plain'} data-anchor="call" disabled={!call.current} onClick={() => settled() && call.call()}>
           {call.current ? `Call ${GROUP_NAMES[call.current.size]}` : 'Call'}
         </Button>
       )}
@@ -106,13 +108,16 @@ export function ClaimButtons() {
   return (
     <div className="tbl-claims" role="group" aria-label="Who wants the discard?">
       <div className="tbl-claims-head">
-        <p>Does anyone want it?</p>
+        <p>
+          Does anyone want it?
+          <small>Looking is free: you can still say no</small>
+        </p>
         {timer && <Timer {...timer} />}
       </div>
       {claimPrompt.players.map((index) => (
         <Button key={index} onClick={() => settled() && client.requestClaim(index)}>
           <Avatar name={players[index].name} avatar={players[index].avatar} chair={index} wind={windOf(players[index].seat)} />
-          <span>I want it, {players[index].name}</span>
+          <span>Let me look, {players[index].name}</span>
         </Button>
       ))}
       <Button variant="quiet" onClick={() => settled() && client.closeClaims()}>

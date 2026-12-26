@@ -25,7 +25,9 @@ export const TIER = 7;
  */
 export function slotCount(exposedTiles: number, rackSize: number): number {
   const needed = Math.max(14 - exposedTiles, rackSize);
-  return needed <= TIER ? TIER : Math.max(14, needed);
+  // Eight (two pungs down) also go on one tier, a little closer: the discards need the room by then.
+  if (needed <= TIER + 1) return Math.max(TIER, needed);
+  return Math.max(14, needed);
 }
 
 /** Suit order is the canonical one; number order puts equal numbers of different suits together. */

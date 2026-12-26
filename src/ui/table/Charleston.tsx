@@ -236,7 +236,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
         {vote ? (
           <>
             <Button data-anchor="vote-stop" onClick={() => answer(true)}>Stop here</Button>
-            <Button variant="primary" data-anchor="vote-continue" onClick={() => answer(false)}>
+            <Button data-anchor="vote-continue" onClick={() => answer(false)}>
               Go again
             </Button>
           </>
