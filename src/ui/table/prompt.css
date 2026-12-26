@@ -1,0 +1,33 @@
+/* Call prompt: floats above the rack, never over it. Its buttons take over the action bar, under the thumb. */
+.tbl-scrim { position: absolute; inset: 0; background: var(--scrim); z-index: var(--z-hud); animation: tbl-fade var(--t-quick) ease-out; }
+@keyframes tbl-fade { from { opacity: 0; } }
+.is-call .tbl-dock, .tbl-acts.is-call { z-index: var(--z-prompt); }
+.is-call .tbl-mine { visibility: hidden; }
+.tbl-prompt {
+  position: absolute; left: 8px; right: 8px; bottom: calc(100% + 12px); padding: 14px; border-radius: var(--r-xl); display: grid; gap: 11px;
+  color: var(--text); background: var(--surface); box-shadow: var(--shadow-float); animation: tbl-prompt var(--t-sheet) var(--ease-out);
+}
+@keyframes tbl-prompt { from { transform: translateY(24px); opacity: 0; } }
+.tbl-prompt-head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.tbl-prompt-head .tile { --tw: 58px; }
+.tbl-prompt-head h2 { font: 400 var(--text-xl) / 1.1 var(--font-display); }
+.tbl-prompt-head p { font-size: var(--text-sm); color: var(--text-2); margin-top: 4px; }
+.tbl-prompt-note { font-size: var(--text-sm); line-height: 1.3; color: var(--text-2); text-align: center; }
+.tbl-timer { position: relative; width: 52px; height: 52px; display: grid; place-items: center; font: 750 var(--text-lg) / 1 var(--font-ui); }
+.tbl-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 5; stroke-linecap: round; }
+.tbl-timer circle { stroke: var(--surface-3); } .tbl-timer circle.is-left { stroke: var(--warn); transition: stroke-dasharray 0.2s linear; }
+.tbl-claims .tbl-timer circle { stroke: rgb(0 0 0 / 0.3); } .tbl-claims .tbl-timer circle.is-left { stroke: var(--brass); }
+.tbl-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; }
+.tbl-option { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 76px; margin: 0; padding: 9px 4px 8px; border: 0; border-radius: 13px; color: inherit; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 13px; font-weight: 650; line-height: 1; cursor: pointer; }
+.tbl-option .tbl-meld { --tw: min(4.7vw, 22px); gap: 1px; animation: none; }
+.tbl-options:has(:nth-child(4)) .tbl-meld { --tw: 13px; }
+.tbl-option.is-on { box-shadow: inset 0 0 0 2.5px var(--ok); }
+.tbl-acts.is-call { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.tbl-acts.is-call > .is-mahjong { min-width: 118px; }
+@media (max-height: 700px) { .tbl-prompt { gap: 8px; padding: 12px; } .tbl-prompt-head .tile { --tw: 48px; } .tbl-option { min-height: 66px; } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .tbl-prompt { left: var(--safe-l); right: calc(var(--safe-r) + 184px); bottom: calc(100% + 9px); padding: 12px 14px; gap: 8px; }
+  .tbl-prompt-head .tile { --tw: 46px; }
+  .tbl-option { min-height: 62px; }
+  .tbl-board .tbl-acts.is-call { grid-template-columns: 1fr; grid-auto-flow: row; gap: 12px; align-self: end; padding-bottom: 14px; }
+}

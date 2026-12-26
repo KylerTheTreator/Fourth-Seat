@@ -1,0 +1,288 @@
+import { analyzeCard } from '../../card';
+import { kindOf, tileName } from '../../core';
+import type { Seat, TileId } from '../../core';
+import type { SeatView } from '../../engine/types';
+import type { GameSpeed, TableSnapshot } from '../../session/types';
+import { updateSettings, useSettings } from '../../shared';
+import type { Settings } from '../../shared';
+import { CardView } from '../cardview/CardView';
+import { Button, ListRow, SegmentedControl, Sheet, Toggle } from '../kit';
+import { Tile } from '../Tile';
+import { useTable } from './context';
+import type { TableSheet } from './context';
+import { DEAD_REASONS, possessive } from './describe';
+import { GROUP_NAMES, jokerSwaps, legalOf, playerAt, windOf } from './legal';
+import { signed } from './outcome';
+import { RulesSummary } from './RulesSummary';
+import type { LogLine } from './useTableEvents';
+import './sheets.css';
+
+const WINDS: Record<string, string> = { E: 'East', S: 'South', W: 'West', N: 'North' };
+
+function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => void }) {
+  const { snapshot, openSheet } = useTable();
+  const saved = snapshot.players.every((player) => player.kind !== 'remote');
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={snapshot.paused ? 'Paused' : 'Menu'}
+      subtitle={`Game ${snapshot.gameNumber}, ${snapshot.card.name}`}
+      footer={
+        <Button variant="primary" onClick={onClose}>
+          Resume
+        </Button>
+      }
+    >
+      <ListRow icon="list" title="What happened" hint="Every discard, call and swap" onClick={() => openSheet({ type: 'log' })} />
+      <ListRow icon="card" title="The card" onClick={() => openSheet({ type: 'card' })} />
+      <ListRow icon="book" title="Rules at a glance" onClick={() => openSheet({ type: 'rules' })} />
+      <ListRow icon="gear" title="Settings" onClick={() => openSheet({ type: 'settings' })} />
+      <ListRow
+        icon="exit"
+        title="Leave the table"
+        hint={saved ? 'Your game is kept, so you can come back to it' : 'The others play on without you'}
+        danger
+        onClick={onExit}
+      />
+    </Sheet>
+  );
+}
+
+function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const { client, snapshot } = useTable();
+  const settings = useSettings();
+  const bots = snapshot.players.some((player) => player.kind === 'bot');
+  return (
+    <Sheet open onClose={onClose} title="Settings">
+      {bots && (
+        <div className="tbl-setting">
+          <b>Bot speed</b>
+          <SegmentedControl<GameSpeed>
+            label="Bot speed"
+            value={snapshot.speed}
+            onChange={client.setSpeed}
+            options={[
+              { value: 'slow', label: 'Relaxed' },
+              { value: 'normal', label: 'Normal' },
+              { value: 'fast', label: 'Fast' },
+              { value: 'instant', label: 'Instant' },
+            ]}
+          />
+        </div>
+      )}
+      <div className="tbl-setting">
+        <b>Theme</b>
+        <SegmentedControl<Settings['theme']>
+          label="Theme"
+          value={settings.theme}
+          onChange={(theme) => updateSettings({ theme })}
+          options={[
+            { value: 'system', label: 'Automatic' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
+      </div>
+      <Toggle label="Large print tiles" hint="Bigger, bolder numbers and letters" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
+      <Toggle label="Corner marks" hint="The small number or letter on each tile" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
+      <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
+      <Toggle label="Vibration" checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
+      <Toggle label="Less motion" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
+    </Sheet>
+  );
+}
+
+function LogSheet({ onClose, log }: { onClose: () => void; log: readonly LogLine[] }) {
+  return (
+    <Sheet open onClose={onClose} title="What happened" subtitle="Newest first">
+      {log.length === 0 && <p>Nothing yet.</p>}
+      <ol className="tbl-log">
+        {[...log].reverse().map((line) => (
+          <li key={line.seq} className={line.major ? 'is-major' : undefined}>
+            {line.text}
+          </li>
+        ))}
+      </ol>
+    </Sheet>
+  );
+}
+
+function CardSheet({ onClose }: { onClose: () => void }) {
+  const { snapshot, me } = useTable();
+  const settings = useSettings();
+  const { view, card, table } = snapshot;
+  const analysis = view && view.phase.type !== 'gameOver' ? analyzeCard(card, view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)) : [];
+  const possible = analysis.filter((hand) => hand.possible);
+  const impossible = analysis.filter((hand) => !hand.possible).map((hand) => hand.handId);
+  const mineExposed = table.seats[me].exposures.length > 0;
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={card.name}
+      subtitle={view && mineExposed ? `${possible.length} of ${card.hands.length} hands still possible` : `${card.hands.length} hands`}
+      tall
+      className="tbl-card-sheet"
+    >
+      <CardView card={card} filterable analysis={settings.coach && analysis.length ? analysis : undefined} dimmed={impossible} />
+    </Sheet>
+  );
+}
+
+const exposedGroups = (view: SeatView) =>
+  view.seats[view.seat].exposures.map((e) => ({
+    kind: e.kind,
+    size: e.tiles.length as 3 | 4 | 5 | 6,
+    jokers: e.tiles.filter((id) => kindOf(id) === 'J').length,
+  }));
+
+/** Tiles seen lying elsewhere, as `analyzeCard` wants them: discards, and natural tiles in other exposures. */
+function deadTiles(snapshot: TableSnapshot, me: Seat) {
+  const { table, view } = snapshot;
+  const open = view?.phase.type === 'callWindow' ? view.phase.tile : null;
+  return [
+    ...table.discards.filter((d) => d.claimedBy === null && d.tile !== open).map((d) => kindOf(d.swappedForBlank ?? d.tile)),
+    ...table.seats.flatMap((seat, i) => (i === me ? [] : seat.exposures.flatMap((e) => e.tiles.map(kindOf)))).filter((kind) => kind !== 'J'),
+  ];
+}
+
+/** A player's exposures at a size you can tap, with the joker swaps on them. */
+function Exposures({ seat, onDone }: { seat: Seat; onDone: () => void }) {
+  const { snapshot, act } = useTable();
+  const swaps = jokerSwaps(snapshot.view);
+  const { exposures } = snapshot.table.seats[seat];
+  return (
+    <>
+      {exposures.map((exposure) => {
+        const swap = swaps.find((s) => s.exposureId === exposure.id);
+        const give = async () => {
+          if (swap && (await act({ type: 'exchangeJoker', seat: snapshot.view!.seat, ...swap }))) onDone();
+        };
+        return (
+          <div key={exposure.id} className="tbl-expo">
+            <span className="tbl-expo-tiles">
+              {exposure.tiles.map((id) => {
+                const joker = kindOf(id) === 'J';
+                return <Tile key={id} kind={kindOf(id)} id={id} highlighted={joker && !!swap} onClick={joker && swap ? () => void give() : undefined} hint={joker && swap ? 'tap to swap' : undefined} />;
+              })}
+            </span>
+            <span className="tbl-expo-text">
+              <b>{GROUP_NAMES[exposure.tiles.length]}</b>
+              {swap && (
+                <Button variant="primary" onClick={() => void give()}>
+                  Give {tileName(swap.tile)}, take joker
+                </Button>
+              )}
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function SeatSheet({ seat, onClose }: { seat: Seat; onClose: () => void }) {
+  const { snapshot, names, me, act } = useTable();
+  const player = playerAt(snapshot, seat);
+  const { rackCount, exposures, dead } = snapshot.table.seats[seat];
+  const canChallenge = legalOf(snapshot.view, 'challenge')?.targets.includes(seat);
+  const facts = [WINDS[windOf(seat)], `${rackCount} concealed`, signed(player.score)];
+  if (player.difficulty) facts.push(`${player.difficulty} bot`);
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={seat === me ? 'Your exposed groups' : player.name}
+      subtitle={facts.join(' · ')}
+      footer={
+        canChallenge && (
+          <Button
+            variant="mahjong"
+            onClick={async () => {
+              if (await act({ type: 'challenge', seat: snapshot.view!.seat, target: seat })) onClose();
+            }}
+          >
+            Call this hand dead
+          </Button>
+        )
+      }
+    >
+      {dead && <p className="tbl-note is-warn">{possessive(names[seat])} hand is dead: {DEAD_REASONS[dead.reason]}.</p>}
+      {!player.connected && <p className="tbl-note is-warn">Lost the connection. The computer plays for them until they are back.</p>}
+      {exposures.length === 0 && <p>No exposed groups yet.</p>}
+      <Exposures seat={seat} onDone={onClose} />
+    </Sheet>
+  );
+}
+
+function BlankSwap({ onDone }: { onDone: () => void }) {
+  const { snapshot, act } = useTable();
+  const legal = legalOf(snapshot.view, 'exchangeBlank');
+  if (!legal?.blanks.length || !legal.discards.length) return null;
+  const take = async (discard: TileId) => {
+    if (await act({ type: 'exchangeBlank', seat: snapshot.view!.seat, blank: legal.blanks[0], discard })) onDone();
+  };
+  return (
+    <section>
+      <h3>Give a blank, take any of these</h3>
+      <div className="tbl-pick">
+        {legal.discards.map((id) => (
+          <Tile key={id} kind={kindOf(id)} id={id} onClick={() => void take(id)} hint="take it" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SwapSheet({ onClose }: { onClose: () => void }) {
+  const { snapshot, names } = useTable();
+  const owners = [...new Set(jokerSwaps(snapshot.view).map((s) => s.owner))];
+  const blanks = legalOf(snapshot.view, 'exchangeBlank');
+  const none = owners.length === 0 && !blanks?.blanks.length;
+  return (
+    <Sheet open onClose={onClose} title="Swap for a joker">
+      {none && (
+        <p>
+          On your turn, if an exposed group holds a joker and you have the real tile, you can trade the two. Right now there is
+          nothing you can swap.
+        </p>
+      )}
+      {owners.map((owner) => (
+        <section key={owner}>
+          <h3>{possessive(names[owner])} groups</h3>
+          <Exposures seat={owner} onDone={onClose} />
+        </section>
+      ))}
+      <BlankSwap onDone={onClose} />
+    </Sheet>
+  );
+}
+
+/** The one sheet that is open, if any. */
+export function TableSheets({ sheet, log, onExit }: { sheet: TableSheet | null; log: readonly LogLine[]; onExit: () => void }) {
+  const { openSheet } = useTable();
+  const close = () => openSheet(null);
+  switch (sheet?.type) {
+    case undefined:
+      return null;
+    case 'menu':
+      return <MenuSheet onClose={close} onExit={onExit} />;
+    case 'settings':
+      return <SettingsSheet onClose={close} />;
+    case 'rules':
+      return (
+        <Sheet open onClose={close} title="Rules at a glance" tall>
+          <RulesSummary />
+        </Sheet>
+      );
+    case 'log':
+      return <LogSheet onClose={close} log={log} />;
+    case 'card':
+      return <CardSheet onClose={close} />;
+    case 'swap':
+      return <SwapSheet onClose={close} />;
+    case 'seat':
+      return <SeatSheet seat={sheet.seat} onClose={close} />;
+  }
+}
