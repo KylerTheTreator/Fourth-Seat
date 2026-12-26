@@ -55,28 +55,28 @@ export const charleston: Lesson = {
       text: 'Only `3 Crak` and `1 Dot` are junk. Select those two.',
       enter: [passTiles(EAST, 'RD S S'), passTiles(WEST, '7D 9C F'), passTiles(NORTH, '2D 4D GD')],
       glow: { tiles: '3C 1D' },
-      gate: { type: 'select', tiles: '3C 1D' },
+      gate: { type: 'select', tiles: '3C 1D', hint: 'Choose just the 3 Crak and the 1 Dot.' },
     },
     {
-      text: 'On this pass you may go **blind**: send one incoming tile onward without looking. Set Blind to **1**.',
-      glow: { anchors: ['blind'] },
-      gate: { type: 'select', tiles: '3C 1D', blind: 1 },
+      text: 'On this pass you may go **blind**: send one incoming tile onward without looking. Choose **1** blind tile.',
+      glow: { tiles: '3C 1D', anchors: ['blind'] },
+      gate: { type: 'select', tiles: '3C 1D', blind: 1, buttons: ['blind'], hint: 'First choose 1 blind tile.' },
     },
     { text: 'Two of yours plus one mystery tile makes three. **Pass!**', glow: { anchors: ['pass'] }, gate: pass('3C 1D', 1) },
     { text: 'A Flower and a 7 Dot came to you. You never see the tile you sent blind.', glow: { received: true } },
     {
-      text: 'A second Charleston is optional, and **anyone** can stop it. Your hand is looking good, so tap **Stop**.',
+      text: 'A second Charleston is optional, and **anyone** can stop it. Your hand is looking good, so tap **Stop here**.',
       enter: [vote(EAST, false), vote(WEST, false), vote(NORTH, false)],
       glow: { anchors: ['vote-stop'] },
       gate: act(['vote-stop'], { type: 'charlestonVote', seat: LEARNER, stop: true }, (a) =>
-        a.type === 'charlestonVote' ? a.stop || 'You could, but your hand is already strong. Tap Stop this time.' : null),
+        a.type === 'charlestonVote' ? a.stop || 'You could, but your hand is already strong. Tap Stop here this time.' : null),
     },
     {
-      text: 'Last is the **courtesy pass** with the player across: 0 to 3 tiles, and the lower number wins. Choose **0**.',
+      text: 'Last is the **courtesy pass** with the player across: 0 to 3 tiles, and the lower number wins. Keep everything: tap **Offer nothing**.',
       enter: [courtesy(EAST, ''), courtesy(WEST, ''), courtesy(NORTH, '3B 7C')],
       glow: { anchors: ['courtesy'] },
       gate: act(['courtesy'], { type: 'courtesy', seat: LEARNER, tiles: [] }, (a) =>
-        a.type === 'courtesy' ? a.tiles.length === 0 || 'You want to keep almost everything. Choose 0 this time.' : null),
+        a.type === 'courtesy' ? a.tiles.length === 0 || 'You want to keep almost everything. Offer nothing this time.' : null),
     },
     {
       text: 'You’re just **2 tiles away**. That’s a great Charleston!',

@@ -2,7 +2,7 @@
 import { analyzeCard } from '../../card';
 import type { TileKind } from '../../core';
 import { updateSettings, useSettings } from '../../shared';
-import { CardView, Tile } from '../../ui';
+import { Button, CardView, Icon, Tile, Toggle } from '../../ui';
 import { TUTORIAL_CARD } from './card';
 import type { Glow, Visual } from './lessons';
 import { kinds } from './rig';
@@ -37,10 +37,9 @@ function Groups({ groups }: { groups: string }) {
 function CoachSwitch() {
   const { coach } = useSettings();
   return (
-    <label className="tut-switch">
-      <input type="checkbox" checked={coach} onChange={(e) => updateSettings({ coach: e.target.checked })} />
-      <span>Coach hints in my games</span>
-    </label>
+    <div className="tut-slip">
+      <Toggle label="Coach hints" hint="Tips while you play. Change it any time in Settings" checked={coach} onChange={(on) => updateSettings({ coach: on })} />
+    </div>
   );
 }
 
@@ -57,9 +56,9 @@ function CardPart({ visual, glow, onHand }: VisualHandlers & { visual: Extract<V
         onSelectHand={onHand && ((hand) => onHand(hand.id))}
       />
       {visual.none && onHand && (
-        <button type="button" className="tut-btn tut-btn-plain" onClick={() => onHand('none')}>
+        <Button block onClick={() => onHand('none')}>
           {visual.none}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -72,7 +71,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
       return (
         <div className="tut-tiles">
           {kinds(visual.tiles).map((kind, i) => (
-            <Tile key={i} kind={kind} size="md" highlighted={lit.includes(kind)} dimmed={lit.length > 0 && !lit.includes(kind)} onClick={onTile && (() => onTile(kind))} />
+            <Tile key={i} kind={kind} size="md" highlighted={!!onTile && lit.includes(kind)} dimmed={lit.length > 0 && !lit.includes(kind)} onClick={onTile && (() => onTile(kind))} />
           ))}
         </div>
       );
@@ -88,7 +87,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
       return <CardPart visual={visual} glow={glow} onHand={onHand} />;
     case 'legend':
       return (
-        <dl className="tut-legend">
+        <dl className="tut-legend tut-slip">
           {[['F', 'Flower'], ['D', 'any Dragon'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X / C', 'exposed / concealed']].map(([sign, means]) => (
             <div key={sign}>
               <dt>{sign}</dt>
@@ -99,10 +98,12 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
       );
     case 'examples':
       return (
-        <ul className="tut-examples">
+        <ul className="tut-examples tut-slip">
           {visual.rows.map((row) => (
             <li key={row.groups} className={row.ok ? 'tut-ok' : 'tut-bad'}>
-              <span className="tut-mark" role="img" aria-label={row.ok ? 'Yes' : 'No'}>{row.ok ? '✓' : '✗'}</span>
+              <span className="tut-mark" role="img" aria-label={row.ok ? 'Yes' : 'No'}>
+                <Icon name={row.ok ? 'check' : 'close'} />
+              </span>
               <Groups groups={row.groups} />
               <span>{row.text}</span>
             </li>
@@ -111,7 +112,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
       );
     case 'pay':
       return (
-        <figure className="tut-figure tut-pay">
+        <figure className="tut-figure tut-pay tut-slip">
           {visual.caption && <figcaption>{visual.caption}</figcaption>}
           <ul>
             {visual.rows.map((row) => (
