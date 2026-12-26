@@ -8,7 +8,7 @@ export const resolveTheme = (theme: Settings['theme'], prefersDark: boolean): 'l
 export function rootAttributes(settings: Settings, prefersDark: boolean): Record<string, string> {
   return {
     'data-theme': resolveTheme(settings.theme, prefersDark),
-    'data-large-tiles': String(settings.largeTiles),
+    'data-legible': settings.largeTiles ? 'on' : 'off',
     'data-anim': settings.reducedMotion ? 'off' : settings.animationSpeed,
   };
 }
@@ -21,9 +21,9 @@ export function initTheme(): void {
     for (const [name, value] of Object.entries(rootAttributes(getSettings(), dark.matches))) {
       root.setAttribute(name, value);
     }
-    // Browser chrome follows the page background.
-    const background = getComputedStyle(root).getPropertyValue('--bg').trim();
-    if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+    // Browser chrome follows the felt behind the app screens.
+    const felt = getComputedStyle(root).getPropertyValue('--felt').trim();
+    if (felt) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', felt);
   };
   apply();
   subscribeSettings(apply);

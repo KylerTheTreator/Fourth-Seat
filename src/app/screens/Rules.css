@@ -49,13 +49,9 @@
 .app-compass > .app-compass-arrows {
   grid-area: arrows;
   background: var(--felt);
-  color: var(--on-felt, var(--surface));
+  color: var(--on-felt);
   font-size: 1.5rem;
   line-height: 1;
-}
-/* --surface is dark in dark mode; the felt needs light ink there. */
-:root[data-theme='dark'] .app-compass > .app-compass-arrows {
-  color: var(--on-felt, var(--text));
 }
 
 .app-chips {

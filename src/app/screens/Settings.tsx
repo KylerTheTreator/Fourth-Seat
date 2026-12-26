@@ -114,7 +114,7 @@ export function Settings() {
       <Data />
 
       <p className="app-muted">
-        American Mahjong, version {__APP_VERSION__}. Plays offline. Not affiliated with the National Mah Jongg League.
+        Fourth Seat, American Mahjong, version {__APP_VERSION__}. Plays offline. Not affiliated with the National Mah Jongg League.
       </p>
     </Screen>
   );

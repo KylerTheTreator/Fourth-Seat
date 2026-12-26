@@ -1,4 +1,4 @@
-# American Mahjong
+# Fourth Seat
 
 A phone-friendly American Mahjong game that runs in the browser: play bots, pass one phone around, learn with a
 tutorial, and build your own cards. It installs to the home screen and works offline. There is no server and no
@@ -79,7 +79,7 @@ npm run typecheck   # TypeScript
 npm test            # unit tests
 npm run build       # production build into dist/
 npm run preview     # serve the built app (needed to try offline mode)
-node scripts/make-icons.mjs   # regenerate app icons from an SVG
+node scripts/make-icons.mjs   # regenerate app icons from src/assets/brand/
 ```
 
 The offline service worker (`src/app/pwa/sw.template.js`) only runs in production builds. All asset paths are relative
