@@ -62,7 +62,7 @@ it('accepts the states of real games', { timeout: 60_000 }, () => {
 });
 
 it('accepts a win', () => {
-  const s = position({ card, racks: { 0: 'F F 2B 2B 2B 2B 4C 4C 6C 6C 8B 8B 8B 8B' } });
+  const s = position({ card, racks: { 0: 'F F 2B 2B 4C 4C 4C 4C 6C 6C 6C 6C 8B 8B' } });
   const r = applyAction(s, { type: 'mahjong', seat: 0 });
   if (!r.ok) throw new Error(r.error.message);
   expect(accepts(saveOf(r.state))).toBe(true);
