@@ -109,7 +109,9 @@ export function HandEditor(props: HandEditorProps) {
   const [text, setText] = useState<string | null>(null);
 
   // A new hand starts at the top, wherever the last one was scrolled to.
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const { groups } = draft;
   const current = selected !== null ? groups[selected] : undefined;

@@ -27,6 +27,15 @@ export function loadJson(key: StorageKey): unknown {
   }
 }
 
+/** true if something is stored under `key`, readable or not. */
+export function hasItem(key: StorageKey): boolean {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** false if it could not be saved. */
 export function saveJson(key: StorageKey, value: unknown): boolean {
   try {

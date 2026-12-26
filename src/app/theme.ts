@@ -9,6 +9,7 @@ export function rootAttributes(settings: Settings, prefersDark: boolean): Record
   return {
     'data-theme': resolveTheme(settings.theme, prefersDark),
     'data-legible': settings.largeTiles ? 'on' : 'off',
+    'data-labels': settings.tileLabels ? 'on' : 'off',
     'data-anim': settings.reducedMotion ? 'off' : settings.animationSpeed,
   };
 }
