@@ -1,0 +1,61 @@
+import { createContext, useContext, useEffect } from 'react';
+import type { ReactNode } from 'react';
+import type { PerSeat, Seat, TileId } from '../../core';
+import type { SeatAction } from '../../engine/types';
+import type { TableClient, TableSnapshot } from '../../session/types';
+
+export type TableSheet =
+  | { type: 'menu' }
+  | { type: 'settings' }
+  | { type: 'rules' }
+  | { type: 'log' }
+  | { type: 'card' }
+  /** Everything the viewer can swap right now. */
+  | { type: 'swap' }
+  /** One player's exposures, enlarged. */
+  | { type: 'seat'; seat: Seat };
+
+export interface Question {
+  title: string;
+  body: ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  tone?: 'primary' | 'mahjong';
+  onConfirm: () => void;
+}
+
+/** What the parts of the table share. */
+export interface TableContextValue {
+  client: TableClient;
+  snapshot: TableSnapshot;
+  names: PerSeat<string>;
+  /** Seat at the bottom of the screen. */
+  me: Seat;
+  passAndPlay: boolean;
+  /** Send an action. Shows the reason if it is refused; ignored while another one is on its way. */
+  act: (action: SeatAction) => Promise<boolean>;
+  ask: (question: Question) => void;
+  openSheet: (sheet: TableSheet | null) => void;
+  /** Tell the host of the table (tutorial) what is selected. */
+  reportSelection: (tiles: readonly TileId[], blind: number) => void;
+  /** Rack tiles the coach points at. */
+  suggested: ReadonlySet<TileId>;
+}
+
+export const TableContext = createContext<TableContextValue | null>(null);
+
+export function useTable(): TableContextValue {
+  const value = useContext(TableContext);
+  if (!value) throw new Error('useTable needs a TableScreen above it');
+  return value;
+}
+
+/** Report the selected rack tiles and blind count whenever they change. */
+export function useReportSelection(tiles: readonly TileId[], blind = 0): void {
+  const { reportSelection } = useTable();
+  const key = `${tiles.join()}|${blind}`;
+  useEffect(() => {
+    const [ids, count] = key.split('|');
+    reportSelection(ids ? ids.split(',').map(Number) : [], Number(count));
+  }, [key, reportSelection]);
+}

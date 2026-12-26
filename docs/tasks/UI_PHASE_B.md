@@ -48,3 +48,7 @@ if a contract lacks something you need, message the CEO with the exact change yo
 3. Optional prop on TableScreenProps: `onSelectionChange?: (selection: { tiles: TileId[]; blind: number }) => void`, called when the
    selected rack tiles or the blind count change.
 Session note: in pass-and-play the rack is hidden again after every Charleston / vote / courtesy submit, so expect a handoff each pass.
+
+## Addendum 2 (approved, requested by the Tutorial team)
+`renderCoach` gets the current selection as a third argument:
+`renderCoach?: (snapshot, onSuggest, selection: { tiles: TileId[]; blind: number }) => ReactNode`.
