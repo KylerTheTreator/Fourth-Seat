@@ -77,8 +77,13 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
   .tut-compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: center; padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); }
   .tut-compact > :not(.tut-actions) { grid-column: 1; }
   .tut-compact > .tut-actions { grid-area: 1 / 2; margin: 0; gap: var(--s-2); }
-  .tut-compact .tut-text { line-height: 1.3; }
-  .tut-compact .tut-count { display: none; }
+  .tut-compact .tut-text { line-height: 1.25; }
+  /* The table's own menu leads to the lessons too. */
+  .tut-compact :is(.tut-count, .tut-count + .ui-icon-btn) { display: none; }
+  .tut-screen > .tut-done { gap: var(--s-1); padding-block: 0; }
+  .tut-done .tut-tick { scale: 0.7; margin-block: calc(-1 * var(--s-3)); }
+  .tut-screen .tut-done h1 { margin-top: 0; }
+  .tut-done + .app-dock > div { grid-template-columns: 1fr 1fr; }
 }
 
 /* ── Drawings ── */
@@ -141,6 +146,7 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 .tut-done p { margin: 0; color: var(--on-felt-2); }
 .tut-tick { justify-self: center; width: 72px; height: 96px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--tile-green); background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 45%, var(--tile-face-lo)); box-shadow: 0 3px 0 var(--tile-lip), 0 8px 0 var(--tile-base), 0 12px 16px var(--shadow-cast); }
 .tut-tick .ui-icon { width: 44px; height: 44px; stroke-width: 3; }
+.tut-done + .app-dock > div { gap: var(--s-3); }
 .tut-row { display: flex; gap: var(--s-3); }
 .tut-row > * { flex: 1; }
 
