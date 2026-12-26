@@ -100,7 +100,7 @@ export function NewGame({ mode }: { mode: GameMode }) {
           {card && (
             <div className="app-under">
               <span>
-                {card.hands.length} hands{card.author ? `, by ${card.author}` : ''}
+                {card.hands.length} {card.hands.length === 1 ? 'hand' : 'hands'}{card.author ? `, by ${card.author}` : ''}
               </span>
               <a href={href({ name: 'cards' })}>Manage cards</a>
             </div>
