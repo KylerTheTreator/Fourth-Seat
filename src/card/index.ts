@@ -17,7 +17,7 @@ export const BUNDLED_CARDS: readonly Card[] = [PRACTICE_CARD, STARTER_CARD, CHAL
  * validateCard(input): validate any value (parsed JSON, editor draft, imported link). Never throws.
  * validateHand(hand): one hand, for live editor feedback. An empty array means valid.
  */
-export { CARD_LIMITS, validateCard, validateHand } from './validate';
+export { CARD_LIMITS, tooManyVariants, validateCard, validateHand } from './validate';
 
 /** expandHand(hand): every distinct concrete version that can be built from the set. Memoised per hand object. */
 export { expandHand } from './compile';

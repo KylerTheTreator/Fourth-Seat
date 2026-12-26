@@ -119,6 +119,21 @@ Quints:
     expect(parsed.hands).toHaveLength(2);
   });
 
+  it('is quick with lines made to be slow, and skips lines that cannot be a hand', () => {
+    const started = performance.now();
+    const slow = ['='.repeat(3000) + ' '.repeat(3000) + 'x\u2028x', '==x' + ' '.repeat(150_000) + 'x', '= '.repeat(90_000)];
+    for (const text of slow) parseCardText(text);
+    expect(performance.now() - started).toBeLessThan(1_000);
+    const parsed = parseCardText(`# A\n${'='.repeat(800)}\nFF 2222 44 6666 88 X 25`);
+    expect(parsed.problems).toEqual([{ line: 2, message: 'This line is far too long for a hand', skipped: true }]);
+    expect(parsed.hands).toHaveLength(1);
+  });
+  it('reads headings between = signs', () => {
+    for (const [text, name] of [['== A ==', 'A'], ['==A', 'A'], ['=== A = B =', 'A = B'], ['====', 'Unnamed section']]) {
+      expect(parseCardText(text).sections.map((s) => s.name), text).toEqual([name]);
+    }
+  });
+
   it('survives junk', () => {
     const junk = [
       '', '\u0000\uffff', '((((', '[[[[', ')(', '####', 'X 25', '<x+9>', '1<x', '_', '__', '{"a":1}', 'or', '-or-', '# '.repeat(500),

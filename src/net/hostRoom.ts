@@ -102,11 +102,26 @@ interface Guest {
   covered: boolean;
   coverTimer: unknown;
   lastUpdate: TableUpdate | null;
-  /** The move the game is waiting for, and since when they have done nothing about it. */
-  owed: SeatView | null;
+  /** The move the game last waited for them to make, and since when. */
+  owed: string | null;
   owedSince: number;
   /** A bot has just called or exchanged for them, which leaves the rest of that turn to play. */
   unfinished: 'call' | 'exchange' | null;
+}
+
+/** Names the decision the table is at. It changes with every move of the player it waits for, and not before. */
+function moveKey({ gameNumber, table }: TableSnapshot): string {
+  const { phase, discards, eventCount } = table;
+  switch (phase.type) {
+    case 'charleston':
+      return `${gameNumber}:${phase.round}:${phase.direction}:${phase.mustPassOwn}`;
+    case 'callWindow':
+      return `${gameNumber}:call:${discards.length}`;
+    case 'turn':
+      return `${gameNumber}:turn:${eventCount}`;
+    default:
+      return `${gameNumber}:${phase.type}`;
+  }
 }
 
 export class HostRoom {
@@ -402,10 +417,8 @@ export class HostRoom {
       case 'seat':
         return this.moveGuest(connection, guest, message.player);
       case 'action':
-        this.stirred(guest);
         return this.action(connection, guest, message);
       case 'holdTimer':
-        this.stirred(guest);
         if (guest.controller?.awaitingClaim()) this.session?.holdTimer();
         return;
       case 'resync':
@@ -453,7 +466,6 @@ export class HostRoom {
     const previous = guest.peer;
     if (previous !== null && previous !== connection.peer) this.reject(previous, 'replaced');
     this.clearCover(guest);
-    this.stirred(guest);
     guest.peer = connection.peer;
     connection.player = guest.player;
     this.send(connection.peer, { type: 'welcome', protocol: PROTOCOL_VERSION, player: guest.player });
@@ -521,6 +533,8 @@ export class HostRoom {
         this.sendUpdate(guest, update);
       },
       result: (requestId, result) => {
+        // They are back: what is left of a turn is theirs again.
+        if (result.ok) guest.unfinished = null;
         if (guest.peer !== null) this.send(guest.peer, { type: 'actionResult', requestId, result });
       },
     });
@@ -601,25 +615,32 @@ export class HostRoom {
   /**
    * Connected, so nobody covers the chair, yet the game waits for them: after a while a bot makes this one move. It
    * answers the session's open request, as the guest would, and all in one go: a drop, a cover or the guest's own move
-   * comes entirely before it or after it.
+   * comes entirely before it or after it. Only a move ends the wait. Refused actions, holding the timer and coming back
+   * after a drop do not, or a guest could stall the table for ever.
    */
   private checkIdle(guest: Guest, now: number, slept: boolean): void {
-    const { options } = this;
-    const owed = guest.peer === null || !guest.controller ? null : guest.controller.owes();
-    const { unfinished } = guest;
-    const phase = owed?.phase;
-    const sameTurn =
-      phase?.type === 'turn' && (unfinished === 'exchange' || (unfinished === 'call' && phase.after === 'call'));
-    if (owed !== guest.owed || slept) {
-      guest.owed = owed;
-      guest.owedSince = now;
-      if (owed && !sameTurn) guest.unfinished = null;
-      if (!sameTurn) return;
+    const { session, options } = this;
+    if (!session || !options) return;
+    if (session.getSnapshot().paused) {
+      guest.owed = null;
+      return;
     }
-    if (!owed || !options || (!sameTurn && now - guest.owedSince < IDLE_MOVE_MS)) return;
+    // While a bot covers the chair nothing is owed, but the wait is kept: leaving and coming back buys no time.
+    const owed = guest.controller?.owes();
+    if (!owed) return;
+    const { phase } = owed;
+    const { unfinished } = guest;
+    const sameTurn =
+      phase.type === 'turn' && (unfinished === 'exchange' || (unfinished === 'call' && phase.after === 'call'));
+    const move = moveKey(session.getSnapshot());
+    if (move !== guest.owed || slept) {
+      guest.owed = move;
+      guest.owedSince = now;
+      if (!sameTurn) guest.unfinished = null;
+    }
+    if (guest.peer === null || (!sameTurn && now - guest.owedSince < IDLE_MOVE_MS)) return;
 
     const action = this.botMove(owed, options.card, guest.player);
-    guest.owed = null;
     guest.unfinished =
       action.type === 'exchangeJoker' || action.type === 'exchangeBlank'
         ? 'exchange'
@@ -640,12 +661,6 @@ export class HostRoom {
       console.error(error);
       return fallbackAction(view);
     }
-  }
-
-  /** The guest did something: the wait starts over, and what is left of a turn is theirs again. */
-  private stirred(guest: Guest): void {
-    guest.owed = null;
-    guest.unfinished = null;
   }
 
   // ───────────────────────────── Bookkeeping

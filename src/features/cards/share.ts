@@ -74,7 +74,13 @@ export function extractCode(input: string, wrapped = true): string {
   // A pasted message may have words around the code.
   const found = /amj1[zj](?:\.|%2E)/i.exec(code);
   if (found) code = code.slice(found.index);
-  return (wrapped ? code.replace(/\s+(?=[\w-])/g, '') : code).split(/[\s"'<>]/)[0];
+  if (wrapped) {
+    // Join lines while they look like more code. Split, not replaced: that stays fast on a very long run of spaces.
+    const [first, ...rest] = code.split(/\s+/);
+    const end = rest.findIndex((part) => !/^[\w-]/.test(part));
+    code = first + (end < 0 ? rest : rest.slice(0, end)).join('');
+  }
+  return code.split(/[\s"'<>]/)[0];
 }
 
 /** `problems`: lines of card text that could not be used. */

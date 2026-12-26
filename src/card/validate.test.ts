@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENS_HAND, EXAMPLE_CARD, PAIRS_HAND, RUN_HAND } from './fixtures';
-import { BUNDLED_CARDS, validateCard, validateHand } from './index';
+import { BUNDLED_CARDS, tooManyVariants, validateCard, validateHand } from './index';
 import { card } from './testing';
 import type { CardHand, HandGroup } from './types';
 
@@ -88,6 +88,18 @@ describe('cards with a lot of "any" choices', () => {
   });
   it('refuses one that would freeze the bots for seconds at every move', () => {
     expect(validateCard(many(150, v(1, 'a', 'x'), v(3, 'b', 'y'), v(4, 'c', 'x'), dragon(1, 'any1'), dragon(2, 'any2'), dragon(3, 'any3'))).ok).toBe(false);
+  });
+  it('counts impossible hands too, before trying every version of them', () => {
+    const zeros: HandGroup = { size: 2, tile: { t: 'zero' } };
+    const impossible = [v(1, 'a', 'x'), v(1, 'b', 'x'), v(1, 'c', 'x'), v(1, 'a', 'y'), wind('any1'), wind('any2'), wind('any3'), wind('any4'), dragon(1, 'any1'), dragon(1, 'any2'), dragon(1, 'any3'), zeros, zeros, zeros];
+    expect(validateCard(many(1, ...impossible)).issues.map((i) => i.code)).toContain('infeasible');
+    const started = performance.now();
+    const result = validateCard(many(200, ...impossible));
+    // All 200 of them took half a minute.
+    expect(performance.now() - started).toBeLessThan(3_000);
+    expect(result.issues.at(-1)?.message).toMatch(/too many hands/);
+    expect(tooManyVariants(many(200, ...impossible).hands)).toBe(true);
+    expect(tooManyVariants(EXAMPLE_CARD.hands)).toBe(false);
   });
 });
 
