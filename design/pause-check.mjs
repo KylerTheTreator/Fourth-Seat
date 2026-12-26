@@ -12,14 +12,14 @@ try {
     await p.goto('http://localhost:5199/'); await p.waitForSelector('.app-home-menu');
     await p.getByText(mode==='bots'?'Play vs Bots':/Pass/).first().click();
     await p.getByRole('button',{name:/deal|start|play/i}).last().click();
-    if (mode==='party') await p.locator('.tbl-handoff .ui-btn, .tbl-screen .ui-btn.is-primary').first().click();
+    if (mode==='party') await p.waitForTimeout(600), await p.locator('.tbl-handoff .ui-btn, .tbl-screen .ui-btn.is-primary').first().click();
     await p.waitForSelector('[data-anchor=rack]');
     await p.getByRole('button',{name:/menu/i}).first().click(); await p.waitForSelector('.ui-sheet');
     if (mode==='bots') { await p.goBack(); await p.getByText(/Resume your game|Resume/).first().click(); }
     else {
       await p.evaluate(()=>{ let h=true; Object.defineProperty(document,'hidden',{get:()=>h,configurable:true}); Object.defineProperty(document,'visibilityState',{get:()=>h?'hidden':'visible',configurable:true}); document.dispatchEvent(new Event('visibilitychange')); window.__un=()=>{h=false;document.dispatchEvent(new Event('visibilitychange'));}; });
       await p.waitForTimeout(400); await p.evaluate(()=>window.__un()); await p.waitForTimeout(400);
-      await p.screenshot({path:`${process.argv[2]}/pause-cover.png`});
+      await p.screenshot({path:`${process.argv[2]}/pause-cover.png`}); await p.waitForTimeout(500);
       await p.locator('.tbl-screen .ui-btn.is-primary').first().click();
     }
     await p.waitForSelector('[data-anchor=rack]', {state:'attached'}); await p.waitForTimeout(500);

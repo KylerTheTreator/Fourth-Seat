@@ -63,6 +63,12 @@ function isRecord(v: unknown): boolean {
   );
 }
 
+/** The card is stored once, in the config; the game gets it back. Saves that hold both copies still load. */
+function withCard(game: unknown, card: unknown): unknown {
+  if (!isObj(game) || !isObj(game.options) || game.options.card !== undefined) return game;
+  return { ...game, options: { ...game.options, card } };
+}
+
 /** The value as a SavedSession, or null if it is not a current, intact one. */
 export function parseSavedSession(value: unknown): SavedSession | null {
   try {
@@ -75,10 +81,12 @@ export function parseSavedSession(value: unknown): SavedSession | null {
       four(value.scores, isNum) &&
       Array.isArray(value.history) &&
       value.history.every(isRecord) &&
-      isNum(value.savedAt) &&
-      isGame(value.game, (value.config as Obj).rules as HouseRules, (value.config as Obj).card);
+      isNum(value.savedAt);
     if (!ok) return null;
-    const saved = value as unknown as SavedSession;
+    const config = value.config as Obj;
+    const game = withCard(value.game, config.card);
+    if (!isGame(game, config.rules as HouseRules, config.card)) return null;
+    const saved = { ...value, game } as unknown as SavedSession;
     // The engine must be able to read it; a throw lands in the catch below.
     pendingSeats(saved.game);
     tableViewFor(saved.game);
@@ -98,8 +106,10 @@ export function loadSavedSession(): SavedSession | null {
   return saved;
 }
 
-export function writeSavedSession(saved: SavedSession): void {
-  saveJson(STORAGE_KEYS.resumableGame, saved);
+/** false = the device would not take it (storage full or blocked). */
+export function writeSavedSession(saved: SavedSession): boolean {
+  const { card: _, ...options } = saved.game.options;
+  return saveJson(STORAGE_KEYS.resumableGame, { ...saved, game: { ...saved.game, options } });
 }
 
 export function clearSavedSession(): void {

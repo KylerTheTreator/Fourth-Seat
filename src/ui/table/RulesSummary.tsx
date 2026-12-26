@@ -1,9 +1,45 @@
+import type { HouseRules } from '../../engine/types';
 import { Tile } from '../Tile';
 
-/** The rules people look up in the middle of a game. The tutorial teaches the rest. */
-export function RulesSummary() {
+/** House rules that are on in this game and that the standard text does not cover. */
+function extras(rules: HouseRules): string[] {
+  const lines: string[] = [];
+  if (rules.blanks > 0) lines.push('Blanks: on your turn, give a blank and take any tile from the discards except a joker.');
+  if (rules.hotWall) lines.push('Hot wall: when 20 tiles or fewer are left, whoever discards the winning tile may have to pay for everyone.');
+  if (rules.atomic) lines.push('Any seven pairs without jokers also win.');
+  if (rules.mahjongMode === 'strict') lines.push('Strict Mahjong: a wrong call of Mahjong makes your hand dead.');
+  if (rules.deadHandMode === 'manual') lines.push('Dead hands are not marked for you. Tap a player to call their hand dead.');
+  if (!rules.deadHandJokersExchangeable) lines.push('Jokers in a dead hand cannot be swapped.');
+  if (rules.dealerStaysOnWallGame) lines.push('After a wall game, East deals again.');
+  return lines;
+}
+
+function charleston(rules: HouseRules): string {
+  return [
+    'Three tiles right, three across, three left.',
+    rules.secondCharleston && 'If all four agree, once more: left, across, right.',
+    rules.blindPass && `On the last pass${rules.secondCharleston ? ' of each round' : ''} you may send on incoming tiles without looking.`,
+    rules.courtesyPass && 'Then you may trade up to three tiles with the player across.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** The rules people look up in the middle of a game, as this table plays them. The tutorial teaches the rest. */
+export function RulesSummary({ rules }: { rules: HouseRules }) {
+  const more = extras(rules);
   return (
     <div className="tbl-rules">
+      {more.length > 0 && (
+        <>
+          <h3>House rules in this game</h3>
+          <ul>
+            {more.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3>The goal</h3>
       <p>Make one hand from the card with 14 tiles. An X hand may use exposed groups. A C hand stays hidden until you win.</p>
       <h3>Your turn</h3>
@@ -23,12 +59,12 @@ export function RulesSummary() {
       </p>
       <p>On your turn you may give the real tile for a joker in anyone’s exposed group.</p>
       <h3>The Charleston</h3>
-      <p>
-        Three tiles right, three across, three left. If all four agree, once more: left, across, right. On the last pass of each
-        round you may send on incoming tiles without looking. Then you may trade up to three tiles with the player across.
-      </p>
+      <p>{charleston(rules)}</p>
       <h3>Dead hands</h3>
-      <p>If your exposed groups no longer fit any hand on the card, your hand is dead: you stop playing but still pay.</p>
+      <p>
+        If your exposed groups no longer fit any hand on the card{rules.blanks > 0 ? '' : ', or the tiles those hands need are gone'},
+        your hand is dead: you stop playing but still pay.
+      </p>
       <h3>Paying</h3>
       <p>
         Everyone pays the winner the value on the card. Whoever discarded the winning tile pays double; if the winner drew it, everyone

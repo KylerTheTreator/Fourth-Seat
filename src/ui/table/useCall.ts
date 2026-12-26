@@ -34,7 +34,7 @@ export function useCall(): CallState | null {
 
   const { tile } = phase;
   const options = legal?.exposures ?? [];
-  const tiles = choice?.tile === tile ? choice.tiles : (options[0]?.tiles ?? []);
+  const tiles = choice?.tile === tile && choice.tiles.every((id) => view.rack.includes(id)) ? choice.tiles : (options[0]?.tiles ?? []);
   const current = optionForTiles(options, tiles);
   const risk = current && claimRisk(current, tiles);
   const strict = view.rules.mahjongMode === 'strict';

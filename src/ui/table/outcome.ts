@@ -53,7 +53,7 @@ export interface ScoreRow {
 
 const REASONS: Record<Payment['reasons'][number], string> = {
   discarder: 'Discarded the tile ×2',
-  'self-drawn': 'Self-picked ×2',
+  'self-drawn': 'Winner drew it ×2',
   jokerless: 'Jokerless ×2',
   'hot-wall': 'Hot wall, pays for all',
 };

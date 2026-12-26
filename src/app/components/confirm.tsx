@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ConfirmDialog } from '../../ui';
+import { ConfirmDialog } from '../../ui/kit';
 
 export interface Question {
   title: string;

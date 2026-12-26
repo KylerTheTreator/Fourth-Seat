@@ -13,7 +13,7 @@ import type { Question, TableContextValue, TableSheet } from './table/context';
 import { seatNames } from './table/describe';
 import { HandoffScreen, PrivacyCover } from './table/Handoff';
 import type { CoachToggle } from './table/Hud';
-import { bottomSeat, isPassAndPlay } from './table/legal';
+import { bottomSeat, isPassAndPlay, legalOf } from './table/legal';
 import { Results } from './table/Results';
 import { TableSheets } from './table/Sheets';
 import { useRack } from './table/useRack';
@@ -35,6 +35,9 @@ export interface TableScreenProps {
    * selected right now and the number of blind tiles.
    */
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void, selection: TableSelection) => ReactNode;
+  /** Is the coach on when the table opens? With a coach to show, the player can always turn it on and off. */
+  coachOn?: boolean;
+  onCoachChange?: (on: boolean) => void;
   /** Called when the selected rack tiles or the number of blind tiles change (tutorial steps wait for this). */
   onSelectionChange?: (selection: TableSelection) => void;
 }
@@ -62,14 +65,14 @@ function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: ()
 }
 
 /** The whole in-game screen for every mode, including the handoff, public and results screens. */
-export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: TableScreenProps) {
+export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoachChange, onSelectionChange }: TableScreenProps) {
   const settings = useSettings();
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   const events = useTableEvents(client);
   const rack = useRack(snapshot);
   const [sheet, setSheet] = useState<TableSheet | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
-  const [coachOpen, setCoachOpen] = useState(true);
+  const [coachOpen, setCoachOpen] = useState(coachOn);
   const [suggested, setSuggested] = useState(NO_TILES);
   const [finalBoard, setFinalBoard] = useState<number | null>(null);
   const [covered, reveal] = usePrivacyCover(snapshot);
@@ -80,12 +83,21 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   const moment = `${snapshot.gameNumber}:${viewer}:${table.eventCount}:${table.phase.type}`;
   useEffect(() => {
     setQuestion(null);
-    if (viewer === null) {
-      // A sheet that pauses the game stays: closing it here would leave the game paused with nothing to resume it.
-      setSheet((open) => (open && PAUSING.includes(open.type) ? open : null));
-      setSuggested(NO_TILES);
-    }
-  }, [moment, viewer]);
+  }, [moment]);
+
+  // A sheet belongs to one player and one game, and makes way when somebody is asked something.
+  const asked = handoff !== null || snapshot.claimPrompt !== null;
+  useEffect(() => {
+    // A sheet that pauses the game stays: closing it here would leave the game paused with nothing to resume it.
+    setSheet((open) => (open && PAUSING.includes(open.type) ? open : null));
+    if (viewer === null) setSuggested(NO_TILES);
+  }, [viewer, snapshot.gameNumber, asked]);
+
+  // A call that comes up behind an open sheet (the card, a player's groups) waits until it is closed.
+  const hiddenCall = sheet !== null && snapshot.timer !== null && legalOf(view, 'claim') !== undefined;
+  useEffect(() => {
+    if (hiddenCall) client.holdTimer();
+  }, [hiddenCall, client]);
 
   // A new table screen has no sheet open, so a pause left by the menu of the previous one (Back was pressed) is over.
   // This must stay in TableScreen: a child's effect runs before the App's route starts and resumes the session.
@@ -96,12 +108,17 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   const { noteClaim } = events;
   const act = useCallback(
     async (action: SeatAction): Promise<boolean> => {
-      if (busy.current) return false;
+      if (busy.current) {
+        // Only online: a local game answers at once.
+        toast('Still sending your last move');
+        return false;
+      }
       busy.current = true;
       try {
-        if (action.type === 'claim') noteClaim(action.claim);
+        if (action.type === 'claim') noteClaim(action.claim, action.seat);
         const result = await client.submit(action);
         if (!result.ok) {
+          if (action.type === 'claim') noteClaim(null);
           toast(result.message, { tone: 'warn' });
           playSound('refused');
           vibrate(40);
@@ -159,7 +176,11 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   const suggest = useCallback((tiles: number[]) => {
     setSuggested((old) => (tiles.length === old.size && tiles.every((id) => old.has(id)) ? old : new Set(tiles)));
   }, []);
-  const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: () => setCoachOpen((open) => !open) } : null;
+  const toggleCoach = () => {
+    setCoachOpen(!coachOpen);
+    onCoachChange?.(!coachOpen);
+  };
+  const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: toggleCoach } : null;
   const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest, selection);
   const recap = events.recap.length > 0 && view && (
     <aside className="tbl-recap">
@@ -197,7 +218,7 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
         data-labels={settings.tileLabels || settings.largeTiles ? undefined : 'off'}
       >
         {screen}
-        <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} onExit={onExit} />
+        <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} coached={renderCoach ? coachOpen : settings.coach} onExit={onExit} />
         <ConfirmDialog
           open={question !== null && !handoff && !covered}
           title={question?.title ?? ''}

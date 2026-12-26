@@ -3,17 +3,25 @@ import { useEffect } from 'react';
 import { href } from '../shared';
 import type { Route } from '../shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { CardEditorScreen, CardLibraryScreen, ImportCardScreen, TutorialScreen } from './components/lazy';
+import {
+  CardEditorScreen,
+  CardLibraryScreen,
+  ImportCardScreen,
+  Loading,
+  NewGame,
+  Online,
+  Rules,
+  Settings,
+  Stats,
+  TableRoute,
+  TutorialScreen,
+  preloadScreens,
+} from './components/lazy';
 import { BareFrame, ShellFrame } from './components/Screen';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { useActiveGame } from './game';
 import { useRoute } from './router';
 import { Home } from './screens/Home';
-import { NewGame } from './screens/NewGame';
-import { Online } from './screens/Online';
-import { Rules } from './screens/Rules';
-import { Settings } from './screens/Settings';
-import { Stats } from './screens/Stats';
-import { TableRoute } from './screens/TableRoute';
 import './app.css';
 
 function RouteScreen({ route }: { route: Route }) {
@@ -60,19 +68,27 @@ function RouteScreen({ route }: { route: Route }) {
 }
 
 export function App() {
+  // After the first paint. A failure here is harmless: opening the screen tries again.
+  useEffect(() => {
+    preloadScreens().catch(() => {});
+  }, []);
   const route = useRoute();
   // One key per screen: a new screen starts fresh (state, scroll, error boundary).
   const screen = href(route);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
+  // Updating reloads the page. That would cover or move the rack at the table, and end an online game for everyone.
+  const game = useActiveGame();
+  const online = route.name === 'online' || game?.client.getSnapshot().players.some((p) => p.kind === 'remote');
   return (
     <>
       <ErrorBoundary key={screen} inGame={route.name === 'table'}>
-        <RouteScreen route={route} />
+        <Loading>
+          <RouteScreen route={route} />
+        </Loading>
       </ErrorBoundary>
-      {/* Never over the table: it could cover the rack. */}
-      {route.name !== 'table' && <UpdatePrompt />}
+      {route.name !== 'table' && !online && <UpdatePrompt />}
     </>
   );
 }

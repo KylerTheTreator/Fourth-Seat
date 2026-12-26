@@ -11,7 +11,6 @@
   transition: transform var(--t-tap), box-shadow var(--t-tap);
 }
 .ui-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 0 var(--b-lip); }
-.ui-btn:disabled { cursor: default; filter: saturate(0.4) brightness(0.82); opacity: 0.6; }
 .ui-btn.is-primary { --b-face: linear-gradient(var(--brass-hi), var(--brass) 55%); --b-lip: var(--brass-lo); --b-ink: var(--on-brass); }
 .ui-btn.is-mahjong { --b-face: linear-gradient(var(--mahjong-hi), var(--mahjong) 60%); --b-lip: var(--mahjong-lo); --b-ink: var(--on-mahjong); }
 .ui-btn.is-quiet { color: var(--on-felt); background: var(--felt-well); box-shadow: inset 0 0 0 1.5px var(--felt-line); }
@@ -21,6 +20,9 @@
 
 /* Controls on felt are dark wells; a sheet opened from a felt page goes back to paper (see .ui-sheet). */
 .ui-felt { --ctl-face: var(--felt-well); --ctl-well: rgb(0 0 0 / 0.24); }
+/* Not now: one flat look for every variant. The table sets its own pair, for wood and felt. */
+.ui-btn.ui-btn:disabled { cursor: default; color: var(--off-ink, var(--text-2)); background: var(--off-face, var(--surface-3)); box-shadow: none; }
+
 .ui-icon-btn {
   position: relative; width: var(--touch); height: var(--touch); flex: none; display: grid; place-items: center; margin: 0; padding: 0; border: 0;
   border-radius: var(--r-full); color: inherit; background: var(--ctl-face, var(--surface-3)); cursor: pointer;
@@ -36,7 +38,7 @@
 /* Sheets and dialogs */
 .ui-sheet {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: none; color: var(--text); --focus: var(--accent); --ctl-face: initial; --ctl-well: initial; overflow: hidden; display: grid; align-items: end; justify-items: center;
+  background: none; color: var(--text); --focus: var(--accent); --ctl-face: initial; --ctl-well: initial; --off-face: initial; --off-ink: initial; overflow: hidden; display: grid; align-items: end; justify-items: center;
 }
 .ui-sheet::backdrop { background: var(--scrim); animation: ui-fade var(--t-sheet) var(--ease-out); }
 .ui-sheet-box {

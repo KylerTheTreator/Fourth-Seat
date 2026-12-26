@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
+import { prepareBots } from '../../bots';
 import { getDefaultCardId, listCards } from '../../features/cards';
 import { DEFAULT_RULES } from '../../engine';
 import type { HouseRules } from '../../engine/types';
@@ -34,6 +35,9 @@ export function NewGame({ mode }: { mode: GameMode }) {
   const defaultId = getDefaultCardId();
   const card = pickCard(cards, choices, defaultId);
   const bots = botCount(choices, mode);
+  // The bots' homework for the picked card, done in idle moments so their first decision does not stall the table.
+  const needsBots = bots > 0;
+  useEffect(() => (card && needsBots ? prepareBots(card) : undefined), [card, needsBots]);
 
   const start = async () => {
     if (!card) return setError('Add a card first.');

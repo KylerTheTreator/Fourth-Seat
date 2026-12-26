@@ -26,9 +26,22 @@ let noise: AudioBuffer | null = null;
 function audio(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null;
   context ??= new AudioContext();
-  // Browsers keep it suspended until the player has touched the page.
-  if (context.state === 'suspended') void context.resume().catch(() => undefined);
+  // Suspended until the player has touched the page; iOS also has 'interrupted', after a phone call or a screen lock.
+  if (context.state !== 'running') void context.resume().catch(() => undefined);
   return context.state === 'running' ? context : null;
+}
+
+// iOS starts (or restarts) audio only from inside a tap, and most sounds here come from a timer.
+if (typeof document !== 'undefined') {
+  for (const type of ['pointerup', 'keydown']) {
+    document.addEventListener(
+      type,
+      () => {
+        if (getSettings().sound) audio();
+      },
+      { capture: true, passive: true },
+    );
+  }
 }
 
 /** The click of two tiles: a very short band of noise plus the body's resonance. */

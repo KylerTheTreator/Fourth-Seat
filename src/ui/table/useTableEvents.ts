@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PassDirection, TileId } from '../../core';
+import type { PassDirection, Seat, TileId } from '../../core';
 import type { Claim, GameEvent } from '../../engine/types';
 import type { TableClient, TableUpdate } from '../../session/types';
 import { playSound, vibrate } from '../feedback';
@@ -26,7 +26,7 @@ export interface TableEvents {
   /** The last completed pass, for the animation. */
   passed: { seq: number; direction: PassDirection } | null;
   /** Remember what the viewer claimed, to explain it if they lose the tile. */
-  noteClaim: (claim: Claim) => void;
+  noteClaim: (claim: Claim | null, seat?: Seat) => void;
 }
 
 const NONE: ReadonlySet<TileId> = new Set();
@@ -55,7 +55,9 @@ export function useTableEvents(client: TableClient): TableEvents {
   const [recap, setRecap] = useState<readonly LogLine[]>([]);
   const [received, setReceived] = useState(NONE);
   const [passed, setPassed] = useState<TableEvents['passed']>(null);
-  const claimed = useRef<Claim | null>(null);
+  const claimed = useRef<{ claim: Claim; seat: Seat } | null>(null);
+  /** Pass-and-play: why a player lost a tile, kept until they hold the phone again. */
+  const owed = useRef(new Map<number, string>());
 
   useEffect(
     () =>
@@ -70,6 +72,7 @@ export function useTableEvents(client: TableClient): TableEvents {
         if (newGame) {
           setGame(snapshot.gameNumber);
           claimed.current = null;
+          owed.current.clear();
         }
         // Pass-and-play repeats events for each player, hence the merge by number.
         setLog((old) => {
@@ -88,6 +91,11 @@ export function useTableEvents(client: TableClient): TableEvents {
         if (isRecap) {
           // Several lines get a card above the rack. One line fits in a toast, unless the table shows it anyway.
           const told = lines.filter((line) => line.major || lines.length <= RECAP_LINES).slice(-RECAP_LINES);
+          const why = snapshot.viewer !== null && owed.current.get(snapshot.viewer);
+          if (why) {
+            owed.current.delete(snapshot.viewer!);
+            toast(why, { tone: 'warn', durationMs: 5000 });
+          }
           setRecap(told.length > 1 ? told : []);
           const only = told.length === 1 && events.find((event) => event.seq === told[0].seq);
           if (only && isToastWorthy(only)) toast(told[0].text, { durationMs: 4000 });
@@ -96,8 +104,10 @@ export function useTableEvents(client: TableClient): TableEvents {
         if (snapshot.view === null) setRecap([]);
 
         for (const event of events) {
-          const lost = claimed.current && snapshot.view && describeLostClaim(claimed.current, snapshot.view.seat, event, names);
-          if (lost) toast(lost, { tone: 'warn', durationMs: 5000 });
+          const lost = claimed.current && describeLostClaim(claimed.current.claim, claimed.current.seat, event, names);
+          // Toasts do not show on a handoff screen, and it is that player's business: tell them when they are back.
+          if (lost && snapshot.handoff) owed.current.set(snapshot.playerAtSeat[claimed.current!.seat], lost);
+          else if (lost) toast(lost, { tone: 'warn', durationMs: 5000 });
           // During a handoff the next player gets a recap instead.
           else if (isToastWorthy(event) && !snapshot.handoff) {
             const text = describeEvent(event, names);
@@ -124,8 +134,8 @@ export function useTableEvents(client: TableClient): TableEvents {
     dismissRecap: () => setRecap([]),
     received,
     passed,
-    noteClaim: (claim) => {
-      claimed.current = claim;
+    noteClaim: (claim, seat) => {
+      claimed.current = claim && seat !== undefined ? { claim, seat } : null;
     },
   };
 }

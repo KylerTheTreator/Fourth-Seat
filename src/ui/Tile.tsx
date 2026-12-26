@@ -1,4 +1,4 @@
-import { useInsertionEffect } from 'react';
+import { memo, useInsertionEffect } from 'react';
 import { kindName } from '../core';
 import type { TileId, TileKind } from '../core';
 import { ensureTileSprite, tileSymbol } from './tileArt';
@@ -30,8 +30,8 @@ export interface TileProps {
   className?: string;
 }
 
-/** The one tile component for the whole app (table, editor, tutorial). */
-export function Tile(props: TileProps) {
+/** The one tile component for the whole app (table, editor, tutorial). Memoised: a table holds well over 100. */
+export const Tile = memo(function Tile(props: TileProps) {
   const { kind, id, size = 'md', selected, dimmed, highlighted, fresh, flat, onClick, disabled, hint, className } = props;
   useInsertionEffect(ensureTileSprite, []);
   const symbol = tileSymbol(kind, id);
@@ -68,4 +68,4 @@ export function Tile(props: TileProps) {
       {art}
     </span>
   );
-}
+});

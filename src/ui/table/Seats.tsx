@@ -14,7 +14,7 @@ export function Meld({ exposure, canSwap }: { exposure: Exposure; canSwap?: bool
   // Real tiles first: the group is then easy to name, also when folded.
   const tiles = [...exposure.tiles].sort((a, b) => Number(kindOf(a) === 'J') - Number(kindOf(b) === 'J'));
   return (
-    <span className={`tbl-meld${canSwap ? ' can-swap' : ''}`} data-n={`${tiles.length}${joker ? ' J' : ''}`}>
+    <span className={`tbl-meld${canSwap ? ' can-swap' : ''}${joker ? ' has-joker' : ''}`} data-n={tiles.length}>
       {tiles.map((id) => (
         <Tile key={id} kind={kindOf(id)} id={id} size="xs" flat />
       ))}

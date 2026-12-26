@@ -1,4 +1,4 @@
-import { Button } from '../../ui';
+import { Button } from '../../ui/kit';
 import { applyUpdate, dismissUpdate, usePwa } from '../pwa/register';
 
 export function UpdatePrompt() {

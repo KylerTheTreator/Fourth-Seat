@@ -285,8 +285,8 @@ describe('coming back to the table', () => {
     await play(session);
     session.requestClaim(1);
     await takePhone(1);
+    session.dispose(); // writes the waiting save
     const saved = loadSavedSession()!;
-    session.dispose();
 
     session = restoreSession(saved);
     expectNoRack(now());

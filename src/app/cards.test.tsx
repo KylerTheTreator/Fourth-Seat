@@ -33,7 +33,15 @@ const card = (patch: object) => ({
 });
 const library = (...cards: unknown[]) => JSON.stringify({ v: 1, defaultCardId: 'user:a', cards });
 
-describe('damaged card library', () => {
+/** The app with its screens already fetched: a server render cannot wait for them. */
+async function loadApp() {
+  const { preloadScreens } = await import('./components/lazy');
+  await preloadScreens();
+  return (await import('./App')).App;
+}
+
+// The first test loads the whole app, which alone can pass the default 5 s on a busy machine.
+describe('damaged card library', { timeout: 30_000 }, () => {
   it.each([
     ['not JSON', '{'],
     ['a number', '7'],
@@ -43,7 +51,7 @@ describe('damaged card library', () => {
     ['a card with broken hands', library(card({ hands: [{ ...hand, groups: [{ size: 99 }] }] }))],
   ])('%s: home and new game still render, with the practice card', async (_name, raw) => {
     store.set('amj.cards.v1', raw);
-    const { App } = await import('./App');
+    const App = await loadApp();
     const render = (route: Route) => {
       location.hash = href(route);
       return renderToStaticMarkup(<App />);
@@ -54,7 +62,7 @@ describe('damaged card library', () => {
 
   it('preselects the library default', async () => {
     store.set('amj.cards.v1', library(card({})));
-    const { App } = await import('./App');
+    const App = await loadApp();
     location.hash = href({ name: 'newGame' });
     expect(renderToStaticMarkup(<App />)).toContain('<option value="user:a" selected="">Mine</option>');
   });

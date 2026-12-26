@@ -153,7 +153,7 @@ export function describeStatus(snapshot: TableSnapshot): Status {
     }
     case 'gameOver':
       return phase.result.type === 'mahjong'
-        ? { title: `${names[phase.result.winner]} won`, detail: 'Every rack is open' }
+        ? { title: `${names[phase.result.winner]} won`, detail: 'See the result for everyone’s tiles' }
         : { title: 'Wall game', detail: 'Nobody won this one' };
   }
 }
