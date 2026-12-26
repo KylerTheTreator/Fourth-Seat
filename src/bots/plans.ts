@@ -28,15 +28,20 @@ export interface ExposedShape {
   size: number;
 }
 
-const cache = new WeakMap<Card, Plans>();
+/** Plans per card and exposures. The full set (key '') is kept; the small ones after exposures come and go. */
+const cache = new WeakMap<Card, Map<string, Plans>>();
+const REMEMBERED = 32;
 
 /** Every plan that contains all the exposures as whole groups. With exposures, concealed hands are out. */
 export function plansFor(card: Card, exposures: readonly ExposedShape[] = []): Plans {
-  if (exposures.length > 0) return build(card, exposures);
-  let plans = cache.get(card);
+  let known = cache.get(card);
+  if (!known) cache.set(card, (known = new Map()));
+  const key = exposures.map((e) => e.kind + e.size).sort().join();
+  let plans = known.get(key);
   if (!plans) {
     plans = build(card, exposures);
-    cache.set(card, plans);
+    if (known.size > REMEMBERED) known.delete([...known.keys()].find((k) => k !== '')!);
+    known.set(key, plans);
   }
   return plans;
 }

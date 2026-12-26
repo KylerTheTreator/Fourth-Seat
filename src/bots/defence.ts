@@ -24,8 +24,11 @@ export interface Danger {
  * the wall. Rough fit to bot-vs-bot games.
  */
 export function readiness(exposedTiles: number, progress: number): number {
-  const byExposure = exposedTiles === 0 ? 0.12 : exposedTiles <= 5 ? 0.22 : exposedTiles <= 8 ? 0.4 : 0.6;
-  return byExposure * Math.min(1, 0.05 + 1.3 * progress);
+  // Four groups shown: one concealed tile, nearly always waiting for its partner.
+  if (exposedTiles >= 12) return 0.95;
+  const byExposure = exposedTiles === 0 ? 0.12 : exposedTiles <= 5 ? 0.22 : exposedTiles <= 8 ? 0.5 : 0.6;
+  const ready = byExposure * Math.min(1, 0.05 + 1.3 * progress);
+  return exposedTiles >= 9 ? Math.max(0.4, ready) : ready;
 }
 
 /** Kinds this player let go by, or threw away, since its rack last changed: it cannot be waiting for them. */
@@ -92,7 +95,7 @@ function read(plans: Plans, live: Int8Array, thrown: Uint8Array): Reading | null
 const EARLY = 0.25;
 const NOTHING_THROWN = new Uint8Array(KIND_COUNT);
 
-export function assessDanger({ view, card, knowledge }: Mind): Danger {
+export function assessDanger({ view, card, knowledge, profile }: Mind): Danger {
   const { live } = knowledge;
   const wins = new Float64Array(KIND_COUNT);
   const cost = new Float64Array(KIND_COUNT);
@@ -103,7 +106,8 @@ export function assessDanger({ view, card, knowledge }: Mind): Danger {
 
   for (const seat of SEATS) {
     const other = view.seats[seat];
-    if (seat === view.seat || other.dead) continue;
+    const exposed = 13 - other.rackCount;
+    if (seat === view.seat || other.dead || exposed < profile.wary) continue;
     const thrown = new Uint8Array(KIND_COUNT);
     for (const d of view.discards) if (d.by === seat && d.claimedBy === null) thrown[kindAt(d.tile)] = 1;
 
@@ -113,7 +117,7 @@ export function assessDanger({ view, card, knowledge }: Mind): Danger {
     else reading = hidden === undefined ? (hidden = read(plansFor(card), live, NOTHING_THROWN)) : hidden;
     if (!reading) continue;
 
-    const ready = readiness(13 - other.rackCount, progress);
+    const ready = readiness(exposed, progress);
     const refused = refusedBy(view, seat);
     for (let k = 0; k < NATURAL_KINDS; k++) {
       const doubt = other.exposures.length === 0 && thrown[k] ? 0.25 : 1;
