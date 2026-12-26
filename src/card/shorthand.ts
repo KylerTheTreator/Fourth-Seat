@@ -54,7 +54,7 @@ export function cardFrom(info: Pick<Card, 'id' | 'name' | 'description'>, sectio
     schemaVersion: 1,
     id: info.id,
     name: info.name,
-    author: 'American Mahjong app',
+    author: 'Fourth Seat',
     description: info.description,
     sections: sections.map(([id, name]) => ({ id, name })),
     hands: sections.flatMap(([section, , rows]) =>

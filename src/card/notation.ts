@@ -132,8 +132,8 @@ export function describeHand(hand: CardHand): string {
     else if (numberSuits.length === 2) parts.push('dragon of the third suit');
     else parts.push(opposite === 1 ? 'an opposite dragon' : 'both opposite dragons');
   }
-  if (anyDragons > 0) parts.push(anyDragons === 1 ? 'any dragon' : `any ${anyDragons} dragons`);
-  if (p.windVars.length > 0) parts.push(p.windVars.length === 1 ? 'any wind' : `any ${p.windVars.length} winds`);
+  if (anyDragons > 0) parts.push(anyDragons === 1 ? 'any dragon' : `${anyDragons === 3 ? 'all' : 'any'} ${anyDragons} dragons`);
+  if (p.windVars.length > 0) parts.push(p.windVars.length === 1 ? 'any wind' : `${p.windVars.length === 4 ? 'all' : 'any'} ${p.windVars.length} winds`);
   if (hand.groups.some((g) => g.tile.t === 'zero' || (g.tile.t === 'dragon' && 'dragon' in g.tile && g.tile.dragon === 'white'))) {
     parts.push('0 is Soap');
   }
