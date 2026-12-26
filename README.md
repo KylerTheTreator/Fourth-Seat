@@ -77,6 +77,7 @@ npm ci              # install
 npm run dev         # local server with live reload
 npm run typecheck   # TypeScript
 npm test            # unit tests
+npm run e2e         # build, then play it in headless Edge (screenshots in design/shots/e2e/)
 npm run build       # production build into dist/
 npm run preview     # serve the built app (needed to try offline mode)
 node scripts/make-icons.mjs   # regenerate app icons from src/assets/brand/

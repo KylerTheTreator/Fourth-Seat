@@ -52,6 +52,7 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
   let moves = 0;
   let waited = 0;
   let turn = 0;
+  let declined = false; // the table warned that a call would kill the hand
   while (moves < maxMoves) {
     const state = await page.evaluate(look);
     if (stopWhen?.(state, moves)) return { done: false, stopped: true, moves, seen };
@@ -76,6 +77,11 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
     try {
       switch (state.at) {
         case 'dialog': {
+          if (state.title === 'Call anyway?') {
+            declined = true;
+            await page.getByRole('button', { name: 'Go back' }).click();
+            break;
+          }
           const confirm = page.getByRole('button', { name: /^(Discard|Discard it|Mahjong!|Got it)$/ }).last();
           if (await confirm.isVisible()) await confirm.click();
           else await page.keyboard.press('Escape');
@@ -101,7 +107,8 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
           }
           break;
         case 'call':
-          await page.click(`[data-anchor="${state.mahjong ? 'mahjong' : state.call && call ? 'call' : 'claim-pass'}"]`);
+          await page.click(`[data-anchor="${state.mahjong ? 'mahjong' : state.call && call && !declined ? 'call' : 'claim-pass'}"]`);
+          declined = false;
           break;
         case 'claims':
           await page.getByRole('button', { name: 'Nobody wants it' }).click();

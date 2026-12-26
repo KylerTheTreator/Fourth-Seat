@@ -85,7 +85,8 @@ export async function withBrowser(scenario) {
   return findings;
 }
 
-export const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+/** JPEG, to keep the committed pictures small. */
+export const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 65 });
 
 /**
  * Layout problems on the current screen: sideways scrolling, and controls that are off-screen or covered. Controls
@@ -117,6 +118,8 @@ export async function layoutProblems(page) {
         continue;
       }
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      // A passing toast, or the shade behind a prompt that must be answered first, covers things on purpose.
+      if (top?.closest('.ui-toast, .tbl-scrim')) continue;
       if (top && !element.contains(top) && !top.contains(element) && !top.closest('label')?.contains(element)) {
         out.push(`covered: "${name}" by .${String(top.className?.baseVal ?? top.className).split(' ')[0] || top.tagName}`);
       }
