@@ -1,5 +1,5 @@
 /** Whole-card editing: details, sections and the list of hands. One hand at a time opens in HandEditor. */
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BUNDLED_CARDS, handNote } from '../../card';
 import type { Card, CardHand, CardSection } from '../../card';
 import { href, parseHash } from '../../shared';
@@ -13,7 +13,7 @@ import {
   removeSection, renameSection, startsWithAnyNumbers, updateHand,
 } from './cardOps';
 import { canonicalSuits } from './handDraft';
-import { copyCard, dispatchLibrary, getLibrary, libraryUnsaved, newCard, uniqueName } from './library';
+import { copyCard, dispatchLibrary, getLibrary, libraryUnsaved, newCard, subscribeLibrary, uniqueName } from './library';
 import { LIMITS } from './shape';
 import { cardWarnings, handProblems, isPlayableHand, unplayableReason } from './validation';
 
@@ -79,6 +79,7 @@ function Editor({ initial }: { initial: Card }) {
   // The whole-card check may lag behind the keys.
   const settled = useDeferredValue(card);
   const warnings = useMemo(() => cardWarnings(settled), [settled]);
+  const refusal = useMemo(() => (handId ? null : unplayableReason(settled)), [settled, handId]);
 
   // Back on the list, stay at the hand that was just edited instead of the top of a long card.
   const [lastHand, setLastHand] = useState<string | null>(handId);
@@ -104,7 +105,7 @@ function Editor({ initial }: { initial: Card }) {
 
   const persist = (next: Card) => {
     setCard(next);
-    dispatchLibrary({ type: 'save', card: next });
+    dispatchLibrary({ type: 'save', card: next }, { later: true });
     const url = href({ name: 'cardEditor', cardId: next.id });
     if (location.hash !== url && parseHash(location.hash).name === 'cardEditor') history.replaceState(history.state, '', url);
   };
@@ -188,7 +189,7 @@ function Editor({ initial }: { initial: Card }) {
       Undo
     </button>
   );
-  const unsaved = libraryUnsaved() && <Notice>Could not save on this device. Share the card to keep it.</Notice>;
+  const unsaved = useSyncExternalStore(subscribeLibrary, libraryUnsaved, libraryUnsaved) && <Notice>Could not save on this device. Share the card to keep it.</Notice>;
 
   const open = card.hands.find((h) => h.id === handId);
   if (open) {
@@ -244,7 +245,7 @@ function Editor({ initial }: { initial: Card }) {
   }
 
   const unfinished = card.hands.filter((h) => !isPlayableHand(h));
-  const refused = card.hands.length > unfinished.length ? unplayableReason(card) : null;
+  const refused = card.hands.length > unfinished.length ? refusal : null;
   const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' });
   // Carry on where typing stopped: the section of the last hand opened, else the last section with hands.
   const current =

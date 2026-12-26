@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, memo, useCallback, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { handNotation, handNote } from '../../card';
 import type { Card, CardHand, HandAnalysis } from '../../card';
 import { Tile } from '../Tile';
@@ -79,8 +80,70 @@ function HandDetail({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysi
   );
 }
 
+interface HandRowProps {
+  hand: CardHand;
+  dead: boolean;
+  away?: number;
+  highlighted: boolean;
+  expandable: boolean;
+  open: boolean;
+  /** Only for the open hand: it is a new object after every move, and would redraw the whole card. */
+  analysis?: HandAnalysis;
+  /** Stable, like every other prop of an unchanged hand. Undefined: the hand cannot be tapped. */
+  onTap?: (hand: CardHand) => void;
+}
+
+/** One line of the card. Redrawn only when something about this hand changes. */
+const HandRow = memo(function HandRow(props: HandRowProps) {
+  const { hand, dead, away, highlighted, expandable, open, analysis, onTap } = props;
+  const classes = ['cv-hand'];
+  if (highlighted) classes.push('cv-highlight');
+  if (dead) classes.push('cv-dead');
+  if (open) classes.push('cv-open');
+  const body = (
+    <>
+      <HandNotationLine hand={hand} />
+      <span className="cv-score">
+        {hand.value}
+        <span className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}>
+          <span aria-hidden="true">{hand.concealed ? 'C' : 'X'}</span>
+          <span className="ui-sr">{hand.concealed ? 'concealed' : 'may be exposed'}</span>
+        </span>
+      </span>
+      <span className="cv-note">{handNote(hand)}</span>
+      {dead ? (
+        <span className="cv-away">not possible</span>
+      ) : (
+        away !== undefined && (
+          <>
+            <span className={away <= 3 ? 'cv-away cv-near' : 'cv-away'}>{away === 0 ? 'Mahjong' : `${away} away`}</span>
+            <span className="cv-meter" aria-hidden="true" style={{ '--have': 14 - away } as CSSProperties} />
+          </>
+        )
+      )}
+    </>
+  );
+  return (
+    <li>
+      {onTap ? (
+        <button
+          type="button"
+          className={classes.join(' ')}
+          aria-expanded={expandable ? open : undefined}
+          onClick={() => onTap(hand)}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className={classes.join(' ')}>{body}</div>
+      )}
+      {open && <HandDetail hand={hand} analysis={analysis} />}
+    </li>
+  );
+});
+
 /** Read-only paper-style card, shared by table, library, editor and tutorial. Owner: Card editor team. */
-export function CardView({
+export const CardView = memo(function CardView({
   card,
   highlight,
   dimmed,
@@ -100,6 +163,12 @@ export function CardView({
   const active = used.some((s) => s.section.id === filter) ? filter : null;
   const shown = active ? used.filter((s) => s.section.id === active) : used;
   const tappable = expandable || !!onSelectHand;
+  const tapped = useRef((_hand: CardHand) => {});
+  tapped.current = (hand) => {
+    if (expandable) setOpenId(openId === hand.id ? null : hand.id);
+    onSelectHand?.(hand);
+  };
+  const onTap = useCallback((hand: CardHand) => tapped.current(hand), []);
 
   return (
     <section className="cv-card" aria-label={card.name}>
@@ -130,62 +199,18 @@ export function CardView({
               {hands.map((hand) => {
                 const open = expandable && openId === hand.id;
                 const mine = analyses.get(hand.id);
-                const dead = mine?.possible === false || !!dimmed?.includes(hand.id);
-                const away = mine?.distance ?? tilesAway?.[hand.id];
-                const classes = ['cv-hand'];
-                if (highlight?.includes(hand.id)) classes.push('cv-highlight');
-                if (dead) classes.push('cv-dead');
-                if (open) classes.push('cv-open');
-                const body = (
-                  <>
-                    <HandNotationLine hand={hand} />
-                    <span className="cv-score">
-                      {hand.value}
-                      <span
-                        className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}
-                      >
-                        <span aria-hidden="true">{hand.concealed ? 'C' : 'X'}</span>
-                        <span className="ui-sr">{hand.concealed ? 'concealed' : 'may be exposed'}</span>
-                      </span>
-                    </span>
-                    <span className="cv-note">{handNote(hand)}</span>
-                    {dead ? (
-                      <span className="cv-away">not possible</span>
-                    ) : (
-                      away !== undefined && (
-                        <>
-                          <span className={away <= 3 ? 'cv-away cv-near' : 'cv-away'}>
-                            {away === 0 ? 'Mahjong' : `${away} away`}
-                          </span>
-                          <span className="cv-meter" aria-hidden="true">
-                            {Array.from({ length: 14 }, (_, i) => (
-                              <i key={i} className={i < 14 - away ? 'cv-on' : undefined} />
-                            ))}
-                          </span>
-                        </>
-                      )
-                    )}
-                  </>
-                );
                 return (
-                  <li key={hand.id}>
-                    {tappable ? (
-                      <button
-                        type="button"
-                        className={classes.join(' ')}
-                        aria-expanded={expandable ? open : undefined}
-                        onClick={() => {
-                          if (expandable) setOpenId(open ? null : hand.id);
-                          onSelectHand?.(hand);
-                        }}
-                      >
-                        {body}
-                      </button>
-                    ) : (
-                      <div className={classes.join(' ')}>{body}</div>
-                    )}
-                    {open && <HandDetail hand={hand} analysis={mine} />}
-                  </li>
+                  <HandRow
+                    key={hand.id}
+                    hand={hand}
+                    dead={mine?.possible === false || !!dimmed?.includes(hand.id)}
+                    away={mine?.distance ?? tilesAway?.[hand.id]}
+                    highlighted={!!highlight?.includes(hand.id)}
+                    expandable={expandable}
+                    open={open}
+                    analysis={open ? mine : undefined}
+                    onTap={tappable ? onTap : undefined}
+                  />
                 );
               })}
             </ul>
@@ -194,4 +219,4 @@ export function CardView({
       </div>
     </section>
   );
-}
+});
