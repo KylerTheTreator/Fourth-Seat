@@ -1,68 +1,20 @@
 /**
- * Public API of the rules engine.  Owner: Engine team.  Stubs until the Engine team lands.
+ * Public API of the rules engine.  Owner: Engine team.
+ * Pure and deterministic; see types.ts for the contract and docs/RULES.md for behaviour.
+ *
+ *  createGame(options, seed)   shuffle, deal, first Charleston pass
+ *  applyAction(state, action)  validate and apply one action; never throws on bad input, never mutates `state`
+ *  legalActions(state, seat)   what `seat` can do now
+ *  viewFor / tableViewFor      redacted views for one seat / for the public screen
+ *  redactEvent(event, seat)    the same for events
+ *  pendingSeats(state)         seats the game waits for. Host-side only: during a call window this is secret. Empty in
+ *                              two cases: gameOver, or a call window nobody can use, which needs 'closeCallWindow'
+ *  scoreWin(input)             payments for a win
  */
-import { notImplemented } from '../core';
-import type { Seat } from '../core';
-import type {
-  Action, ActionResult, GameEvent, GameOptions, GameState, HouseRules, LegalAction, ScoreInput, ScoreResult, SeatView,
-  TableView,
-} from './types';
-
 export * from './types';
-
-/** Standard American rules. Hosts override individual fields. */
-export const DEFAULT_RULES: Readonly<HouseRules> = {
-  secondCharleston: true,
-  blindPass: true,
-  courtesyPass: true,
-  deadHandMode: 'auto',
-  deadHandJokersExchangeable: true,
-  mahjongMode: 'guarded',
-  dealerStaysOnWallGame: false,
-  hotWall: false,
-  blanks: 0,
-  atomic: false,
-};
-
-/** Shuffle, deal and return a state ready for the first Charleston pass. Same options + seed = same game. */
-export function createGame(_options: GameOptions, _seed: string): GameState {
-  return notImplemented('Engine', 'createGame');
-}
-
-/** Validate and apply one action. Never throws on bad input and never mutates `state`. */
-export function applyAction(_state: GameState, _action: Action): ActionResult {
-  return notImplemented('Engine', 'applyAction');
-}
-
-/** What `seat` can do right now. */
-export function legalActions(_state: GameState, _seat: Seat): LegalAction[] {
-  return notImplemented('Engine', 'legalActions');
-}
-
-/** Redacted view for one seat. */
-export function viewFor(_state: GameState, _seat: Seat): SeatView {
-  return notImplemented('Engine', 'viewFor');
-}
-
-/** What everyone at the table can see (pass-and-play public screen). */
-export function tableViewFor(_state: GameState): TableView {
-  return notImplemented('Engine', 'tableViewFor');
-}
-
-/** Hide from an event whatever `seat` may not see; null = keep only what is public. */
-export function redactEvent(_event: GameEvent, _seat: Seat | null): GameEvent {
-  return notImplemented('Engine', 'redactEvent');
-}
-
-/**
- * Seats the game is waiting for. Host-side only: during a call window this is secret. Empty in two cases:
- * gameOver, or a call window nobody can use, which needs 'closeCallWindow'.
- */
-export function pendingSeats(_state: GameState): Seat[] {
-  return notImplemented('Engine', 'pendingSeats');
-}
-
-/** Payments for a win. */
-export function scoreWin(_input: ScoreInput): ScoreResult {
-  return notImplemented('Engine', 'scoreWin');
-}
+export { DEFAULT_RULES } from './rules';
+export { createGame, pendingSeats } from './state';
+export { applyAction } from './apply';
+export { legalActions } from './legal';
+export { redactEvent, tableViewFor, viewFor } from './view';
+export { scoreWin } from './score';
