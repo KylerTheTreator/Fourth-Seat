@@ -6,8 +6,8 @@ import { getToasts } from '../ui/kit/toastStore';
 import type { GuestRoom } from './guestRoom';
 import type { HostTable } from './hostRoom';
 import { IDLE_MOVE_MS } from './protocol';
-import { NetError } from './types';
-import { advance, clientsOf, isOver, playRound, startedTable } from './testing/kit';
+import { NetError, PROTOCOL_VERSION } from './types';
+import { CODE, addGuest, advance, clientsOf, isOver, playRound, startedTable, token } from './testing/kit';
 import { hostClient } from './ui/tables';
 
 vi.mock('../bots', async (load) => {
@@ -132,20 +132,56 @@ describe('an idle but connected guest', () => {
   });
 });
 
-describe('the wait starts over', () => {
-  it('when the guest does anything, even something refused', async () => {
+describe('only a move ends the wait', () => {
+  const across = { type: 'charleston', direction: 'across' };
+
+  it('not refused actions or holding the timer', async () => {
     const { table, guests } = await startedTable(1);
     await playRound([table]);
-    await advance(IDLE_MOVE_MS - 10_000);
-    const answer = guests[0].client!.submit({ type: 'pass', seat: 1, tiles: [], blind: 0 });
-    await advance();
-    expect(await answer).toMatchObject({ ok: false });
-    await advance(IDLE_MOVE_MS - 5_000);
-    expect(isReady(table, 1)).toBe(false);
-    await advance(5_000 + LOOK);
-    expect(phaseOf(table)).toMatchObject({ direction: 'across' });
+    for (let waited = 0; waited < IDLE_MOVE_MS; waited += 10_000) {
+      expect(phaseOf(table)).toMatchObject({ direction: 'right' });
+      const answer = guests[0].client!.submit({ type: 'pass', seat: 1, tiles: [], blind: 0 });
+      guests[0].client!.holdTimer();
+      await advance(10_000);
+      expect(await answer).toMatchObject({ ok: false });
+    }
+    await advance(LOOK);
+    expect(phaseOf(table)).toMatchObject(across);
   });
 
+  it('not leaving and coming back', async () => {
+    // Slow bots: there is time to come back before the covering one has moved.
+    const { network, table } = await startedTable(1, { speed: 'slow' });
+    await playRound([table]);
+    for (let waited = 0; waited < IDLE_MOVE_MS - 10_000; waited += 10_000) {
+      expect(phaseOf(table)).toMatchObject({ direction: 'right' });
+      const link = await network.join(CODE);
+      link.send({ type: 'hello', protocol: PROTOCOL_VERSION, name: 'Guest 1', token: token(1) });
+      await advance(9_900);
+      link.send({ type: 'leave' });
+      await advance(100);
+    }
+    await addGuest(network, 'Guest 1', 1);
+    expect(phaseOf(table)).toMatchObject({ direction: 'right' });
+    await advance(10_000 + LOOK);
+    expect(phaseOf(table)).toMatchObject(across);
+  });
+
+  it('but a move made in time does', async () => {
+    const { table, guests } = await startedTable(1);
+    const heard = listen(table, guests);
+    await playRound([table]);
+    await advance(IDLE_MOVE_MS - 5_000);
+    await playRound(clientsOf(table, guests).slice(1));
+    expect(phaseOf(table)).toMatchObject(across);
+    await playRound([table]);
+    await advance(IDLE_MOVE_MS - 5_000);
+    expect(phaseOf(table)).toMatchObject(across);
+    expect(heard).toEqual([]);
+  });
+});
+
+describe('the wait starts over', () => {
   it('when the host pauses, and does not run meanwhile', async () => {
     const { table } = await startedTable(1);
     await playRound([table]);
@@ -169,7 +205,7 @@ describe('the wait starts over', () => {
 });
 
 describe('together with a dropped link', () => {
-  it('leaves a dropped guest to the cover, and gives a returning one the full time', async () => {
+  it('leaves a dropped guest to the cover, who comes back to the rest of the wait', async () => {
     const { network, table, guests } = await startedTable(1);
     const heard = listen(table, guests);
     await playRound([table]);
@@ -179,14 +215,10 @@ describe('together with a dropped link', () => {
     network.mute(network.joined[0]);
     await advance(25_000);
     expect(isReady(table, 1)).toBe(false);
-    // Back just before the bot would have come, and past the idle limit.
+    // Back just before the bot would have come. The limit passes meanwhile, so the idle move follows at once.
     network.failWith = null;
     await advance(10_000);
     expect(table.getSnapshot().players[1]).toMatchObject({ kind: 'remote', connected: true });
-    await advance(IDLE_MOVE_MS - 15_000);
-    expect(isReady(table, 1)).toBe(false);
-    expect(heard).toEqual([]);
-    await advance(15_000 + LOOK);
     expect(phaseOf(table)).toMatchObject({ direction: 'across' });
     expect(heard).toEqual(['host:1', 'guest1:1']);
   });

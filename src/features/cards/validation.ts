@@ -1,5 +1,5 @@
 /** Live hand and card checks, on top of the card module's validator. */
-import { validateCard, validateHand } from '../../card';
+import { tooManyVariants, validateCard, validateHand } from '../../card';
 import type { Card, CardHand } from '../../card';
 
 export const tileCount = (hand: Pick<CardHand, 'groups'>): number =>
@@ -27,31 +27,8 @@ export function handProblems(hand: CardHand): readonly HandProblem[] {
 
 export const isPlayableHand = (hand: CardHand): boolean => handProblems(hand).every((p) => p.severity !== 'error');
 
-/** `validateCard` refuses cards beyond this; it checks after the work, so untrusted cards are measured first. */
-const MAX_VARIANTS = 500_000;
-
-/** Ways to fill in the placeholders of a hand; an upper bound. */
-function variantBound(hand: CardHand): number {
-  const seen = new Set<string>();
-  let ways = 1;
-  const choose = (key: string, from: number) => {
-    if (seen.has(key)) return;
-    const used = [...seen].filter((k) => k[0] === key[0]).length;
-    seen.add(key);
-    ways *= Math.max(1, from - used);
-  };
-  for (const { tile } of hand.groups) {
-    if ('suit' in tile && tile.suit.length === 1) choose(`s${tile.suit}`, 3);
-    if (tile.t === 'number' && typeof tile.n !== 'number') choose(`n${tile.n.v}`, 9);
-    if (tile.t === 'wind' && tile.wind.length > 1) choose(`w${tile.wind}`, 4);
-    if (tile.t === 'dragon' && 'dragon' in tile && tile.dragon.startsWith('any')) choose(`d${tile.dragon}`, 3);
-  }
-  return ways;
-}
-
-/** A made-up card that would freeze the app: far beyond any real one. */
-export const isTooComplex = (card: Card): boolean =>
-  card.hands.reduce((total, hand) => total + variantBound(hand), 0) > MAX_VARIANTS;
+/** A made-up card that would freeze the app: far beyond any real one. Quick, so ask it before validating. */
+export const isTooComplex = (card: Card): boolean => tooManyVariants(card.hands);
 
 /** Card-wide warnings that only `validateCard` knows about (e.g. the same hand written twice), keyed by hand id. */
 export function cardWarnings(card: Card): Map<string, string> {

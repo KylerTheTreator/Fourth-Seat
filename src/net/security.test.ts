@@ -5,7 +5,7 @@ import { SEATS } from '../core';
 import { parseAction, parseGuestMessage, parseHostMessage, parseRoomCode, makeRoomCode } from './protocol';
 import { PROTOCOL_VERSION } from './types';
 import type { NetMessage, Transport } from './types';
-import { CODE, addGuest, advance, openRoom, startOptions, token } from './testing/kit';
+import { CODE, addGuest, advance, openRoom, startOptions, startedTable, token } from './testing/kit';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -111,6 +111,26 @@ describe('parsing', () => {
     expect(parseGuestMessage({ type: 'hello', protocol: 1, name: 'A', token: 'short' })).toBeNull();
     expect(parseHostMessage({ type: 'update', seq: 1, full: true, update: { events: [], snapshot: {} } })).toBeNull();
     expect(parseHostMessage({ type: 'rejected', reason: 'because' })).toBeNull();
+  });
+
+  it('refuses a table that would swamp the guest, and tidies names', async () => {
+    const { table } = await startedTable(1);
+    const snapshot = JSON.parse(JSON.stringify(table.getSnapshot()));
+    const parse = (change: (s: any) => void) => {
+      const s = structuredClone(snapshot);
+      change(s);
+      return parseHostMessage({ type: 'update', seq: 1, full: true, timerRemainingMs: null, update: { seat: 0, recap: false, events: [], snapshot: s } });
+    };
+    expect(parse(() => {})).not.toBeNull();
+    expect(parse((s) => (s.table.seats[2].rackCount = 100_000_000))).toBeNull();
+    expect(parse((s) => (s.view.seats[2].rackCount = 100_000_000))).toBeNull();
+    expect(parse((s) => delete s.table.phase)).toBeNull();
+    expect(parse((s) => (s.table.seats[1] = null))).toBeNull();
+    expect(parse((s) => (s.table.seats[1].exposures = [{}]))).toBeNull();
+    expect(parse((s) => (s.history = Array(5_000).fill({ deltas: [0, 0, 0, 0] })))).toBeNull();
+    expect(parse((s) => (s.history = [null]))).toBeNull();
+    const named = parse((s) => (s.players[2].name = `\u202E${'x'.repeat(5_000)}`));
+    expect(named?.type === 'update' && named.update.snapshot.players[2].name).toMatch(/^x{1,40}$/);
   });
 
   it('reads room codes the way people type them', () => {

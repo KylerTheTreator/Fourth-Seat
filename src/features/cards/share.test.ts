@@ -10,6 +10,25 @@ const big = {
 };
 
 describe('share codes', () => {
+  it('joins a wrapped code, and is quick with a very long run of spaces', async () => {
+    expect(extractCode('see amj1z.AB\r\n  CD-E\n_F "end"')).toBe('amj1z.ABCD-E_F');
+    expect(extractCode('amj1z.AB CD !x yz')).toBe('amj1z.ABCD');
+    expect(extractCode('amj1z.AB CD', false)).toBe('amj1z.AB');
+    const started = performance.now();
+    expect(await decodeCard(`amj1z.A${' '.repeat(390_000)}!`)).toMatchObject({ ok: false });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+  it('refuses a card no game would accept', async () => {
+    const wild = [
+      ...(['a', 'b', 'c'] as const).map((suit) => ({ size: 1, tile: { t: 'number', suit, n: { v: 'x' } } })),
+      ...(['any1', 'any2', 'any3', 'any4'] as const).map((wind) => ({ size: 1, tile: { t: 'wind', wind } })),
+      ...(['any1', 'any2', 'any3'] as const).map((dragon) => ({ size: 2, tile: { t: 'dragon', dragon } })),
+      { size: 1, tile: { t: 'flower' } },
+    ];
+    const hands = Array.from({ length: 20 }, (_, i) => ({ ...EXAMPLE_CARD.hands[0], id: `h${i}`, groups: wild }));
+    expect(await decodeCard(JSON.stringify({ ...card, hands }))).toMatchObject({ ok: false, error: expect.stringContaining('too many hands') });
+  });
+
   it('round-trips through code, link and JSON', async () => {
     const code = await encodeCard(card);
     expect(code).toMatch(/^amj1z\.[\w-]+$/);

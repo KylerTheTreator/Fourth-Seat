@@ -74,7 +74,8 @@ their own view (`HostRoom.checkIdle`). Tests: `src/net/idle.test.ts`.
 
 - The controller is not swapped: the host answers the session's open request, as the guest's message would, in one
   synchronous step. So it cannot overlap with a drop, the cover, or the guest's own late move.
-- Any action from the guest, a rejoin, a pause, or the host's device sleeping starts the wait again.
+- Only a move ends the wait. A pause by the host, or the host's device sleeping, starts it again; refused actions, holding
+  the timer, dropping and coming back do not (see batch 5).
 - After a call or an exchange the bot also finishes that turn.
 - Known limit: the host only sees moves sent, so someone still choosing tiles after that time counts as idle.
 
@@ -103,3 +104,23 @@ All with throwaway tests in happy-dom or plain vitest; random, so not proof.
   found that leaves a player stuck or shows a rack to the wrong person in pass-and-play. Log lines and toasts still use
   public information only, and no lesson step waits on a guarded button.
 - Not wired yet: nothing outside `src/bots` calls `prepareBots` or passes `temper`. Bots work without both.
+
+## Batch 5: docs/review/SECURITY.md
+
+Checked by running the old code on a laptop first.
+
+| Item | Before | Now |
+|---|---|---|
+| 1.1 heading regex | about 4,000 characters froze the page for 138 s | line limit first, no regex for `==`, U+2028/2029 end a line |
+| 1.2 spaces in a code | 7 s for 40,000 spaces, 4 times that for twice as many | linear |
+| 2.4 impossible hands | 150 ms per hand, not counted: about 30 s for 200 | counted before they are tried |
+| 1.3 two limits | 500,000 on import, 100,000 in games | one limit, `tooManyVariants` in src/card |
+| 2.1 idle clock | restarted by refused actions, `holdTimer` and rejoining | only a move ends the wait |
+| 2.3 host updates | `rackCount`, history and names unchecked | seats, exposures, discards, phase type, history and names checked |
+
+- 2.1, second half, open: the host still cannot remove a guest during a game. That needs a button.
+- 2.3, partly open: events, legal moves and the details of a phase are still trusted. A modified host can make the guest's
+  table fail (the error screen catches it), but no longer through the counts above.
+- 3.1, no change: in the current build the page's two asset links match the service worker's test and are both in its list,
+  and every listed file exists. Only a change of `base` or of the asset folder would break it.
+- 2.2 and the other LOW items: not done.
