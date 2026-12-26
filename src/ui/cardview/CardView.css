@@ -82,9 +82,6 @@
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
-.cv-token {
-  white-space: pre-wrap;
-}
 /* Underlines tell the suits apart without colour. */
 .cv-suit1 {
   color: var(--cv-suit1);

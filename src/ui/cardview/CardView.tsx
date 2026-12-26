@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { Card, CardHand } from '../../card';
 import { Tile } from '../Tile';
 import { exampleGroups, handNote, handTokens } from './notation';
@@ -25,10 +25,10 @@ export function HandNotationLine({ hand }: { hand: CardHand }) {
   return (
     <span className="cv-notation">
       {tokens.map((token, i) => (
-        <span key={i} className={`cv-token cv-${token.color}${token.joined ? ' cv-joined' : ''}`}>
+        <Fragment key={i}>
           {token.joined || i === 0 ? '' : ' '}
-          {token.text}
-        </span>
+          <span className={`cv-token cv-${token.color}`}>{token.text}</span>
+        </Fragment>
       ))}
     </span>
   );
