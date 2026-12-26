@@ -8,8 +8,9 @@
  *   a b c            1st / 2nd / 3rd suit colour (default a)     .bam .crak .dot   that exact suit
  *   ~  ^             digits are placeholders: x (or y) + digit - 1
  *   *  *2 *3 *4      any wind (W*) or any dragon (D*), the 2nd one, ...
+ * Rare: `3<x-1>` is three of (x - 1), for offsets a digit cannot show; `_` joins two groups that would merge (0_0).
  */
-import type { HandGroup, SuitRef, TilePattern } from '../../card';
+import type { HandGroup, NumberRef, SuitRef, TilePattern } from '../../card';
 import type { TileNumber } from '../../core';
 
 export type ParsedHandText = { ok: true; groups: HandGroup[] } | { ok: false; error: string };
@@ -22,16 +23,20 @@ interface Marks {
   any?: number;
 }
 interface Run {
+  /** '#' = a number written out as <x-1>; see `n`. */
   char: string;
   size: number;
+  n?: NumberRef;
 }
 
-const takesSuit = (char: string) => /[1-9D]/.test(char);
+const takesSuit = (char: string) => /[1-9D#]/.test(char);
+const EXPLICIT = /^([1-6])<([xy])(?:([+-])([1-8]))?>/i;
 const MARK = /^(\.(?:bam|crak|dot)|[abc]|~|\^|\*[1-4]?)/i;
 
 class TextError extends Error {}
 
-function tileFor({ char }: Run, marks: Marks): TilePattern {
+function tileFor({ char, n }: Run, marks: Marks): TilePattern {
+  if (n !== undefined) return { t: 'number', suit: marks.suit ?? 'a', n };
   if (char >= '1' && char <= '9') {
     const suit = marks.suit ?? 'a';
     const digit = Number(char) as TileNumber;
@@ -79,6 +84,19 @@ function parseWord(word: string): HandGroup[] {
 
   while (at < word.length) {
     const char = word[at].toUpperCase();
+    const explicit = EXPLICIT.exec(word.slice(at));
+    if (explicit) {
+      const v = explicit[2].toLowerCase() as 'x' | 'y';
+      const plus = Number(`${explicit[3] ?? '+'}${explicit[4] ?? 0}`);
+      pending.push({ char: '#', size: Number(explicit[1]), n: plus ? { v, plus } : { v } });
+      at += explicit[0].length;
+      continue;
+    }
+    if (char === '_' && at > 0) {
+      flush({});
+      at++;
+      continue;
+    }
     if (/[0-9FNEWSDRGH]/.test(char)) {
       let size = 0;
       while (at < word.length && word[at].toUpperCase() === char) {
@@ -98,7 +116,7 @@ function parseWord(word: string): HandGroup[] {
       else marks.suit = (mark.startsWith('.') ? mark.slice(1) : mark) as SuitRef;
       at += match[0].length;
     }
-    if (at < word.length && !/[0-9FNEWSDRGH]/i.test(word[at])) throw new TextError(`Don't know "${word[at]}"`);
+    if (at < word.length && !/[0-9FNEWSDRGH_]/i.test(word[at])) throw new TextError(`Don't know "${word[at]}"`);
     flush(marks);
   }
   if (pending.length) flush({});
@@ -123,7 +141,7 @@ interface Piece {
   joined: boolean;
 }
 
-function piece(group: HandGroup): Piece | null {
+function piece(group: HandGroup): Piece {
   const { tile, size } = group;
   let char: string;
   let suit: SuitRef | null = null;
@@ -134,7 +152,9 @@ function piece(group: HandGroup): Piece | null {
       if (typeof tile.n === 'number') char = String(tile.n);
       else {
         const digit = (tile.n.plus ?? 0) + 1;
-        if (digit < 1 || digit > 9) return null;
+        if (digit < 1 || digit > 9) {
+          return { body: `${size}<${tile.n.v}${digit > 9 ? '+' : ''}${digit - 1}>`, suit, extra, joined: !!group.joined };
+        }
         char = String(digit);
         extra = tile.n.v === 'x' ? '~' : '^';
       }
@@ -171,14 +191,10 @@ function piece(group: HandGroup): Piece | null {
 
 const suitMark = (suit: SuitRef) => (suit.length === 1 ? suit : `.${suit}`);
 
-function write(pieces: Piece[], keepJoins: boolean): string {
+function write(pieces: Piece[]): string {
   const words: Piece[][] = [];
   for (const p of pieces) {
-    const word = words[words.length - 1];
-    // Two adjacent runs of one character would read back as one bigger group, unless a mark separates them.
-    const last = word?.[word.length - 1];
-    const merges = last && last.body[0] === p.body[0] && !last.suit && !last.extra;
-    if (word && keepJoins && p.joined && !merges) word.push(p);
+    if (p.joined && words.length) words[words.length - 1].push(p);
     else words.push([p]);
   }
   return words
@@ -187,29 +203,16 @@ function write(pieces: Piece[], keepJoins: boolean): string {
       const marked =
         word.length > 1 &&
         word.some((p, i) => p.extra || (p.suit && p.suit !== 'a') || p.body[0] === word[i - 1]?.body[0]);
-      return word
-        .map((p) => p.body + (p.suit && (marked || p.suit !== 'a') ? suitMark(p.suit) : '') + p.extra)
-        .join('');
+      return word.reduce((out, p, i) => {
+        const text = p.body + (p.suit && (marked || p.suit !== 'a') ? suitMark(p.suit) : '') + p.extra;
+        const before = word[i - 1];
+        // Unmarked runs before a marked one, or two alike, would be read as one: hold them apart.
+        const bare = before && !before.extra && !(before.suit && marked);
+        return out + (bare && (p.extra || before.body[0] === p.body[0]) ? '_' : '') + text;
+      }, '');
     })
     .join(' ');
 }
 
-const signature = (groups: readonly HandGroup[], joins: boolean) =>
-  JSON.stringify(groups.map((g, i) => [g.size, g.tile, joins && i > 0 && !!g.joined]));
-
-/** Text that parses back to these groups, or null if the notation cannot express them. */
-export function formatHandText(groups: readonly HandGroup[]): string | null {
-  const pieces: Piece[] = [];
-  for (const group of groups) {
-    const p = piece(group);
-    if (!p) return null;
-    pieces.push(p);
-  }
-  // Prefer keeping the joins; fall back to spacing everything out, which only changes the look.
-  for (const joins of [true, false]) {
-    const text = write(pieces, joins);
-    const back = parseHandText(text);
-    if (back.ok && signature(back.groups, joins) === signature(groups, joins)) return text;
-  }
-  return null;
-}
+/** Text that `parseHandText` reads back as exactly these groups. */
+export const formatHandText = (groups: readonly HandGroup[]): string => write(groups.map(piece));
