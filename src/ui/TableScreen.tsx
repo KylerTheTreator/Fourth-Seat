@@ -81,10 +81,17 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   useEffect(() => {
     setQuestion(null);
     if (viewer === null) {
-      setSheet(null);
+      // A sheet that pauses the game stays: closing it here would leave the game paused with nothing to resume it.
+      setSheet((open) => (open && PAUSING.includes(open.type) ? open : null));
       setSuggested(NO_TILES);
     }
   }, [moment, viewer]);
+
+  // A new table screen has no sheet open, so a pause left by the menu of the previous one (Back was pressed) is over.
+  // This must stay in TableScreen: a child's effect runs before the App's route starts and resumes the session.
+  useEffect(() => {
+    if (client.getSnapshot().paused) client.setPaused(false);
+  }, [client]);
 
   const { noteClaim } = events;
   const act = useCallback(
