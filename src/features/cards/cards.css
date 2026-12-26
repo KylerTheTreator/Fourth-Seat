@@ -17,6 +17,7 @@ body:has(.cards-screen) { background: var(--felt-lo); }
 .cards-screen .ui-screen-head:has(.cards-undo) h1, .cards-hand-screen .ui-screen-head h1 {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: var(--text-lg); overflow-wrap: anywhere;
 }
+.cards-hand-screen .ui-screen-head:has(.cards-undo) h1 { font-size: var(--text-md); }
 .cards-body { flex: 1; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-1) var(--s-4) var(--s-6); }
 .cards-editor .cards-body { padding-inline: var(--s-3); }
 .cards-footer {
