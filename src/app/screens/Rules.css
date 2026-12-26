@@ -1,19 +1,51 @@
-.app-rules {
-  padding-block: 4px;
+/* The topics sit closer together than sections: they are one list. */
+.app-fold + .app-fold {
+  margin-top: calc(-1 * var(--s-3));
+}
+.app-fold > .app-prose {
+  border-top: 0;
+}
+.app-prose {
+  display: grid;
+  gap: var(--s-3);
+  padding-bottom: var(--s-4);
   line-height: 1.5;
 }
-.app-rules[open] {
-  padding-bottom: 12px;
-}
-.app-rules ul,
-.app-rules ol {
+.app-prose :is(ul, ol) {
+  display: grid;
+  gap: var(--s-2);
   margin: 0;
   padding-left: 20px;
 }
-.app-rules li + li {
-  margin-top: 4px;
+.app-prose li::marker {
+  color: var(--text-2);
+}
+.app-prose .app-table {
+  line-height: 1.3;
+}
+.app-prose .app-table :is(th, td) {
+  padding-block: 9px;
+  vertical-align: baseline;
+}
+.app-prose .app-table :is(th, td):first-child {
+  width: 40%;
+}
+.app-prose .app-table td:last-child {
+  font-weight: 700;
 }
 
+.app-prose .app-tileset {
+  gap: var(--s-4);
+  padding: 0;
+  list-style: none;
+}
+.app-tiles {
+  display: flex;
+  gap: var(--s-1);
+  margin-bottom: 10px;
+}
+
+/* A small table seen from above. */
 .app-compass {
   display: grid;
   grid-template-areas:
@@ -21,17 +53,20 @@
     'left arrows right'
     '. you .';
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  max-width: 18rem;
+  align-items: center;
+  gap: var(--s-1);
   width: 100%;
+  max-width: 17rem;
   margin: 0 auto;
+  padding: var(--s-3);
+  border-radius: var(--r-lg);
   text-align: center;
   font-weight: 600;
+  color: var(--on-felt);
+  background: radial-gradient(circle, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
 }
 .app-compass > span {
-  padding: 8px 4px;
-  border-radius: var(--app-radius);
-  background: var(--app-raised);
+  padding: 6px var(--s-1);
 }
 .app-compass-across {
   grid-area: across;
@@ -42,27 +77,31 @@
 .app-compass-right {
   grid-area: right;
 }
-.app-compass-you {
+.app-compass > .app-compass-you {
   grid-area: you;
-  outline: 2px solid var(--app-accent);
+  border-radius: var(--r-md);
+  color: var(--tile-ink);
+  background: var(--tile-face);
+  box-shadow: 0 2px 0 var(--tile-lip), 0 4px 0 var(--tile-base);
 }
 .app-compass > .app-compass-arrows {
   grid-area: arrows;
-  background: var(--felt);
-  color: var(--on-felt);
-  font-size: 1.5rem;
+  padding-block: 0;
+  font-size: var(--text-3xl);
   line-height: 1;
+  color: var(--on-felt-2);
 }
 
 .app-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--s-1);
+  margin-top: 6px;
 }
 .app-chips span {
-  padding: 4px 10px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--r-full, 999px);
-  font-size: 0.875rem;
+  padding: 4px 11px;
+  border-radius: var(--r-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  background: var(--surface-3);
 }

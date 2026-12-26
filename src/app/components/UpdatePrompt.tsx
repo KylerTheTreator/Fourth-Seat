@@ -1,3 +1,4 @@
+import { Button } from '../../ui';
 import { applyUpdate, dismissUpdate, usePwa } from '../pwa/register';
 
 export function UpdatePrompt() {
@@ -5,12 +6,12 @@ export function UpdatePrompt() {
   return (
     <div className="app-toast" role="status">
       <span>A new version is ready.</span>
-      <button type="button" className="app-btn app-btn-primary" onClick={applyUpdate}>
-        Update
-      </button>
-      <button type="button" className="app-btn app-btn-quiet" onClick={dismissUpdate}>
+      <Button variant="quiet" onClick={dismissUpdate}>
         Later
-      </button>
+      </Button>
+      <Button variant="primary" onClick={applyUpdate}>
+        Update
+      </Button>
     </div>
   );
 }
