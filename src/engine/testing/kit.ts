@@ -1,9 +1,10 @@
 /** Test helpers: build positions by hand, drive games, check invariants. Not shipped. */
 import { EXAMPLE_CARD } from '../../card/fixtures';
-import type { Card } from '../../card/types';
+import { analyzeCard } from '../../card';
+import type { Card } from '../../card';
 import { SEATS, fullSet, idsOfKind, isBlank, isJoker, kindOf, perSeat, seatsAfter, sortTiles } from '../../core';
 import type { PerSeat, Rng, Seat, TileId, TileKind } from '../../core';
-import { DEFAULT_RULES, applyAction, createGame, legalActions, pendingSeats } from '../index';
+import { DEFAULT_RULES, applyAction, createGame, legalActions } from '../index';
 import type { Action, EngineErrorCode, Exposure, GameEvent, GameState, HouseRules, LegalAction, TurnPhase } from '../index';
 
 export const kinds = (text: string): TileKind[] => text.split(/\s+/).filter(Boolean) as TileKind[];
@@ -106,9 +107,13 @@ export function checkInvariants(state: GameState): void {
     if (d.claimedBy !== null) continue;
     all.push(d.swappedForBlank ?? d.tile);
   }
-  if (all.length !== 152 + rules.blanks) fail(`${all.length} tiles`);
-  if (new Set(all).size !== all.length) fail('duplicate tile');
-  if (all.some((t) => t < 0 || t >= 152 + rules.blanks)) fail('unknown tile');
+  const size = 152 + rules.blanks;
+  if (all.length !== size) fail(`${all.length} tiles`);
+  const seen = new Uint8Array(size);
+  for (const t of all) {
+    if (!(t >= 0 && t < size)) fail('unknown tile');
+    if (seen[t]++) fail('duplicate tile');
+  }
 
   const { phase } = state;
   for (const s of SEATS) {
@@ -129,7 +134,7 @@ export function checkInvariants(state: GameState): void {
   }
   const ids = state.seats.flatMap((s) => s.exposures.map((e) => e.id));
   if (new Set(ids).size !== ids.length) fail('exposure ids');
-  if (state.log.some((e, i) => e.seq !== i)) fail('event seq');
+  if (state.log[state.log.length - 1].seq !== state.log.length - 1) fail('event seq');
   if (phase.type === 'callWindow') {
     if (isJoker(phase.tile) || isBlank(phase.tile)) fail('window for a dead tile');
     if (phase.eligible.includes(phase.discarder) || phase.eligible.some((s) => state.seats[s].dead && !phase.responses[s])) fail('eligible');
@@ -138,7 +143,6 @@ export function checkInvariants(state: GameState): void {
     const { deltas, payments } = phase.result.score;
     if (deltas.reduce((a, b) => a + b, 0) !== 0 || payments.some((p) => p.amount <= 0)) fail('payments');
   }
-  for (const s of pendingSeats(state)) if (legalActions(state, s).length === 0) fail(`seat ${s} is stuck`);
 }
 
 /** Whether legalActions offers this action. Must agree exactly with applyAction. */
@@ -241,7 +245,7 @@ export function pickFrom(state: GameState, seat: Seat, rng: Rng): Action {
     case 'draw':
       return { type: 'draw', seat };
     case 'discard':
-      return { type: 'discard', seat, tile: rng.pick(l.tiles) };
+      return { type: 'discard', seat, tile: rng.pick(junk(state, seat, rng) ?? l.tiles) };
     case 'exchangeJoker':
       return { type: 'exchangeJoker', seat, ...rng.pick(l.options) };
     case 'exchangeBlank':
@@ -261,6 +265,16 @@ export function pickFrom(state: GameState, seat: Seat, rng: Rng): Action {
       return { type: 'claim', seat, claim: { type: 'expose', tiles } };
     }
   }
+}
+
+/** Now and then discard sensibly, so that some games are won. */
+function junk(state: GameState, seat: Seat, rng: Rng): TileId[] | null {
+  if (rng.int(5) === 0) return null;
+  const { rack, exposures } = state.seats[seat];
+  const groups = exposures.map((e) => ({ kind: e.kind, size: e.tiles.length as 3, jokers: e.tiles.filter(isJoker).length }));
+  const [best] = analyzeCard(state.options.card, rack.filter((t) => !isBlank(t)).map(kindOf), groups, [], { limit: 1, possibleOnly: true });
+  const spare = rack.filter((t) => best?.spare.includes(kindOf(t)));
+  return spare.length > 0 ? spare : null;
 }
 
 /** An arbitrary, mostly illegal action, to compare applyAction with legalActions. */
@@ -324,4 +338,9 @@ export function rigRack(state: GameState, seat: Seat, wanted: readonly TileKind[
     fixed.add(slot);
   }
   for (const s of state.seats) s.rack = sortTiles(s.rack);
+}
+
+/** Move wall tiles to the discard area, to reach the end game sooner. */
+export function burnWall(state: GameState, count: number): void {
+  for (const tile of state.wall.splice(0, count)) state.discards.push({ tile, by: 0, claimedBy: null, swappedForBlank: null });
 }

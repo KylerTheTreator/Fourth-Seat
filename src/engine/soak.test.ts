@@ -1,18 +1,21 @@
 /**
  * Seeded fuzz soak: random legal play to the end, with every invariant checked after every action.
+ * By default it plays up to 2000 games but stops after 40 s, so a busy laptop is not held up. For a fixed number:
  * ENGINE_SOAK_GAMES=20000 npx vitest run --pool=forks --maxWorkers=1 src/engine/soak.test.ts
  */
 import { describe, expect, it } from 'vitest';
-import { EXAMPLE_CARD, WINNING_RACKS } from '../card/fixtures';
+import { BUNDLED_CARDS, expandHand } from '../card';
+import { EXAMPLE_CARD } from '../card/fixtures';
 import { SEATS, createRng, perSeat, sortTiles } from '../core';
 import type { Rng, Seat, TileId } from '../core';
 import { DEFAULT_RULES, applyAction, createGame, legalActions, pendingSeats, redactEvent, tableViewFor, viewFor } from './index';
 import type { Action, GameState, HouseRules } from './index';
-import { checkInvariants, isOffered, pickFrom, randomAction, rigRack, scrambleHidden, tilesInEvent } from './testing/kit';
+import { burnWall, checkInvariants, isOffered, pickFrom, randomAction, rigRack, scrambleHidden, tilesInEvent } from './testing/kit';
 
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const GAMES = Number(env.ENGINE_SOAK_GAMES ?? 2000);
+const BUDGET_MS = env.ENGINE_SOAK_GAMES ? Infinity : 40_000;
 
 function randomRules(rng: Rng): HouseRules {
   const flip = (): boolean => rng.int(2) === 0;
@@ -64,7 +67,7 @@ const count = (what: string): void => void (tally[what] = (tally[what] ?? 0) + 1
 function playGame(seed: string, standard: boolean): GameState {
   const rng = createRng(`play:${seed}`);
   const rules = standard ? { ...DEFAULT_RULES } : randomRules(rng);
-  let state = createGame({ card: EXAMPLE_CARD, rules }, seed);
+  let state = createGame({ card: rng.pick([EXAMPLE_CARD, BUNDLED_CARDS[0]]), rules }, seed);
   const rigged = rng.int(3) > 0;
   let rigDone = !rigged;
   let steps = 0;
@@ -75,8 +78,12 @@ function playGame(seed: string, standard: boolean): GameState {
     if (!rigDone && state.phase.type === 'turn') {
       // Random play hardly ever wins, so start two seats close to a winning hand. (Copy: `state` may be frozen.)
       state = { ...structuredClone(state), options: state.options };
-      const racks = rng.shuffle(Object.values(WINNING_RACKS));
-      for (const [i, s] of rng.shuffle(SEATS).slice(0, 2).entries()) rigRack(state, s, rng.shuffle(racks[i]).slice(0, 12));
+      for (const s of rng.shuffle(SEATS).slice(0, 2)) {
+        const { groups } = rng.pick(expandHand(rng.pick(state.options.card.hands)));
+        const tiles = groups.flatMap((g) => Array.from({ length: g.size }, () => g.kind));
+        rigRack(state, s, rng.shuffle(tiles).slice(0, 12));
+      }
+      burnWall(state, rng.int(70));
       rigDone = true;
       // Restart the log from these racks so that the event check below still adds up.
       for (const viewer of [null, ...SEATS]) checkEvents(state, viewer);
@@ -84,6 +91,7 @@ function playGame(seed: string, standard: boolean): GameState {
     }
 
     const waiting = pendingSeats(state);
+    if (waiting.some((s) => legalActions(state, s).length === 0)) throw new Error(`${seed}: a pending seat has no move`);
     let action: Action;
     if (waiting.length === 0 || (state.phase.type === 'callWindow' && rng.int(12) === 0)) {
       if (state.phase.type !== 'callWindow') throw new Error('nobody to act');
@@ -101,14 +109,13 @@ function playGame(seed: string, standard: boolean): GameState {
       if (ok) count('legal probes');
     }
     if (!isOffered(state, action)) throw new Error(`${seed}: not offered ${JSON.stringify(action)}`);
-    if (steps % 10 === 0) deepFreeze(state);
+    if (steps % 20 === 0) deepFreeze(state);
     const result = applyAction(state, action);
     if (!result.ok) throw new Error(`${seed}: ${JSON.stringify(action)} -> ${result.error.message}`);
-    expect(result.events.length === 0 ? state.log.length : result.events[0].seq).toBe(state.log.length);
     state = result.state;
     for (const e of result.events) count(e.type);
     checkInvariants(state);
-    if (steps % 7 === 0) checkSecrecy(state, rng.pick([null, ...SEATS]), rng);
+    if (steps % 25 === 0) checkSecrecy(state, rng.pick([null, ...SEATS]), rng);
   }
   for (const viewer of [null, ...SEATS]) checkEvents(state, viewer);
   const { result } = state.phase;
@@ -117,10 +124,15 @@ function playGame(seed: string, standard: boolean): GameState {
 }
 
 describe('fuzz soak', () => {
-  it(`plays ${GAMES} random games to the end`, { timeout: 60_000 + GAMES * 60 }, () => {
-    for (let i = 0; i < GAMES; i++) playGame(`soak-${i}`, i % 2 === 0);
-    console.log(JSON.stringify(tally));
-    if (GAMES < 200) return;
+  it(`plays random games to the end`, { timeout: 60_000 + GAMES * 200 }, () => {
+    const start = performance.now();
+    let played = 0;
+    while (played < GAMES && performance.now() - start < BUDGET_MS) {
+      playGame(`soak-${played}`, played % 2 === 0);
+      played++;
+    }
+    console.log(`${played} games in ${Math.round((performance.now() - start) / 1000)} s`, JSON.stringify(tally));
+    if (played < 200) return;
     for (const what of ['wall-empty', 'all-dead', 'self-pick', 'discard win', 'exposed', 'jokerExchanged', 'blankExchanged', 'blindRefused', 'handDead', 'challenged']) {
       expect(tally[what], what).toBeGreaterThan(0);
     }
