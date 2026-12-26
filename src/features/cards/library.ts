@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { BUNDLED_CARDS, CARD_SCHEMA_VERSION } from '../../card';
 import type { Card } from '../../card';
 import { STORAGE_KEYS, loadJson, saveJson } from '../../shared';
+import { randomId } from './ids';
 import { LIMITS, parseCardShape } from './shape';
 import { playableCard } from './validation';
 
@@ -51,13 +52,6 @@ export function libraryReducer(state: LibraryState, action: LibraryAction): Libr
 
 export const isBundledId = (id: string): boolean => id.startsWith('bundled:');
 
-/** Short random id, e.g. 'h-k3j9x1qp'. */
-export function randomId(prefix: string): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  return prefix + Array.from(bytes, (b) => (b % 36).toString(36)).join('');
-}
-
 export function uniqueName(name: string, taken: readonly string[]): string {
   const base = name.trim().slice(0, LIMITS.name - 5) || 'Untitled card';
   let candidate = base;
@@ -90,7 +84,21 @@ export function newCard(name: string): Card {
 
 /** An independent, editable copy with a new id. */
 export function copyCard(source: Card, takenNames: readonly string[], name = `${source.name} copy`): Card {
-  return { ...structuredClone(source), id: randomId('user:'), name: uniqueName(name, takenNames) };
+  const copy = { ...structuredClone(source), id: randomId('user:'), name: uniqueName(name, takenNames) };
+  if (isBundledId(source.id)) {
+    // Once edited it is the player's card, not the app's.
+    delete copy.author;
+    delete copy.description;
+  }
+  return copy;
+}
+
+/** Add someone else's card under a fresh id and a free name. */
+export function addImported(card: Card): Card {
+  const names = [...BUNDLED_CARDS, ...getLibrary().cards].map((c) => c.name);
+  const added = { ...card, id: randomId('user:'), name: uniqueName(card.name, names) };
+  dispatchLibrary({ type: 'save', card: added });
+  return added;
 }
 
 export function parseLibrary(stored: unknown): LibraryState {

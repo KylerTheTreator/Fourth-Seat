@@ -1,75 +1,95 @@
 import { useEffect, useState } from 'react';
 import type { Card } from '../../card';
+import { ListRow, Sheet } from '../../ui';
+import { formatCardText } from './cardText';
+import { Hint, copyText, downloadText } from './parts';
 import { cardFileName, encodeCard, shareUrl } from './share';
-import { copyText, downloadText } from './parts';
 
 /** Above this some chat apps cut links short; point people to the file. */
 const LONG_LINK = 6000;
 
 export function ShareDialog({ card, onClose }: { card: Card; onClose: () => void }) {
-  const [code, setCode] = useState<string | null>(null);
+  const [link, setLink] = useState('');
   const [status, setStatus] = useState('');
+  /** Shown for copying by hand when the clipboard is not allowed. */
+  const [manual, setManual] = useState('');
 
   useEffect(() => {
     let live = true;
     encodeCard(card).then(
-      (value) => live && setCode(value),
-      () => live && setStatus('Could not make a link. Use the file instead.'),
+      (code) => {
+        if (live) setLink(shareUrl(code, location.href));
+      },
+      () => {
+        if (live) setStatus('Could not make a link. Send the file instead.');
+      },
     );
     return () => {
       live = false;
     };
   }, [card]);
 
-  const link = code ? shareUrl(code, location.href) : '';
-  const copy = async (text: string, what: string) =>
-    setStatus((await copyText(text)) ? `${what} copied` : 'Press and hold the box below to copy');
+  const copy = async (text: string, what: string) => {
+    if (await copyText(text)) {
+      setManual('');
+      setStatus(`${what} copied. Paste it into a message.`);
+    } else {
+      setManual(text);
+      setStatus('Press and hold the box to copy it.');
+    }
+  };
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
 
   return (
-    <div className="cards-dialog-layer">
-      <div className="cards-backdrop" onClick={onClose} />
-      <div className="cards-dialog" role="dialog" aria-modal="true" aria-label={`Share ${card.name}`}>
-        <h2 className="cards-subtitle">Share “{card.name}”</h2>
-        {canShare && (
-          <button
-            type="button"
-            className="cards-btn cards-btn-main"
-            disabled={!code}
-            onClick={() => navigator.share({ title: card.name, url: link }).catch(() => {})}
-          >
-            Send link…
-          </button>
-        )}
-        <button type="button" className="cards-btn" disabled={!code} onClick={() => copy(link, 'Link')}>
-          Copy link
-        </button>
-        <button type="button" className="cards-btn" disabled={!code} onClick={() => copy(code!, 'Code')}>
-          Copy code
-        </button>
-        <button
-          type="button"
-          className="cards-btn"
-          onClick={() => downloadText(cardFileName(card), JSON.stringify(card, null, 1))}
-        >
-          Save .json file
-        </button>
+    <Sheet open onClose={onClose} title="Share card" subtitle={card.name}>
+      {canShare && (
+        <ListRow
+          icon="share"
+          title="Send link…"
+          hint="Opens your messaging apps"
+          disabled={!link}
+          onClick={() => {
+            navigator.share({ title: card.name, url: link }).catch(() => {});
+          }}
+        />
+      )}
+      <ListRow
+        icon="globe"
+        title="Copy link"
+        hint="The whole card is inside the link"
+        disabled={!link}
+        onClick={() => void copy(link, 'Link')}
+      />
+      <ListRow
+        icon="list"
+        title="Copy as text"
+        hint="Readable, one hand per line. Works in any message"
+        onClick={() => void copy(formatCardText(card), 'Card text')}
+      />
+      <ListRow
+        icon="down"
+        title="Save as a file"
+        hint="A backup you can open again under Import"
+        onClick={() => {
+          downloadText(cardFileName(card), JSON.stringify(card, null, 1));
+          setStatus('File saved to your downloads.');
+        }}
+      />
+      {manual && (
         <textarea
           className="cards-input cards-code"
           readOnly
-          rows={3}
-          aria-label="Share link"
-          value={link || 'Making link…'}
+          rows={4}
+          aria-label="Copy this"
+          value={manual}
           onFocus={(e) => e.currentTarget.select()}
         />
-        {link.length > LONG_LINK && <p className="cards-hint">This is a long link. If it gets cut off, send the file.</p>}
-        <p className="cards-hint" role="status">
-          {status}
-        </p>
-        <button type="button" className="cards-btn cards-btn-quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </div>
+      )}
+      <p className="cards-status" role="status">
+        {status}
+      </p>
+      {link.length > LONG_LINK && <Hint>This is a long link. If a chat app cuts it off, send the file.</Hint>}
+      <Hint>Official cards are copyrighted: share one only with people who own it.</Hint>
+    </Sheet>
   );
 }

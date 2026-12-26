@@ -17,14 +17,15 @@ describe('share codes', () => {
     expect(link).toBe(`https://example.github.io/mahjong/#/import/${code}`);
     expect(parseHash(new URL(link).hash)).toEqual({ name: 'importCard', code });
     const wrapped = `Try my card:\n${code.slice(0, 30)}\n${code.slice(30)}`;
-    for (const input of [code, link, wrapped, JSON.stringify(card, null, 2)]) {
-      expect(await decodeCard(input)).toEqual({ ok: true, card });
+    const chat = `Here it is: ${link}\nSee you Tuesday at 7!`;
+    for (const input of [chat, code, link, wrapped, JSON.stringify(card, null, 2)]) {
+      expect(await decodeCard(input)).toEqual({ ok: true, card, problems: [] });
     }
   });
   it('keeps a 60-hand card short', async () => {
     const code = await encodeCard(big);
     expect(code.length).toBeLessThan(3000);
-    expect(await decodeCard(code)).toEqual({ ok: true, card: big });
+    expect(await decodeCard(code)).toEqual({ ok: true, card: big, problems: [] });
   });
   it('rejects junk without throwing', async () => {
     const code = await encodeCard(card);
@@ -41,6 +42,22 @@ describe('share codes', () => {
     for (const byte of packed) binary += String.fromCharCode(byte);
     const result = await decodeCard(`amj1z.${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_')}`);
     expect(result.ok).toBe(false);
+  });
+  it('reads plain card text and says which lines are bad', async () => {
+    const result = await decodeCard('Card: Ours\nBy: Rose\n# Evens\nFF 2222 44 6666 88 X 25\nFF 22Q X 25');
+    expect(result).toMatchObject({ ok: true, card: { name: 'Ours', author: 'Rose' }, problems: [{ line: 5, skipped: true }] });
+  });
+  it('refuses a card built to freeze the app', async () => {
+    const tile = [
+      { t: 'number', suit: 'a', n: { v: 'x' } }, { t: 'number', suit: 'b', n: { v: 'y' } }, { t: 'wind', wind: 'any1' },
+      { t: 'wind', wind: 'any2' }, { t: 'wind', wind: 'any3' }, { t: 'dragon', dragon: 'any1' }, { t: 'dragon', dragon: 'any2' },
+    ];
+    const groups = tile.map((t) => ({ size: 2, tile: t }));
+    const hands = Array.from({ length: 200 }, (_, i) => ({ id: `h${i}`, section: 's', value: 25, concealed: false, groups }));
+    const evil = { schemaVersion: 1, id: 'user:e', name: 'Evil', sections: [{ id: 's', name: 'S' }], hands };
+    const started = performance.now();
+    expect((await decodeCard(JSON.stringify(evil))).ok).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
   });
   it('extracts codes and names files', () => {
     expect(extractCode('  https://x/#/import/amj1z.ab-_cd  ')).toBe('amj1z.ab-_cd');
