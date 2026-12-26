@@ -142,7 +142,13 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
           ))}
         </section>
       </div>
-      <footer className="tbl-res-acts">
+      <footer className={`tbl-res-acts${snapshot.canStartNextGame ? '' : ' is-waiting'}`}>
+        {!snapshot.canStartNextGame && (
+          <p role="status">
+            <b>Waiting for the host to deal again</b>
+            <span className="tbl-waiting-dots" aria-hidden="true" />
+          </p>
+        )}
         <Button variant="quiet" onClick={onSeeTable}>
           See the table
         </Button>
@@ -151,7 +157,7 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
             Next game
           </Button>
         ) : (
-          <Button variant="primary" onClick={onExit}>
+          <Button variant="quiet" onClick={onExit}>
             Leave
           </Button>
         )}

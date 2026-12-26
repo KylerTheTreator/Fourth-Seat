@@ -19,6 +19,12 @@
 .tbl-stack .tile { --tw: 14px; position: absolute; left: 0; top: 3px; box-shadow: 0 1.5px 0 var(--tile-lip); }
 .tbl-stack .tile + .tile { top: -1px; }
 
+/* Toasts: one at a time, over the wall count (the pass steps in the Charleston), so that they never hide a seat. */
+.tbl-screen .ui-toaster { top: calc(var(--safe-t) + 5px); padding: 0 60px; } .tbl-screen .ui-toast:not(:last-child) { display: none; }
+.tbl-screen .ui-toast { padding: 6px 12px; font-size: 13px; line-height: 1.25; text-wrap: balance; }
+.tbl-screen:has(.tbl-charleston) .ui-toaster { top: calc(var(--safe-t) + 50px); }
+.tbl-screen:has(.tbl-results, .tbl-handoff) .ui-toaster { display: none; }
+
 /* No motion at all when it is off; even 1 ms animations would flash their first frame while bots play at full speed. */
 [data-motion='off'] .tbl *, :root[data-anim='off'] .tbl * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .tbl * { animation: none !important; } }
@@ -153,6 +159,8 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .tbl-board { padding: 0 var(--side-r) 0 var(--side-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 122px minmax(0, 1fr) 176px; }
   .tbl { --side-l: max(var(--safe-l), 10px); --side-r: max(var(--safe-r), 10px); }
+  /* Here the wall count is too narrow: use the lower edge of the discards. */
+  .tbl-screen:has(.tbl-board) .ui-toaster { top: auto; bottom: 150px; padding: 0 186px 0 132px; } .tbl-screen:has(.tbl-charleston) .ui-toaster { top: 82px; right: auto; width: 288px; padding: 0 10px; }
   .tbl-hud { padding: 6px 4px 0 10px; gap: 6px; } .tbl-wall { padding: 0 11px 0 9px; } .tbl-wall-text { display: none; }
   .tbl-across { grid-template-columns: auto 1fr; align-items: center; padding: 6px 4px 5px; gap: 8px; }
   .tbl-across .tbl-backs { display: none; } .tbl-across .tbl-melds { --tw: 25px; justify-content: flex-start; flex-wrap: nowrap; }

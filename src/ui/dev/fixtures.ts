@@ -350,6 +350,7 @@ export const FIXTURES = {
   // Ends
   won: () => build({ ...finished('claimed'), wall: 41 }),
   'won-drawn': () => build({ ...finished('drawn'), wall: 41 }),
+  'won-guest': () => build({ ...finished('bot'), wall: 41, snapshot: { canStartNextGame: false } }),
   lost: () => build({ ...finished('bot'), wall: 41 }),
   'wall-game': () => build({ ...finished('wall'), wall: 0 }),
 
