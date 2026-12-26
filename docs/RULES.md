@@ -135,7 +135,7 @@ Order: First Charleston (**Right, Across, Left**) → stop-or-continue → optio
 - **R7.5** The exposure may be **anyone's, including your own**. An exposure's kind is that of its natural tiles; its size never changes.
 - **R7.6** Any number of exchanges per turn, one tile at a time, in any order. A joker just taken may be used in your winning hand or discarded this same turn (it cannot be used to add to an exposure, R6.9).
 - **R7.7** The tile given may be the one just drawn or any other rack tile. A tile still in the discard area, or the current unclaimed discard, cannot be used.
-- **R7.8** You may **exchange and then declare Mahjong**. Such a win counts as **self-picked** (R13.2), even on a turn that began with a call. No claim window arises from an exchange.
+- **R7.8** You may **exchange and then declare Mahjong**. Such a win counts as **self-picked** (R13.2), even on a turn that began with a call. No claim window arises from an exchange. If the called discard had already completed the hand, the win stays a win on that discard, whatever is exchanged afterwards.
 - **R7.9** A concealed-hand player may exchange (it exposes nothing).
 - **R7.10** Dead players cannot exchange. For exchanging *from* a dead hand see R10.8.
 - **R7.11** Exchanging out of turn is impossible. **Digital:** tap an exposed joker to see whether you hold its tile; it glows when an exchange is legal.
@@ -168,7 +168,7 @@ Order: First Charleston (**Right, Across, Left**) → stop-or-continue → optio
   3. it declares a false Mahjong in `strict` mode (R11);
   4. at a physical table also: wrong tile count, an illegal exposure left uncorrected, exchanging a joker out of turn. **Digital:** the engine makes these impossible; do not implement penalties for them.
 - **R10.2** A player with **no exposures is never dead** for causes 1–2 (no one can see their plan), even if their rack is hopeless.
-- **R10.3 "Can no longer be completed"** uses **only public information** (all exposures and the discard area, never any rack).
+- **R10.3 "Can no longer be completed"** uses **only public information** (all exposures and the discard area, never any rack). While a claim window is open, its discard can still be claimed and does not count as discarded.
   - `remaining[kind] = copies in the set − copies discarded − naturals of that kind in any exposure (anyone's, including the player's own)`.
   - Take a pattern consistent with the player's exposures (R8.4) and look only at its **unexposed** groups. It is impossible if, for some kind, the singles and pairs need more than `remaining[kind]`; or if the total shortfall of naturals for its groups of size 3+ (after reserving those for singles and pairs) exceeds `8 − jokers discarded`.
   - The hand fails only if **every** consistent pattern of every X hand is impossible. This test is deliberately generous to the player.

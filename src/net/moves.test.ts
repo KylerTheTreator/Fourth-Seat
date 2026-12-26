@@ -6,8 +6,6 @@ import type { SeatAction, SeatView } from '../engine/types';
 import type { TableClient } from '../session/types';
 import { advance, clientsOf, isOver, startedTable } from './testing/kit';
 
-vi.mock('../bots', () => import('./testing/fakeBots'));
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
