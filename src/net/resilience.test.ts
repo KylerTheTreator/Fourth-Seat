@@ -6,8 +6,6 @@ import {
   CODE, addGuest, advance, clientsOf, openRoom, playRound, playToEnd, startedTable, token,
 } from './testing/kit';
 
-vi.mock('../bots', () => import('./testing/fakeBots'));
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 

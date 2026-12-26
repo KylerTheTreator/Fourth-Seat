@@ -6,8 +6,6 @@ import { PROTOCOL_VERSION } from './types';
 import type { NetMessage, Transport } from './types';
 import { CODE, addGuest, advance, openRoom, startOptions, token } from './testing/kit';
 
-vi.mock('../bots', () => import('./testing/fakeBots'));
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
