@@ -1,4 +1,4 @@
-Third-party software included in the published app, and its licences.
+Third-party software included in the published app, and its licenses.
 
 
 ======================================================================

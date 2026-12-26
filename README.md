@@ -149,9 +149,9 @@ and routes are in the URL hash, so the build works under any sub-path.
 
 More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (code layout), [`docs/RULES.md`](docs/RULES.md) (game rules).
 
-## Licences
+## Licenses
 
 - Tile art and icons: original, made for this project.
 - Display font: Yeseva One, SIL Open Font License 1.1 (`public/display-OFL.txt`).
-- React and PeerJS: MIT licence; some of PeerJS's dependencies use BSD or ISC (`public/licenses.txt`).
-- This project's own code has no open-source licence: others may read it on GitHub but have no permission to reuse it.
+- React and PeerJS: MIT license; some of PeerJS's dependencies use BSD or ISC (`public/licenses.txt`).
+- This project's own code has no open-source license: others may read it on GitHub but have no permission to reuse it.
