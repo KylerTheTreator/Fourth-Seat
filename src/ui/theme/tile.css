@@ -1,0 +1,48 @@
+/* The ivory tile. Size with --tw (tile width); everything else derives from it.
+   <span class="tile"><svg><use href="#tile-bam-3"/></svg></span>   back: class="tile is-back" */
+.tile {
+  --edge: calc(var(--tw) * 0.075);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--tw);
+  height: calc(var(--tw) * 4 / 3);
+  border-radius: calc(var(--tw) * 0.13);
+  background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 45%, var(--tile-face-lo));
+  /* two-tone body: ivory lip, then the butterscotch base, then contact + cast shadow */
+  box-shadow:
+    inset 0 calc(var(--tw) * 0.025) 0 var(--tile-glint),
+    inset 0 calc(var(--tw) * -0.02) calc(var(--tw) * 0.04) var(--tile-inner-shade),
+    0 calc(var(--edge) * 0.55) 0 var(--tile-lip),
+    0 calc(var(--edge) * 1.35) 0 var(--tile-base),
+    0 calc(var(--edge) * 1.7) calc(var(--edge) * 1.2) var(--shadow-contact),
+    0 calc(var(--edge) * 2.6) calc(var(--edge) * 3) var(--shadow-cast);
+}
+.tile > svg { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.tile.is-back {
+  background: var(--tile-back);
+  box-shadow:
+    inset 0 calc(var(--tw) * 0.03) 0 var(--tile-back-light),
+    0 calc(var(--edge) * 0.8) 0 var(--tile-base-deep),
+    0 calc(var(--edge) * 1.35) 0 var(--tile-lip),
+    0 calc(var(--edge) * 1.7) calc(var(--edge) * 1.2) var(--shadow-contact),
+    0 calc(var(--edge) * 2.6) calc(var(--edge) * 3) var(--shadow-cast);
+}
+/* Small tiles on the felt: thinner edge so rows can sit close. */
+.tile.is-flat { --edge: calc(var(--tw) * 0.055); }
+.tile.is-selected { transform: translateY(calc(var(--tw) * -0.17)); outline: 3px solid var(--brass); outline-offset: 0; }
+.tile.is-latest { outline: 2.5px solid var(--brass); outline-offset: 1.5px; }
+.tile.is-match::after {
+  content: ''; position: absolute; inset: -2px; border-radius: inherit;
+  border: 2.5px solid var(--brass); box-shadow: 0 0 12px var(--brass-glow);
+}
+.tile.is-dim { filter: brightness(0.72) saturate(0.7); }
+
+/* Any container (usually :root) can opt in to the high-legibility faces. */
+[data-legible='on'] {
+  --tile-index-scale: 1.95;
+  --tile-art-scale: 0.68;
+  --tile-face-hi: #fff; --tile-face: #fff; --tile-face-lo: #f6f4ee;
+  --tile-red: #a80000; --tile-green: #00512f; --tile-blue: #0a2c86; --tile-ink: #000;
+}
