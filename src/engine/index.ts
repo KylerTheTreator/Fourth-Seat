@@ -5,6 +5,7 @@ import { notImplemented } from '../core';
 import type { Seat } from '../core';
 import type {
   Action, ActionResult, GameEvent, GameOptions, GameState, HouseRules, LegalAction, ScoreInput, ScoreResult, SeatView,
+  TableView,
 } from './types';
 
 export * from './types';
@@ -14,9 +15,13 @@ export const DEFAULT_RULES: Readonly<HouseRules> = {
   secondCharleston: true,
   blindPass: true,
   courtesyPass: true,
-  protectFromErrors: true,
+  deadHandMode: 'auto',
+  deadHandJokersExchangeable: true,
+  mahjongMode: 'guarded',
+  dealerStaysOnWallGame: false,
   hotWall: false,
   blanks: 0,
+  atomic: false,
 };
 
 /** Shuffle, deal and return a state ready for the first Charleston pass. Same options + seed = same game. */
@@ -39,12 +44,20 @@ export function viewFor(_state: GameState, _seat: Seat): SeatView {
   return notImplemented('Engine', 'viewFor');
 }
 
-/** Hide from an event whatever `seat` may not see. */
-export function redactEvent(_event: GameEvent, _seat: Seat): GameEvent {
+/** What everyone at the table can see (pass-and-play public screen). */
+export function tableViewFor(_state: GameState): TableView {
+  return notImplemented('Engine', 'tableViewFor');
+}
+
+/** Hide from an event whatever `seat` may not see; null = keep only what is public. */
+export function redactEvent(_event: GameEvent, _seat: Seat | null): GameEvent {
   return notImplemented('Engine', 'redactEvent');
 }
 
-/** Seats the game is waiting for (host-side only: during a call window this is secret information). */
+/**
+ * Seats the game is waiting for. Host-side only: during a call window this is secret. Empty in two cases:
+ * gameOver, or a call window nobody can use, which needs 'closeCallWindow'.
+ */
 export function pendingSeats(_state: GameState): Seat[] {
   return notImplemented('Engine', 'pendingSeats');
 }

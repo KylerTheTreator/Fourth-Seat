@@ -12,7 +12,7 @@ export interface TableScreenProps {
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void) => ReactNode;
 }
 
-/** The whole in-game screen, for every mode. TODO(UI). */
+/** The whole in-game screen for every mode, including the handoff, public and results screens. TODO(UI). */
 export function TableScreen({ onExit }: TableScreenProps) {
   return (
     <main>

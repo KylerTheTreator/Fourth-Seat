@@ -30,6 +30,7 @@ export type GuestMessage =
   /** `token` identifies a returning player so they get their chair back. */
   | { type: 'hello'; protocol: number; name: string; token: string }
   | { type: 'action'; requestId: number; action: SeatAction }
+  | { type: 'holdTimer' }
   | { type: 'leave' };
 
 export type HostMessage =

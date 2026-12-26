@@ -11,12 +11,12 @@
  * GameSession owns the authoritative GameState. Nothing outside src/session (and src/engine) may hold a GameState.
  *
  * Players vs seats: a PlayerIndex (0-3) is a fixed chair at the table for the whole session; Seat is the wind for one
- * game. seat = (player - dealer + 4) % 4. The dealer moves one player to the right after every game.
+ * game. seat = (player - dealer + 4) % 4. The dealer moves one player to the right after every game (R2.4).
  */
 import type { BotDifficulty } from '../bots/types';
 import type { Card } from '../card/types';
 import type { PerSeat, Seat } from '../core';
-import type { Action, GameEvent, GameState, HouseRules, SeatAction, SeatView } from '../engine/types';
+import type { Action, GameEvent, GameState, HouseRules, SeatAction, SeatView, TableView } from '../engine/types';
 
 // ───────────────────────────── Setup
 
@@ -38,7 +38,7 @@ export interface SessionConfig {
   card: Card;
   rules: HouseRules;
   speed: GameSpeed;
-  /** Time a human has to answer a call window before it counts as a pass. null = wait forever (default offline). */
+  /** Time to answer a call window before it counts as a pass. 3000 / 5000 (default) / 10000 / null = wait. R6.19 */
   callTimerMs: number | null;
   /** Draw automatically for humans. Default true; false = the player taps the wall. */
   autoDraw: boolean;
@@ -65,6 +65,24 @@ export interface TablePlayer {
   connected: boolean;
 }
 
+/** One finished game, for the running tally. Arrays by PlayerIndex. */
+export interface GameRecord {
+  gameNumber: number;
+  /** null = wall game. */
+  winner: PlayerIndex | null;
+  handId: string | null;
+  value: number;
+  deltas: [number, number, number, number];
+}
+
+/**
+ * Pass-and-play call window (R6.22), shown on the public table. One "I want it" button for EVERY player in `players`,
+ * whether or not they can use the tile. Buttons call requestClaim(player); "nobody" calls closeClaims().
+ */
+export interface ClaimPrompt {
+  players: PlayerIndex[];
+}
+
 /** Pass-and-play: cover the screen until `player` confirms they hold the phone. */
 export interface Handoff {
   player: PlayerIndex;
@@ -77,11 +95,24 @@ export interface Handoff {
  * React's useSyncExternalStore(client.subscribe, client.getSnapshot).
  */
 export interface TableSnapshot {
-  /** Player whose view is on screen; follows the phone in pass-and-play. */
-  viewer: PlayerIndex;
-  /** The viewer's redacted view. null while a handoff is pending: there is then nothing private to render. */
+  /** Public information, always present and safe to draw. */
+  table: TableView;
+  /**
+   * The private view of the player holding the device, or null when no rack may be shown.
+   * One human on this device: always set. Pass-and-play has three screens:
+   *   private  view != null                      that player's rack and choices
+   *   handoff  view == null, handoff != null     cover screen until confirmHandoff()
+   *   public   view == null, handoff == null     bots play, or the claimPrompt is open
+   */
   view: SeatView | null;
+  /** Player whose view is on screen; null when view is null. */
+  viewer: PlayerIndex | null;
+  /** Chair to draw at the bottom of the screen; stays put on public and handoff screens. */
+  perspective: PlayerIndex;
   handoff: Handoff | null;
+  claimPrompt: ClaimPrompt | null;
+  /** Finished games, oldest first. */
+  history: GameRecord[];
   /** Indexed by PlayerIndex. */
   players: [TablePlayer, TablePlayer, TablePlayer, TablePlayer];
   /** Map a Seat in `view` or an event to its player: players[playerAtSeat[seat]]. */
@@ -89,7 +120,7 @@ export interface TableSnapshot {
   card: Card;
   /** 1-based. */
   gameNumber: number;
-  /** When the viewer's current choice times out; null = no timer. */
+  /** When the current call window times out; null = no timer. */
   timer: { endsAt: number; durationMs: number } | null;
   speed: GameSpeed;
   paused: boolean;
@@ -98,11 +129,16 @@ export interface TableSnapshot {
 }
 
 /**
- * New events, redacted for `seat`, with the snapshot after them. Animate from these; render from the snapshot.
- * In pass-and-play, events that occur during a handoff are delivered to the next viewer after confirmHandoff().
+ * New events, redacted for `seat` (null = public screen), with the snapshot after them.
+ * Animate from these; render from the snapshot.
  */
 export interface TableUpdate {
-  seat: Seat;
+  seat: Seat | null;
+  /**
+   * true on the first update after confirmHandoff(): `events` then repeats everything since this player last looked,
+   * redacted for them. Show it as a short recap (R15.3), not as animations.
+   */
+  recap: boolean;
   events: GameEvent[];
   snapshot: TableSnapshot;
 }
@@ -120,6 +156,14 @@ export interface TableClient {
   submit(action: SeatAction): Promise<SubmitResult>;
   /** The player named in snapshot.handoff has the phone: reveal their view. */
   confirmHandoff(): void;
+  /** Pass-and-play claim prompt: this player wants the discard. Leads to their handoff, then their private view. */
+  requestClaim(player: PlayerIndex): void;
+  /** Pass-and-play claim prompt: nobody (else) wants it. */
+  closeClaims(): void;
+  /** Pass-and-play: "never mind" / "done". Hides the rack; during a call window it passes for the viewer. */
+  hideRack(): void;
+  /** The viewer started building a claim: stop the countdown for this window (R6.19). The host may cap this online. */
+  holdTimer(): void;
   /** Stops bots and timers. Not available to remote clients (no-op). */
   setPaused(paused: boolean): void;
   setSpeed(speed: GameSpeed): void;
@@ -132,7 +176,7 @@ export interface TableClient {
 // ───────────────────────────── Controller side
 
 export interface ActionRequest {
-  /** view.legal is not empty. */
+  /** The game is waiting for this seat; view.legal is not empty. */
   view: SeatView;
   card: Card;
   /** Epoch ms; after this the session plays a fallback action itself. null = no limit. */
@@ -177,6 +221,7 @@ export interface SavedSession {
   dealer: PlayerIndex;
   /** By PlayerIndex. */
   scores: [number, number, number, number];
+  history: GameRecord[];
   savedAt: number;
 }
 

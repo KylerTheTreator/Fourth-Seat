@@ -32,7 +32,7 @@ export function expandHand(_hand: CardHand): readonly HandVariant[] {
 }
 
 /**
- * Every way these 14 tiles win, best value first; empty = not Mahjong.
+ * Every way these 14 tiles win, highest card value first; empty = not Mahjong. Rules: docs/RULES.md R9.1.
  * `concealed` is the rack INCLUDING the winning tile (drawn or claimed); with exposures it must total 14.
  * Exposures must equal a whole group (same kind and size). C hands match only when `exposures` is empty.
  */
@@ -53,8 +53,16 @@ export function winningTiles(
   return notImplemented('Card', 'winningTiles');
 }
 
-/** Ids of hands these exposures could still belong to, judged from the exposures alone. Empty = dead hand. */
-export function handsMatchingExposures(_card: Card, _exposures: readonly ExposedGroup[]): string[] {
+/**
+ * Ids of X hands these exposures could still belong to. Empty = dead hand (docs/RULES.md R10.1).
+ * With `publicTiles` (every discard including jokers, plus the real tiles in OTHER players' exposures), hands that can
+ * no longer be completed by the public-information test in R10.3 are left out too.
+ */
+export function handsMatchingExposures(
+  _card: Card,
+  _exposures: readonly ExposedGroup[],
+  _publicTiles?: readonly TileKind[],
+): string[] {
   return notImplemented('Card', 'handsMatchingExposures');
 }
 

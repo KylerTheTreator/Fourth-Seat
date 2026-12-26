@@ -17,7 +17,7 @@ export interface BotContext {
 
 /**
  * Synchronous and stateless: same view + card + rng state = same action.
- * Called only when view.legal is not empty; must return an action allowed by view.legal, with seat = view.seat.
+ * Called only when the game is waiting for this seat; must return an action allowed by view.legal, with seat = view.seat.
  * Budget: about 50 ms on a mid-range phone. Pacing ("thinking" time) is the session's job, not the bot's.
  */
 export type ChooseAction = (ctx: BotContext) => SeatAction;

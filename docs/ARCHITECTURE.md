@@ -37,14 +37,23 @@ core  <-  card  <-  engine  <-  bots  <-  session  <-  ui, features, net  <-  ap
 
 **Card.** A hand is an ordered list of groups of identical tiles totalling 14. Placeholders: the same one always means the same thing, and different ones always mean different things. Each "-or-" line is a separate hand. `src/card/types.ts` maps the usual card wording to the schema.
 
-**Engine.** `createGame(options, seed)`, `applyAction(state, action)`, `legalActions`, `viewFor`, `redactEvent`, `pendingSeats`, `scoreWin`. Dealing happens inside `createGame`. Phases:
+**Engine.** `createGame(options, seed)`, `applyAction(state, action)`, `legalActions`, `viewFor`, `tableViewFor`, `redactEvent`, `pendingSeats`, `scoreWin`. Dealing happens inside `createGame`. Phases:
 `charleston → charlestonVote → charleston → courtesy → turn → callWindow → draw → turn … → gameOver`.
 
-**Call window.** It opens only if some seat has a legal claim. Every eligible seat sends one `claim` (a pass counts), and the engine resolves once no missing answer could win: Mahjong beats an exposure, then the nearest seat in turn order. On timeout the host applies `closeCallWindow`. The engine has no clock.
+**Call window.** It opens after every discard except a joker or blank, so its presence reveals nothing. Every eligible seat sends one `claim` (a pass counts), and the engine resolves once no missing answer could win: Mahjong beats an exposure, then the nearest seat in turn order. The session applies `closeCallWindow` on timeout, and also when `pendingSeats` is empty because nobody can claim. The engine has no clock.
 
-**Session.** Screens use `TableClient` (snapshot, updates, submit), whatever the mode. Decisions come from a `SeatController` per player: human, bot or remote. `TableSnapshot.view` is `null` during a pass-and-play handoff, so nothing private can be drawn.
+**Session.** Screens use `TableClient` (snapshot, updates, submit), whatever the mode. Decisions come from a `SeatController` per player: human, bot or remote. Pass-and-play has private, handoff and public screens; `TableSnapshot.view` is `null` on the last two, so nothing private can be drawn. `TableSnapshot.table` is always safe to show.
 
 **Rendering.** Draw from the snapshot; animate from `onUpdate` events.
+
+## How this fits docs/RULES.md
+
+RULES.md decides behaviour; the types decide names and shapes. Differences to know about:
+
+- Tile codes: RULES.md writes `B3`, `WN`, `DR`, `BL`; code uses `'3B'`, `'N'`, `'RD'`, `'X'`.
+- Phase names: use the ones above, not those in R5.1.
+- Courtesy pass (R4.13) is one step instead of two: each player offers 0–3 tiles in order of preference, and the first `min(both offers)` of each move. The same number of tiles move, with half the phone handoffs in pass-and-play.
+- All-blind pass (R4.8): the chosen seat submits a whole new selection of 3 own tiles (`mustPassOwn`).
 
 ## Online multiplayer
 
@@ -69,7 +78,8 @@ Use `src/shared/storage.ts`; never call `localStorage` directly. Treat loaded da
 | Team | Owns |
 |---|---|
 | Card | `src/card/` including the bundled practice card |
-| Engine | `src/engine/`, `docs/RULES.md` |
+| Engine | `src/engine/` |
+| Rules + content | `docs/RULES.md`, `docs/TUTORIAL_SCRIPT.md` |
 | Bots | `src/bots/` |
 | Session + pass-and-play | `src/session/` (the handoff screen's look belongs to UI) |
 | UI table + tiles + theme | `src/ui/` except `cardview/`; `src/assets/tiles/`, `src/assets/sounds/` |

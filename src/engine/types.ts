@@ -2,7 +2,8 @@
  * ENGINE CONTRACTS.  Owner: Engine team.
  *
  * The engine is pure and deterministic: (state, action) -> new state. No timers, no Math.random, no Date.
- * All randomness is spent when the wall is shuffled in `createGame`. GameState, Action, GameEvent and SeatView
+ * Randomness comes only from the seed: the shuffle in `createGame`, and blind passes (derive a generator from
+ * `${seed}:${log.length}`). docs/RULES.md decides behaviour; this file decides names and shapes. GameState, Action, GameEvent and SeatView
  * are plain JSON (no undefined-vs-missing meaning, no Map/Set/class), so they can be saved and sent to peers.
  *
  * One GameState = one game (one deal). Seat 0 is always East. Players, running totals and dealer rotation
@@ -13,7 +14,7 @@ import type { PassDirection, PerSeat, Seat, TileId, TileKind } from '../core';
 
 // ───────────────────────────── Options
 
-/** Host-chosen rules. `DEFAULT_RULES` (engine/index.ts) is standard play. */
+/** Host-chosen rules; defaults in `DEFAULT_RULES` (engine/index.ts). Rule numbers (R…) refer to docs/RULES.md. */
 export interface HouseRules {
   /** Offer the optional second Charleston. Default true. */
   secondCharleston: boolean;
@@ -21,16 +22,22 @@ export interface HouseRules {
   blindPass: boolean;
   /** Courtesy pass (0-3 across) after the Charleston. Default true. */
   courtesyPass: boolean;
-  /**
-   * true (default): exposures that fit no hand on the card, and false Mahjong calls, are simply not legal.
-   * false: they are allowed and make the player's hand dead, as at a real table.
-   */
-  protectFromErrors: boolean;
-  /** Hot wall: when few tiles remain, discarding a winning tile makes the discarder pay for everyone. Default false. */
+  /** auto (default): the engine marks dead hands itself. manual: players must 'challenge'. R10.4 */
+  deadHandMode: 'auto' | 'manual';
+  /** Jokers in a dead player's valid exposures can still be exchanged. Default true. R10.8 */
+  deadHandJokersExchangeable: boolean;
+  /** guarded (default): Mahjong is legal only with a real win. strict: a false call kills the hand. R11 */
+  mahjongMode: 'guarded' | 'strict';
+  /** East deals again after a wall game. Default false. Applied by the session; the engine ignores it. R2.4 */
+  dealerStaysOnWallGame: boolean;
+  /** Late discards that win make the discarder pay for everyone. Default false. R14.1 */
   hotWall: boolean;
-  /** Blank tiles added to the wall, 0-8. On your turn, swap a blank for any earlier discarded non-joker. Default 0. */
-  blanks: number;
+  /** Blank tiles added to the wall. Default 0. R14.2 */
+  blanks: 0 | 4;
+  /** Seven pairs also wins. Default false. The engine builds its WinMatch with handId ATOMIC_HAND_ID. R14.3 */
+  atomic: boolean;
 }
+export const ATOMIC_HAND_ID = 'house:atomic';
 
 export interface GameOptions {
   card: Card;
@@ -58,8 +65,15 @@ export interface SeatState {
   /** Concealed tiles in canonical order. How a player arranges their rack is UI state, not engine state. */
   rack: TileId[];
   exposures: Exposure[];
-  /** Dead hand: no more draws, claims or wins; still pays. Exposed jokers can still be exchanged. */
-  dead: boolean;
+  /** Set when the hand is dead: no draws, claims, exchanges or wins, but still pays. */
+  dead: DeadHand | null;
+}
+
+export interface DeadHand {
+  /** exposures: they fit no X hand · unavailable: only hands whose tiles are publicly gone (R10.3) · false-mahjong */
+  reason: 'exposures' | 'unavailable' | 'false-mahjong';
+  /** The exposure that caused it; its jokers cannot be exchanged. */
+  exposureId: number | null;
 }
 
 export interface Exposure {
@@ -107,14 +121,18 @@ export interface CharlestonPhase {
   direction: PassDirection;
   /** true on the last pass of a round (R1 left, R2 right) when rules.blindPass is on. */
   blindAllowed: boolean;
+  /**
+   * R4.8: if all four seats submit blind >= 1, nothing can move. The engine then clears the submission of the seat with
+   * the smallest blind (tie: first in seat order) and names it here; that seat must submit again with 3 own tiles.
+   */
+  mustPassOwn: Seat | null;
   /** SECRET per seat. null = not submitted. */
   submitted: PerSeat<PassSelection | null>;
 }
 
 /**
- * tiles.length + blind = 3. `blind` = how many incoming tiles are sent on unseen.
- * The outgoing packet is [...tiles, ...first `blind` tiles of the incoming packet]; the player keeps the rest.
- * If all four seats pass 3 blind there is nothing to move and the pass is a no-op.
+ * tiles.length + blind = 3. `blind` = how many incoming tiles are sent on unseen, picked by the seeded RNG (R4.7);
+ * the player keeps the rest of the incoming packet.
  */
 export interface PassSelection {
   tiles: TileId[];
@@ -155,20 +173,21 @@ export interface TurnPhase {
 }
 
 /**
- * Opens after a discard ONLY if at least one seat has a legal claim (never for a discarded joker or blank);
- * otherwise the engine goes straight to 'draw' or, if the wall is empty, 'gameOver'.
+ * Opens after EVERY discard except a joker or blank, even when nobody can use the tile: skipping it would tell the
+ * table what players hold. If `eligible` is empty (so pendingSeats is []), the engine waits for the host's
+ * 'closeCallWindow'; the session sends it after a short natural pause, or when a pass-and-play claim prompt ends.
  *
  * Seats in `eligible` each submit one 'claim' action (which may be a pass), in any order. Responses are final.
  * The window resolves as soon as no missing response could beat the best claim so far:
  *   Mahjong beats an exposure; between equal claims the lowest turnDistance(discarder, seat) wins.
- * All pass -> next player draws. 'closeCallWindow' (host only, on timeout) counts missing responses as passes.
+ * All pass -> next live player draws (wall empty -> gameOver). 'closeCallWindow' (host only, on timeout) counts missing responses as passes.
  * The same mechanism serves bots, pass-and-play (humans asked one at a time) and network play (all at once).
  */
 export interface CallWindowPhase {
   type: 'callWindow';
   tile: TileId;
   discarder: Seat;
-  /** SECRET: reveals who could use the tile. */
+  /** SECRET: seats with a legal claim. In strict mahjongMode that is every live seat but the discarder. */
   eligible: Seat[];
   /** SECRET until resolved. */
   responses: PerSeat<Claim | null>;
@@ -200,6 +219,8 @@ export type Action =
   /** Declare Mahjong on your own turn. (Winning on a discard is a claim.) */
   | { type: 'mahjong'; seat: Seat }
   | { type: 'claim'; seat: Seat; claim: Claim }
+  /** Only with deadHandMode 'manual'. Kills `target` if its hand is dead by R10.1, otherwise no effect. Not a claim response. */
+  | { type: 'challenge'; seat: Seat; target: Seat }
   /** Host only; never accept it from a remote player. `tile` guards against closing a later window by mistake. */
   | { type: 'closeCallWindow'; tile: TileId };
 export type ActionType = Action['type'];
@@ -234,8 +255,10 @@ export type LegalAction =
   | { type: 'discard'; tiles: TileId[] }
   | { type: 'exchangeJoker'; options: { tile: TileId; owner: Seat; exposureId: number }[] }
   | { type: 'exchangeBlank'; blanks: TileId[]; discards: TileId[] }
-  | { type: 'mahjong'; matches: WinMatch[] } // [] when only a false call is possible (protectFromErrors off)
-  | { type: 'claim'; exposures: ExposureOption[]; mahjong: WinMatch[] | null }; // passing is always allowed
+  | { type: 'mahjong'; matches: WinMatch[] } // [] = strict mode, and it would be a false call
+  /** Passing is always allowed. mahjong: null = not allowed, [] = strict mode and it would be a false call. */
+  | { type: 'claim'; exposures: ExposureOption[]; mahjong: WinMatch[] | null }
+  | { type: 'challenge'; targets: Seat[] };
 
 /** One size of group you could expose with the current discard. */
 export interface ExposureOption {
@@ -244,6 +267,8 @@ export interface ExposureOption {
   /** Ready-to-send Claim.tiles: as many real tiles as possible, then jokers. */
   tiles: TileId[];
   jokers: number;
+  /** false = legal, but it fits no hand on the card and would kill yours: the UI warns, bots never do it (R10.5). */
+  fitsCard: boolean;
 }
 
 // ───────────────────────────── Events
@@ -256,7 +281,8 @@ export type GameEvent = { seq: number } & GameEventBody;
 export type GameEventBody =
   | { type: 'dealt'; racks: PerSeat<TileId[] | null> }
   | { type: 'submitted'; seat: Seat; what: 'pass' | 'charlestonVote' | 'courtesy' } // someone is ready; no content
-  /** Everyone passed. `sent` and `received` are visible only for your own seat. Blind tiles never show as received. */
+  | { type: 'blindRefused'; seat: Seat } // R4.8, see CharlestonPhase.mustPassOwn
+  /** Everyone passed. `sent` (from your own rack) and `received` (kept) are visible only for your own seat; never blind tiles. */
   | {
       type: 'charlestonPassed';
       round: 1 | 2;
@@ -278,7 +304,8 @@ export type GameEventBody =
   | { type: 'exposed'; seat: Seat; exposure: Exposure }
   | { type: 'jokerExchanged'; seat: Seat; owner: Seat; exposureId: number; tile: TileId; joker: TileId }
   | { type: 'blankExchanged'; seat: Seat; blank: TileId; tile: TileId }
-  | { type: 'handDead'; seat: Seat; reason: 'exposures' | 'false-mahjong' }
+  | { type: 'handDead'; seat: Seat; dead: DeadHand }
+  | { type: 'challenged'; seat: Seat; target: Seat; upheld: boolean }
   | { type: 'gameOver'; result: GameResult };
 
 // ───────────────────────────── Results and scoring
@@ -287,7 +314,7 @@ export type GameResult =
   | {
       type: 'mahjong';
       winner: Seat;
-      /** The highest-scoring match. */
+      /** The match that pays the winner most, jokerless doubling included (R9.3). */
       match: WinMatch;
       /** null when the hand was completed by a joker or blank exchange, or was dealt. */
       winningTile: TileId | null;
@@ -330,31 +357,38 @@ export interface Payment {
 // ───────────────────────────── Per-seat view
 
 /**
- * Everything one player may know: the ONLY input for bots, the coach, the table UI and remote players.
- * Never contains the seed, wall order, other racks, or other seats' pending choices.
+ * What anyone looking at the table can see; safe to show with no player holding the phone.
  * The card is not repeated in every view; get it from the session or bot context (it matches `cardId`).
  */
-export interface SeatView {
-  seat: Seat;
+export interface TableView {
   cardId: string;
   rules: HouseRules;
+  /** In a pure TableView every `mine` and `drawn` is null. */
   phase: PhaseView;
-  /** Your concealed tiles, canonical order. */
-  rack: TileId[];
-  /** All four seats including your own, indexed by Seat. */
+  /** All four seats, indexed by Seat. */
   seats: PerSeat<PublicSeat>;
   discards: DiscardRecord[];
   wallCount: number;
+  /** state.log.length. Claim responses add no event until the window resolves, so they do not change it. */
+  eventCount: number;
+}
+
+/**
+ * Everything one player may know: the ONLY game input for bots, the coach, the table UI and remote players.
+ * Never contains the seed, wall order, other racks, or other seats' pending choices.
+ */
+export interface SeatView extends TableView {
+  seat: Seat;
+  /** Your concealed tiles, canonical order. */
+  rack: TileId[];
   /** What you may do now; same as legalActions(state, seat). Empty = wait. */
   legal: LegalAction[];
-  /** state.log.length. Changes with every applied action, so it also works as a version number. */
-  eventCount: number;
 }
 
 export interface PublicSeat {
   rackCount: number;
   exposures: Exposure[];
-  dead: boolean;
+  dead: DeadHand | null;
 }
 
 export type PhaseView =
@@ -363,6 +397,7 @@ export type PhaseView =
       round: 1 | 2;
       direction: PassDirection;
       blindAllowed: boolean;
+      mustPassOwn: Seat | null;
       /** Who has submitted (not what). */
       ready: PerSeat<boolean>;
       mine: PassSelection | null;
@@ -372,6 +407,6 @@ export type PhaseView =
   | DrawPhase
   /** `drawn` is null unless it is your own turn. */
   | TurnPhase
-  /** Who else may claim or has responded is hidden. Your options are in `legal`. */
+  /** Whether anyone else can claim or has responded is hidden. Your options are in `legal`. */
   | { type: 'callWindow'; tile: TileId; discarder: Seat; mine: Claim | null }
   | GameOverPhase;
