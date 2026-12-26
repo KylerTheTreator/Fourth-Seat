@@ -145,6 +145,8 @@
   --shadow-float: 0 2px 0 rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.5);
 }
 
+/* Motion off: the system setting, the app's own setting, or instant game speed (data-motion="off" on any container). */
+[data-motion='off'] { --t-quick: 1ms; --t-move: 1ms; --t-sheet: 1ms; --t-deal: 0ms; }
 @media (prefers-reduced-motion: reduce) {
   :root { --t-quick: 1ms; --t-move: 1ms; --t-sheet: 1ms; --t-deal: 0ms; }
 }

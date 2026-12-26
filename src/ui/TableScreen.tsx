@@ -1,5 +1,23 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import type { TileId } from '../core';
+import type { SeatAction } from '../engine/types';
 import type { TableClient, TableSnapshot } from '../session/types';
+import { useDisplaySettings } from './display';
+import { playSound, vibrate } from './feedback';
+import { ConfirmDialog, Toaster, toast } from './kit';
+import { Board } from './table/Board';
+import { Charleston } from './table/Charleston';
+import { TableContext } from './table/context';
+import type { Question, TableContextValue, TableSheet } from './table/context';
+import { seatNames } from './table/describe';
+import { HandoffScreen, PrivacyCover } from './table/Handoff';
+import type { CoachToggle } from './table/Hud';
+import { bottomSeat, isPassAndPlay } from './table/legal';
+import { Results } from './table/Results';
+import { TableSheets } from './table/Sheets';
+import { useRack } from './table/useRack';
+import { useTableEvents } from './table/useTableEvents';
 
 export interface TableScreenProps {
   client: TableClient;
@@ -12,14 +30,158 @@ export interface TableScreenProps {
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void) => ReactNode;
 }
 
-/** The whole in-game screen for every mode, including the handoff, public and results screens. TODO(UI). */
-export function TableScreen({ onExit }: TableScreenProps) {
-  return (
-    <main>
-      <p>The table goes here.</p>
-      <button type="button" onClick={onExit}>
-        Leave
+const NO_TILES: ReadonlySet<TileId> = new Set();
+/** Sheets that stop the bots while open. The card and a player's groups are part of normal play. */
+const PAUSING: readonly TableSheet['type'][] = ['menu', 'settings', 'rules', 'log'];
+
+/** Pass-and-play: cover a visible rack once the app has been in the background (R15.3). */
+function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: () => void] {
+  const [covered, setCovered] = useState(false);
+  const hasSecrets = isPassAndPlay(snapshot) && snapshot.view !== null && snapshot.table.phase.type !== 'gameOver';
+  useEffect(() => {
+    if (!hasSecrets) return;
+    const onChange = () => {
+      if (document.hidden) setCovered(true);
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onChange);
+      setCovered(false);
+    };
+  }, [hasSecrets, snapshot.viewer]);
+  return [covered && hasSecrets, () => setCovered(false)];
+}
+
+/** The whole in-game screen for every mode, including the handoff, public and results screens. */
+export function TableScreen({ client, onExit, renderCoach }: TableScreenProps) {
+  useDisplaySettings();
+  const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
+  const events = useTableEvents(client);
+  const rack = useRack(snapshot);
+  const [sheet, setSheet] = useState<TableSheet | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [coachOpen, setCoachOpen] = useState(true);
+  const [suggested, setSuggested] = useState(NO_TILES);
+  const [finalBoard, setFinalBoard] = useState<number | null>(null);
+  const [covered, reveal] = usePrivacyCover(snapshot);
+  const busy = useRef(false);
+  const { view, table, handoff, viewer } = snapshot;
+
+  // A question or suggestion belongs to the moment it was asked in.
+  const moment = `${snapshot.gameNumber}:${viewer}:${table.eventCount}:${table.phase.type}`;
+  useEffect(() => {
+    setQuestion(null);
+    if (viewer === null) {
+      setSheet(null);
+      setSuggested(NO_TILES);
+    }
+  }, [moment, viewer]);
+
+  const { noteClaim } = events;
+  const act = useCallback(
+    async (action: SeatAction): Promise<boolean> => {
+      if (busy.current) return false;
+      busy.current = true;
+      try {
+        if (action.type === 'claim') noteClaim(action.claim);
+        const result = await client.submit(action);
+        if (!result.ok) {
+          toast(result.message, { tone: 'warn' });
+          playSound('refused');
+          vibrate(40);
+        }
+        return result.ok;
+      } finally {
+        busy.current = false;
+      }
+    },
+    // noteClaim only writes a ref, so any instance of it will do.
+    [client],
+  );
+
+  const openSheet = useCallback(
+    (next: TableSheet | null) => {
+      const pause = next !== null && PAUSING.includes(next.type);
+      if (pause !== client.getSnapshot().paused) client.setPaused(pause);
+      if (next && client.getSnapshot().timer) client.holdTimer();
+      setSheet(next);
+    },
+    [client],
+  );
+
+  const value = useMemo<TableContextValue>(
+    () => ({
+      client,
+      snapshot,
+      names: seatNames(snapshot),
+      me: bottomSeat(snapshot),
+      passAndPlay: isPassAndPlay(snapshot),
+      act,
+      ask: setQuestion,
+      openSheet,
+      suggested,
+    }),
+    [client, snapshot, act, openSheet, suggested],
+  );
+
+  const suggest = useCallback((tiles: number[]) => {
+    setSuggested((old) => (tiles.length === old.size && tiles.every((id) => old.has(id)) ? old : new Set(tiles)));
+  }, []);
+  const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: () => setCoachOpen((open) => !open) } : null;
+  const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest);
+  const recap = events.recap.length > 0 && view && (
+    <aside className="tbl-recap">
+      <b>Since you last looked</b>
+      <ul>
+        {events.recap.map((line) => (
+          <li key={line.seq}>{line.text}</li>
+        ))}
+      </ul>
+      <button type="button" onClick={events.dismissRecap}>
+        Got it
       </button>
-    </main>
+    </aside>
+  );
+  const slot = (coachNode || recap) && (
+    <div className="tbl-coach">
+      {recap}
+      {coachNode}
+    </div>
+  );
+
+  const phase = view?.phase ?? table.phase;
+  let screen: ReactNode;
+  if (handoff) screen = <HandoffScreen handoff={handoff} />;
+  else if (covered && viewer !== null) screen = <PrivacyCover player={viewer} onReveal={reveal} />;
+  else if (phase.type === 'gameOver' && finalBoard !== snapshot.gameNumber) {
+    screen = <Results result={phase.result} onSeeTable={() => setFinalBoard(snapshot.gameNumber)} onExit={onExit} />;
+  } else if (view && (phase.type === 'charleston' || phase.type === 'charlestonVote' || phase.type === 'courtesy')) {
+    screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} />;
+  } else {
+    screen = <Board rack={rack} coach={coach} coachSlot={slot} onResults={phase.type === 'gameOver' ? () => setFinalBoard(null) : undefined} />;
+  }
+
+  return (
+    <TableContext.Provider value={value}>
+      <div className="tbl-screen" data-motion={snapshot.speed === 'instant' ? 'off' : undefined}>
+        {screen}
+        <TableSheets sheet={handoff || covered ? null : sheet} log={events.log} onExit={onExit} />
+        <ConfirmDialog
+          open={question !== null && !handoff && !covered}
+          title={question?.title ?? ''}
+          confirmLabel={question?.confirmLabel ?? ''}
+          cancelLabel={question?.cancelLabel}
+          tone={question?.tone}
+          onCancel={() => setQuestion(null)}
+          onConfirm={() => {
+            setQuestion(null);
+            question?.onConfirm();
+          }}
+        >
+          <p>{question?.body}</p>
+        </ConfirmDialog>
+        <Toaster />
+      </div>
+    </TableContext.Provider>
   );
 }
