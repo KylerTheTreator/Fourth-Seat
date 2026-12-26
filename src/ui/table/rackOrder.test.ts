@@ -12,6 +12,7 @@ describe('slotCount', () => {
     expect(slotCount(4, 9)).toBe(14);
     expect(slotCount(7, 6)).toBe(7);
     expect(slotCount(7, 7)).toBe(7);
+    expect(slotCount(6, 8)).toBe(8);
     expect(slotCount(0, 15)).toBe(15);
   });
 });

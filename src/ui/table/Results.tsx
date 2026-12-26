@@ -15,11 +15,21 @@ import './results.css';
 
 /** The hand as printed on the card, in the card's own colours. */
 function Notation({ hand }: { hand: CardHand }) {
+  // Joined tokens (2468) stay on one line.
+  const words: ReturnType<typeof handNotation>[] = [];
+  for (const token of handNotation(hand)) {
+    if (token.joined && words.length) words[words.length - 1].push(token);
+    else words.push([token]);
+  }
   return (
     <p className="tbl-notation">
-      {handNotation(hand).map((token, i) => (
-        <span key={i} className={`is-${token.color}${token.joined ? ' is-joined' : ''}`}>
-          {token.text}
+      {words.map((word, w) => (
+        <span key={w}>
+          {word.map((token, i) => (
+            <span key={i} className={`is-${token.color}`}>
+              {token.text}
+            </span>
+          ))}
         </span>
       ))}
     </p>

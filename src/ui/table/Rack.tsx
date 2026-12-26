@@ -226,12 +226,13 @@ export function Rack(props: RackProps) {
   };
 
   const tiers: Slot[][] = [];
-  for (let i = 0; i < slots.length; i += TIER) tiers.push(slots.slice(i, i + TIER));
+  if (slots.length === TIER + 1) tiers.push([...slots]);
+  else for (let i = 0; i < slots.length; i += TIER) tiers.push(slots.slice(i, i + TIER));
   // A 15th tile (never in a standard game) squeezes into the last tier instead of starting a third.
   if (tiers.length > 2) tiers.splice(1, tiers.length - 1, slots.slice(TIER));
 
   return (
-    <div ref={root} data-anchor="rack" className={`tbl-rack${drag ? ' is-dragging' : ''}`} role="group" aria-label="Your rack">
+    <div ref={root} data-anchor="rack" className={`tbl-rack${slots.length === TIER + 1 ? ' is-eight' : ''}${drag ? ' is-dragging' : ''}`} role="group" aria-label="Your rack">
       {tiers.map((tier, t) => (
         <div key={t} className="tbl-tier">
           {tier.map((tile, i) => cell(tile, t * TIER + i))}

@@ -48,7 +48,8 @@ function openSheetFromUrl(): void {
   if (!label) return;
   // Uses the real buttons, so the screenshots show what a player gets.
   requestAnimationFrame(() => {
-    if (label.startsWith('seat')) document.querySelector<HTMLElement>(`[data-anchor="${label}"]`)?.click();
+    if (label === 'discards') document.querySelector<HTMLElement>('.tbl-pool-open')?.click();
+    else if (label.startsWith('seat')) document.querySelector<HTMLElement>(`[data-anchor="${label}"]`)?.click();
     else if (label === 'card' || label === 'swap') {
       [...document.querySelectorAll<HTMLElement>('.tbl-tool')].find((b) => /card|joker|swap/i.test(b.textContent ?? '') && (label === 'card') === /card/i.test(b.textContent ?? ''))?.click();
     } else {

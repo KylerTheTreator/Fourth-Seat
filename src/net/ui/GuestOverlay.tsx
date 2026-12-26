@@ -60,7 +60,7 @@ function Overlay({ guest, onEnd }: { guest: GuestRoom; onEnd?: () => void }) {
           Leave the table
         </Button>
         <Button block onClick={() => setDismissed(true)}>
-          Look at the table
+          See the table
         </Button>
       </div>
     </div>
