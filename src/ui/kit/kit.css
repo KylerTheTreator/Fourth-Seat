@@ -19,11 +19,12 @@
 .ui-btn.is-block { display: flex; width: 100%; }
 [data-theme='dark'] .ui-btn.is-plain { --b-face: var(--surface-3); --b-lip: #1a221e; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 4px 0 var(--b-lip), 0 7px 12px var(--shadow-cast); }
 
+/* Controls on felt are dark wells; a sheet opened from a felt page goes back to paper (see .ui-sheet). */
+.ui-felt { --ctl-face: var(--felt-well); --ctl-well: rgb(0 0 0 / 0.24); }
 .ui-icon-btn {
   position: relative; width: var(--touch); height: var(--touch); flex: none; display: grid; place-items: center; margin: 0; padding: 0; border: 0;
-  border-radius: var(--r-full); color: inherit; background: var(--surface-3); cursor: pointer;
+  border-radius: var(--r-full); color: inherit; background: var(--ctl-face, var(--surface-3)); cursor: pointer;
 }
-.ui-felt .ui-icon-btn { background: var(--felt-well); }
 .ui-icon-btn:active:not(:disabled) { transform: scale(0.94); }
 .ui-icon-btn:disabled { opacity: 0.45; }
 .ui-badge {
@@ -35,7 +36,7 @@
 /* Sheets and dialogs */
 .ui-sheet {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: none; color: var(--text); --focus: var(--accent); overflow: hidden; display: grid; align-items: end; justify-items: center;
+  background: none; color: var(--text); --focus: var(--accent); --ctl-face: initial; --ctl-well: initial; overflow: hidden; display: grid; align-items: end; justify-items: center;
 }
 .ui-sheet::backdrop { background: var(--scrim); animation: ui-fade var(--t-sheet) var(--ease-out); }
 .ui-sheet-box {
@@ -73,12 +74,11 @@
 @keyframes ui-drop { from { transform: translateY(-14px); opacity: 0; } }
 
 /* Segmented control */
-.ui-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--surface-3); }
+.ui-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: var(--ctl-well, var(--surface-3)); }
 .ui-seg label { position: relative; display: grid; place-items: center; min-height: var(--touch); padding: 0 8px; border-radius: 10px; font-weight: 650; font-size: var(--text-sm); text-align: center; cursor: pointer; }
 .ui-seg .is-on { color: var(--on-brass); background: var(--brass); box-shadow: 0 1px 3px var(--shadow-cast); }
 .ui-seg label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 1px; }
 .ui-seg label:has(:disabled) { opacity: 0.4; }
-.ui-felt .ui-seg { background: rgb(0 0 0 / 0.24); }
 
 /* Rows */
 .ui-row {

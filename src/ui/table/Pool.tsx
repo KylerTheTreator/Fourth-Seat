@@ -4,6 +4,7 @@ import { kindOf, relativePosition, tileName } from '../../core';
 import type { TileId } from '../../core';
 import { Tile } from '../Tile';
 import { useTable } from './context';
+import { plural } from './describe';
 import { poolOf } from './legal';
 import { fitPool } from './poolFit';
 
@@ -36,7 +37,7 @@ export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
 
   return (
     <section className={`tbl-pool${hovering !== null ? ' is-drop' : ''}`} aria-label="Discards">
-      <div ref={grid} data-anchor="discards" className="tbl-discards" style={style} role="list" aria-label={`${settled.length} earlier discards`}>
+      <div ref={grid} data-anchor="discards" className="tbl-discards" style={style} role="list" aria-label={plural(settled.length, 'earlier discard')}>
         {settled.map(({ id }) => (
           <span key={id} role="listitem">
             <Tile kind={kindOf(id)} id={id} size="sm" flat />
