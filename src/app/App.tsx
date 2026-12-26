@@ -1,11 +1,10 @@
 /** App shell: routing, home, new game, settings, PWA.  Owner: App team. */
 import { useEffect } from 'react';
-import { CardEditorScreen, CardLibraryScreen, ImportCardScreen } from '../features/cards';
-import { TutorialScreen } from '../features/tutorial';
 import { href } from '../shared';
 import type { Route } from '../shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ShellFrame } from './components/Screen';
+import { CardEditorScreen, CardLibraryScreen, ImportCardScreen, TutorialScreen } from './components/lazy';
+import { BareFrame, ShellFrame } from './components/Screen';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useRoute } from './router';
 import { Home } from './screens/Home';
@@ -27,21 +26,21 @@ function RouteScreen({ route }: { route: Route }) {
       return <TableRoute />;
     case 'cards':
       return (
-        <ShellFrame>
+        <BareFrame>
           <CardLibraryScreen />
-        </ShellFrame>
+        </BareFrame>
       );
     case 'cardEditor':
       return (
-        <ShellFrame>
+        <BareFrame>
           <CardEditorScreen cardId={route.cardId} />
-        </ShellFrame>
+        </BareFrame>
       );
     case 'importCard':
       return (
-        <ShellFrame>
+        <BareFrame>
           <ImportCardScreen code={route.code} />
-        </ShellFrame>
+        </BareFrame>
       );
     case 'tutorial':
       return (
@@ -64,7 +63,9 @@ export function App() {
   const route = useRoute();
   // One key per screen: a new screen starts fresh (state, scroll, error boundary).
   const screen = href(route);
-  useEffect(() => window.scrollTo(0, 0), [screen]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
   return (
     <>
       <ErrorBoundary key={screen} inGame={route.name === 'table'}>

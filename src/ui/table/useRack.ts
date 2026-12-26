@@ -22,8 +22,8 @@ export function useRack(snapshot: TableSnapshot): RackControl {
   const prefix = `${gameNumber}:`;
   const key = `${prefix}${viewer}`;
   let order = orders[key] ?? EMPTY;
+  const drawn: TileId | null = view?.phase.type === 'turn' && view.phase.seat === view.seat ? view.phase.drawn : null;
   if (view) {
-    const drawn: TileId | null = view.phase.type === 'turn' && view.phase.seat === view.seat ? view.phase.drawn : null;
     const count = slotCount(exposedTiles(view.seats[view.seat]), view.rack.length);
     const next = reconcile(orders[key], view.rack, count, drawn);
     // Settle during render: placing a new tile depends on where the earlier ones already stand.
@@ -39,7 +39,7 @@ export function useRack(snapshot: TableSnapshot): RackControl {
     sort: order.sort,
     move: (from, to) => update(moveTile(order, from, to)),
     pressSort: () => {
-      const next = pressSort(order);
+      const next = pressSort(order, drawn);
       update(next);
       return next.sort;
     },

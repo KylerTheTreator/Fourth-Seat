@@ -16,16 +16,28 @@ const watchHash = (listener: () => void) => {
   };
 };
 const onTable = () => parseHash(location.hash).name === 'table';
+const noUpdates = () => () => {};
 
 function Overlay({ guest, onEnd }: { guest: GuestRoom; onEnd?: () => void }) {
   const { phase, endReason } = useSyncExternalStore(guest.subscribe, guest.getState);
   const visible = useSyncExternalStore(watchHash, onTable);
   const [dismissed, setDismissed] = useState(false);
+  const paused = useSyncExternalStore(
+    guest.client?.subscribe ?? noUpdates,
+    () => guest.client?.getSnapshot().paused ?? false,
+  );
   if (!visible) return null;
   if (phase === 'reconnecting') {
     return (
       <p className="net-banner" role="status">
         Reconnecting to the host…
+      </p>
+    );
+  }
+  if (phase === 'playing' && paused) {
+    return (
+      <p className="net-banner" role="status">
+        The host has paused the game.
       </p>
     );
   }
@@ -47,7 +59,7 @@ function Overlay({ guest, onEnd }: { guest: GuestRoom; onEnd?: () => void }) {
           type="button"
           className="net-btn net-btn-primary"
           autoFocus
-          onClick={() => (onEnd ? onEnd() : navigate({ name: 'home' }))}
+          onClick={() => (onEnd ? onEnd() : navigate({ name: 'online' }))}
         >
           Leave the table
         </button>

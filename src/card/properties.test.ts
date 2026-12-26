@@ -94,7 +94,7 @@ describe.each(HANDS)('%s', (id, hand) => {
 });
 
 describe('analyzer against a slow reference', () => {
-  it.each(CARDS.map((c) => [c.id, c] as const))('%s', (id, c) => {
+  it.each(CARDS.map((c) => [c.id, c] as const))('%s', { timeout: 60_000 }, (id, c) => {
     const rng = createRng(`slow ${id}`);
     for (let i = 0; i < 40; i++) {
       // Biased racks: half the tiles come from a real hand, so that small distances appear too.

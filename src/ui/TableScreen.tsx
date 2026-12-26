@@ -81,10 +81,17 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   useEffect(() => {
     setQuestion(null);
     if (viewer === null) {
-      setSheet(null);
+      // A sheet that pauses the game stays: closing it here would leave the game paused with nothing to resume it.
+      setSheet((open) => (open && PAUSING.includes(open.type) ? open : null));
       setSuggested(NO_TILES);
     }
   }, [moment, viewer]);
+
+  // A new table screen has no sheet open, so a pause left by the menu of the previous one (Back was pressed) is over.
+  // This must stay in TableScreen: a child's effect runs before the App's route starts and resumes the session.
+  useEffect(() => {
+    if (client.getSnapshot().paused) client.setPaused(false);
+  }, [client]);
 
   const { noteClaim } = events;
   const act = useCallback(
@@ -167,12 +174,8 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
       </button>
     </aside>
   );
-  const slot = (coachNode || recap) && (
-    <div className="tbl-coach">
-      {recap}
-      {coachNode}
-    </div>
-  );
+  // The recap goes first; the coach speaks once it has been read.
+  const slot = (recap || coachNode) && <div className="tbl-coach">{recap || coachNode}</div>;
 
   const phase = view?.phase ?? table.phase;
   let screen: ReactNode;
@@ -181,7 +184,7 @@ export function TableScreen({ client, onExit, renderCoach, onSelectionChange }: 
   else if (phase.type === 'gameOver' && finalBoard !== snapshot.gameNumber) {
     screen = <Results result={phase.result} onSeeTable={() => setFinalBoard(snapshot.gameNumber)} onExit={onExit} />;
   } else if (view && (phase.type === 'charleston' || phase.type === 'charlestonVote' || phase.type === 'courtesy')) {
-    screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} />;
+    screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} passed={events.passed} />;
   } else {
     screen = <Board rack={rack} coach={coach} coachSlot={slot} onResults={phase.type === 'gameOver' ? () => setFinalBoard(null) : undefined} />;
   }
