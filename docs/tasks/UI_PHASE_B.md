@@ -40,3 +40,11 @@ if a contract lacks something you need, message the CEO with the exact change yo
 ## Rules
 - 8 GB laptop: one browser at a time, close it after screenshots, stop dev servers you start, never run two heavy commands at once.
 - Only touch src/ui (not src/ui/cardview), src/assets/tiles, src/assets/sounds, design/. Commit often on your branch.
+
+## Addendum 1 (approved contract addition, requested by the Tutorial team; also used by browser tests)
+1. `data-tile-id={id}` on every face-up tile element (rack, exposures, discards); in the rack it goes on the element that takes the tap.
+2. `data-anchor="..."` on: rack, sort, discard, pass (Charleston pass button), blind (the blind stepper), vote-stop, vote-continue,
+   courtesy (the number picker / its confirm), claim-pass, call, mahjong, card, wall, discards, last-discard, seat-0..seat-3 (by Seat), exposures-0..exposures-3.
+3. Optional prop on TableScreenProps: `onSelectionChange?: (selection: { tiles: TileId[]; blind: number }) => void`, called when the
+   selected rack tiles or the blind count change.
+Session note: in pass-and-play the rack is hidden again after every Charleston / vote / courtesy submit, so expect a handoff each pass.
