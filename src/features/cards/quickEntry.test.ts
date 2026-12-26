@@ -53,16 +53,17 @@ describe('parseHandText', () => {
 describe('formatHandText', () => {
   it('round-trips the fixture hands', () => {
     for (const hand of EXAMPLE_CARD.hands) {
-      const text = formatHandText(hand.groups)!;
+      const text = formatHandText(hand.groups);
       expect(groups(text), text).toEqual(hand.groups);
     }
     expect(formatHandText(EXAMPLE_CARD.hands[0].groups)).toBe('FF 222 444 666 888');
     expect(formatHandText(EXAMPLE_CARD.hands[2].groups)).toBe('NEWS 11~ 11b~ 11c~ DD* DD*2');
   });
   it('round-trips typed lines', () => {
+    expect(formatHandText(groups('2468b 13a 1a3b'))).toBe('2468b 13 1a3b');
     for (const line of ['FF 2026 222b 222b', 'NEWS 1111 22b 3333 DD', 'FFFF 0 GGG HH 99.bam', '11a11a 2222']) {
       const typed = groups(line);
-      expect(groups(formatHandText(typed)!), line).toEqual(typed);
+      expect(groups(formatHandText(typed)), line).toEqual(typed);
     }
   });
   it('separates runs that would otherwise merge', () => {
@@ -70,9 +71,12 @@ describe('formatHandText', () => {
       { size: 1, tile: { t: 'zero' } },
       { size: 1, tile: { t: 'zero' }, joined: true },
     ];
-    expect(formatHandText(two)).toBe('0 0');
+    expect(formatHandText(two)).toBe('0_0');
+    expect(groups('0_0')).toEqual(two);
   });
-  it('gives up on offsets it cannot write', () => {
-    expect(formatHandText([{ size: 3, tile: { t: 'number', suit: 'a', n: { v: 'x', plus: -1 } } }])).toBeNull();
+  it('writes out offsets a digit cannot show', () => {
+    const low: HandGroup[] = [{ size: 3, tile: { t: 'number', suit: 'b', n: { v: 'x', plus: -1 } } }];
+    expect(formatHandText(low)).toBe('3<x-1>b');
+    expect(groups('3<x-1>b')).toEqual(low);
   });
 });

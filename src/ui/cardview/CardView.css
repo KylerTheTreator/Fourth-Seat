@@ -2,9 +2,8 @@
  * Card view and card sheet, after design/mockups/card.html. Uses the tokens in theme/tokens.css, with fallbacks so it
  * also works while only theme.css is loaded.
  */
-:where(.cv-card, .cv-suits, .cv-sheet-layer, .cards-screen, .cards-dialog-layer, .cards-toast) {
+:where(.cv-card, .cv-suits) {
   --cv-accent: var(--accent, var(--brass-lo, #b45309));
-  --cv-bg: var(--bg, var(--surface-2, #f6f3ea));
   --cv-tap: var(--tap, var(--touch, 44px));
   --cv-line: var(--line, color-mix(in srgb, var(--text) 16%, transparent));
   --cv-suit1: var(--paper-green, #15803d);
@@ -19,6 +18,7 @@
 
 .cv-card {
   text-align: left;
+  color: var(--text);
 }
 .cv-filters {
   display: flex;
@@ -191,15 +191,24 @@
   margin: 4px 0;
 }
 .cv-tiles {
-  --tw: 20px;
+  --tw: 20.5px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 6px;
   padding: 4px 0 6px;
 }
 .cv-tile-group {
   display: inline-flex;
   gap: 1px;
+}
+.cv-tile-group.cv-joined {
+  margin-left: -5px;
+}
+@media (max-width: 375px) {
+  .cv-tiles {
+    --tw: 18.6px;
+    column-gap: 5px;
+  }
 }
 .cv-need {
   opacity: 0.38;
@@ -212,47 +221,26 @@
   opacity: 0.7;
 }
 
-.cv-sheet-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-sheet, 50);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+/* CardSheet: the paper goes nearly to the edges of the sheet. */
+.cv-sheet .ui-sheet-box {
+  background: var(--surface-2);
 }
-.cv-backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--scrim, rgb(0 0 0 / 0.45));
+.cv-sheet .ui-sheet-body {
+  padding-inline: 8px;
 }
-.cv-sheet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 560px);
-  max-height: calc(100dvh - 20px);
-  margin: 0 auto;
-  border-radius: var(--r-xl, 16px) var(--r-xl, 16px) 0 0;
-  background: var(--surface-2, var(--cv-bg));
-  color: var(--text);
-  box-shadow: var(--shadow-sheet, 0 -8px 40px rgb(0 0 0 / 0.4));
-  padding-bottom: env(safe-area-inset-bottom);
+.cv-sheet .cv-filters {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
 }
-.cv-sheet-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px 4px;
+
+:root[data-legible='on'] .cv-notation {
+  font-size: 1.35rem;
 }
-.cv-sheet-title {
-  margin: 0;
-  font-family: var(--font-display, inherit);
-  font-size: 1.25rem;
-  font-weight: 400;
+:root[data-legible='on'] :is(.cv-note, .cv-away, .cv-detail) {
+  font-size: 0.9375rem;
 }
-.cv-sheet-body {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 8px 12px;
+:root[data-legible='on'] .cv-suit3 {
+  text-decoration-thickness: 2.5px;
 }
