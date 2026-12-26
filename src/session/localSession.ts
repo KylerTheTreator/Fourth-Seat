@@ -140,8 +140,9 @@ export class LocalSession implements GameSession {
     return Promise.resolve({ ok: true });
   };
 
+  // Allowed while paused: a cover screen must never be a dead end.
   readonly confirmHandoff = (): void => {
-    if (!this.running()) return;
+    if (!this.started || this.disposed) return;
     const player = this.screens.confirm();
     if (player === null) return;
     const seat = this.seatOf(player);
@@ -192,7 +193,6 @@ export class LocalSession implements GameSession {
   readonly setPaused = (paused: boolean): void => {
     if (this.disposed || paused === this.paused) return;
     this.paused = paused;
-    if (paused && this.passAndPlay()) this.screens.cover();
     this.commit();
   };
 
@@ -437,7 +437,8 @@ export class LocalSession implements GameSession {
     const askable = this.passAndPlay()
       ? this.localHumans().filter((p) => {
           const seat = this.seatOf(p);
-          return seat !== phase.discarder && !this.game.seats[seat].dead;
+          // A restored window may already hold answers.
+          return seat !== phase.discarder && !this.game.seats[seat].dead && phase.responses[seat] === null;
         })
       : [];
     const waitsForPeople = askable.length > 0 || pendingSeats(this.game).some((s) => !this.isBot(this.playerAt(s)));

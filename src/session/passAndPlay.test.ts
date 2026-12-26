@@ -101,19 +101,26 @@ describe('handoff', () => {
     for (const e of recap.events) if (e.type === 'courtesyPassed') expect(e.sent[1]).toBeNull();
   });
 
-  it('covers the rack on pause and on "done", without doing anything', async () => {
+  it('covers the rack on "done", without doing anything', async () => {
     open();
     await takePhone(0);
     session.hideRack();
-    expect(now().handoff?.player).toBe(0);
     expectNoRack(now());
     await takePhone(0);
+    expect(now().view?.phase.type).toBe('charleston');
+  });
+
+  // The table pauses while its menu is open, over whichever screen is up.
+  it('leaves the screen as it is on pause, and never leaves a cover screen stuck', async () => {
+    open();
     session.setPaused(true);
-    expectNoRack(now());
-    session.confirmHandoff();
-    expectNoRack(now());
-    session.setPaused(false);
     expect(now().handoff?.player).toBe(0);
+    await takePhone(0);
+    session.setPaused(false);
+    session.setPaused(true);
+    expect(now().viewer).toBe(0);
+    session.setPaused(false);
+    expect(now().viewer).toBe(0);
   });
 
   it('covers the rack when the app goes to the background', async () => {
