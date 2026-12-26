@@ -233,10 +233,20 @@ function Menu({ name, setName, invited, onCreate, onJoin }: MenuProps) {
           Create a room
         </button>
       </div>
-      <p className="net-muted">
-        Phones connect directly to each other, with no account. A few networks block this; if joining fails, try another
-        Wi-Fi or mobile data.
-      </p>
+      <div className="net-muted net-help">
+        <p>Before you play online:</p>
+        <ul>
+          <li>Everyone needs the internet. There is no account to make.</li>
+          <li>
+            The host’s phone runs the game. The host keeps this app open and on screen; if they close it, the game ends
+            for everyone.
+          </li>
+          <li>
+            Phones connect to each other directly, introduced by a free public service. Some networks (office, school,
+            some mobile carriers) block this. If joining fails, try another Wi-Fi or mobile data.
+          </li>
+        </ul>
+      </div>
     </>
   );
 }
