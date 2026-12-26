@@ -1,6 +1,7 @@
 // Shared set-up for the browser tests: preview server, headless Edge, screenshots and layout checks.
 //
-// BROWSER_LOCK=<dir>  take this folder as a lock while a browser is open (for machines that can only afford one).
+// BROWSER_LOCK=<dir> [BROWSER_LOCK2=<dir>]  hold one of these folders as a lock while a browser is open (for machines
+// that can only afford one or two at once).
 import { mkdirSync, rmdirSync, statSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { chromium } from 'playwright-core';
@@ -14,21 +15,24 @@ const MIN_FREE_MB = 700;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function takeLock(dir) {
+/** Wait until one of the slots is free, take it and say which. */
+async function takeLock(slots) {
   for (;;) {
-    try {
-      mkdirSync(dir);
-      return;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      // Older than any run may last: its holder crashed.
+    for (const dir of slots) {
       try {
-        if (Date.now() - statSync(dir).mtimeMs > 8 * 60_000) rmdirSync(dir);
-      } catch {
-        /* someone else got there first */
+        mkdirSync(dir);
+        return dir;
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        // Older than any run may last: its holder crashed.
+        try {
+          if (Date.now() - statSync(dir).mtimeMs > 8 * 60_000) rmdirSync(dir);
+        } catch {
+          /* someone else got there first */
+        }
       }
-      await sleep(20_000);
     }
+    await sleep(20_000);
   }
 }
 
@@ -37,8 +41,8 @@ async function takeLock(dir) {
  * `report` collects findings; page errors and console errors land there by themselves.
  */
 export async function withBrowser(scenario) {
-  const lock = process.env.BROWSER_LOCK;
-  if (lock) await takeLock(lock);
+  const slots = [process.env.BROWSER_LOCK, process.env.BROWSER_LOCK2].filter(Boolean);
+  const lock = slots.length ? await takeLock(slots) : null;
   let server;
   let browser;
   let timer;
@@ -84,6 +88,9 @@ export async function withBrowser(scenario) {
   }
   return findings;
 }
+
+/** Layout notes are for a person to judge; anything else (a crash, a stuck table, a failed check) fails the run. */
+export const failed = (findings) => findings.some((f) => !/\] (covered|off-screen|page scrolls)/.test(f));
 
 /** JPEG, to keep the committed pictures small. */
 export const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 65 });

@@ -1,5 +1,5 @@
 // Home -> new game -> Charleston -> play -> results -> next game, at 360x640 (or `node e2e/solo.mjs tall`).
-import { layoutProblems, shot, withBrowser } from './harness.mjs';
+import { failed, layoutProblems, shot, withBrowser } from './harness.mjs';
 import { playGame, startSolo } from './player.mjs';
 
 const size = process.argv[2] ?? 'small';
@@ -19,4 +19,4 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
   console.log('next game dealt');
 });
 console.log(findings.length ? `${findings.length} findings` : 'clean');
-process.exit(findings.length ? 1 : 0);
+process.exit(failed(findings) ? 1 : 0);

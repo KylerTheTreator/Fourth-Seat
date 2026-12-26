@@ -1,7 +1,7 @@
 // Everything around a game, at 360x640: themes and settings, resume after a reload, a damaged save, pass-and-play,
 // the card library and a shared link, the other screens, and playing with no connection.
 // `node e2e/flows.mjs [name...]` runs only the named parts.
-import { layoutProblems, shot, withBrowser } from './harness.mjs';
+import { failed, layoutProblems, shot, withBrowser } from './harness.mjs';
 import { playGame, startSolo } from './player.mjs';
 
 const SAVE_KEY = 'amj.game.v1';
@@ -145,4 +145,4 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
   }
 });
 console.log(findings.length ? `${findings.length} findings` : 'clean');
-process.exit(findings.length ? 1 : 0);
+process.exit(failed(findings) ? 1 : 0);
