@@ -373,7 +373,8 @@ details > summary::-webkit-details-marker {
 fieldset.app-card {
   min-width: 0;
 }
-.app-main a:not(.app-btn) {
+/* No specificity of its own, so a link styled by a class (the Home slabs) keeps its own colour. */
+:where(.app-main a:not(.app-btn)) {
   color: inherit;
   font-weight: 600;
 }
