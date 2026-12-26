@@ -3,14 +3,7 @@
  * defines them and derive sensible values when it does not.
  */
 :root {
-  --app-line: var(--line, color-mix(in srgb, var(--text) 20%, transparent));
   --app-muted: var(--text-2, color-mix(in srgb, var(--text) 74%, var(--bg)));
-  --app-raised: var(--surface-2, color-mix(in srgb, var(--text) 7%, var(--surface)));
-  /* Taken as a pair, so text stays readable on the accent in either token set. */
-  --app-accent: var(--brass, var(--accent));
-  --app-on-accent: var(--on-brass, var(--surface));
-  --app-danger: var(--danger, var(--app-accent));
-  --app-focus: var(--focus, var(--app-accent));
   --app-radius: var(--r-md, 10px);
   --app-touch: var(--touch, var(--tap, 44px));
   --app-pad: 16px;
@@ -61,18 +54,6 @@
 body:has(.app-screen) {
   background: var(--felt-lo);
 }
-.app-header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px var(--app-pad);
-}
-.app-header h1 {
-  margin: 0;
-  font-family: var(--font-display, var(--font));
-  font-weight: 400;
-  font-size: 1.5rem;
-}
 h1[tabindex='-1']:focus {
   outline: none;
 }
@@ -83,9 +64,24 @@ h1[tabindex='-1']:focus {
   gap: 16px;
   padding: 0 var(--app-pad) calc(24px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
 }
+.app-shellbar .ui-screen-head {
+  padding-top: var(--s-2); /* the bar itself clears the notch */
+}
 .app-shellbar {
   padding: var(--safe-t, env(safe-area-inset-top, 0px)) var(--safe-r, env(safe-area-inset-right, 0px)) 0
     var(--safe-l, env(safe-area-inset-left, 0px));
+}
+
+/* The tutorial's Back button lies on felt too, also while the page behind it is loading. */
+.app-shellbar {
+  color: var(--on-felt);
+  --focus: var(--brass-hi);
+}
+.app-shellbar > .ui-screen-head .ui-icon-btn {
+  background: var(--felt-well);
+}
+body:has(.app-shellbar) {
+  background: var(--felt-lo);
 }
 
 .app-loading {
@@ -94,316 +90,566 @@ h1[tabindex='-1']:focus {
   text-align: center;
 }
 
-/* ── Controls ── */
-.app-btn {
-  display: inline-flex;
+/* ── Pages: every shell screen except Home ── */
+.app-page {
+  padding-top: 0; /* the header has the top safe area */
+  /* The lamp hangs over the top of the page however long the page is. */
+  background-color: var(--felt-lo);
+  background-repeat: repeat, no-repeat;
+  background-size: auto, 100% 115vh;
+}
+.app-page > .app-main {
+  gap: var(--s-6);
+  padding-top: var(--s-1);
+}
+.app-page p {
+  margin: 0;
+}
+/* Bigger tiles go with bigger small print. */
+:root[data-legible='on'] .app-page {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+}
+
+/* The one main action, on the lacquered rail that holds the rack at the table. */
+.app-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-rack);
+  max-width: none;
+  /* As on the table: brass lip, a line of shade under it, and the rail's shadow on the felt. */
+  background: linear-gradient(var(--wood-hi), var(--wood) 30%, var(--wood-lo));
+  box-shadow: inset 0 2px 0 var(--brass), inset 0 3px 0 var(--shadow-cast), 0 -6px 18px var(--shadow-cast);
+  margin-inline: calc(-1 * var(--safe-l)) calc(-1 * var(--safe-r));
+  width: auto;
+}
+.app-dock > div {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: 14px var(--app-pad) calc(var(--s-4) + var(--safe-b));
+}
+
+/* ── Paper on the felt ── */
+.app-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-section > h2 {
+  margin: 0 2px 10px;
+  font: 400 var(--text-lg) / 1.2 var(--font-display);
+}
+.app-note {
+  margin: 10px 2px 0;
+  font-size: var(--text-sm);
+  color: var(--on-felt-2);
+}
+.app-page .app-note {
+  margin-top: 10px;
+}
+.app-panel {
+  --app-muted: var(--text-2);
+  --focus: var(--accent);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-lg);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--surface-3), 0 8px 18px var(--shadow-cast);
+}
+/* The kit draws these for felt when a page is felt; on paper they need their paper look. */
+.app-panel .ui-seg,
+.app-panel .ui-icon-btn {
+  background: var(--surface-3);
+}
+/* One hairline between neighbours, whatever they are. */
+.app-panel > * + *,
+.app-panel > .ui-row + .ui-row {
+  border-top: 1px solid var(--line);
+}
+.app-panel > .ui-row {
+  min-height: 56px;
+}
+a.ui-btn {
+  text-decoration: none;
+}
+.app-panel small {
+  text-wrap: pretty;
+}
+a.ui-row {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.app-panel :is(a, button).ui-row {
+  width: calc(100% + 2 * var(--s-4));
+  margin-inline: calc(-1 * var(--s-4));
+  padding-inline: var(--s-4);
+}
+.app-panel :is(a, button).ui-row:active {
+  background: var(--surface-2);
+}
+.app-panel :is(a, button).ui-row:focus-visible,
+.app-fold > summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-lg);
+}
+.app-block,
+.app-panel > :is(.app-field, .app-seg) {
+  padding-block: 14px;
+}
+
+/* ── Fields ── */
+.app-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-field > span:first-child,
+.app-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.app-legend .ui-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-sm);
+}
+.app-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 3px var(--shadow-cast);
+  font: inherit; /* 16px or more, so iOS does not zoom on focus */
+  text-overflow: ellipsis;
+}
+.app-input::placeholder {
+  color: var(--text-2);
+}
+.app-select {
+  position: relative;
+  display: block;
+}
+.app-select .app-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 42px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+}
+.app-select.has-icon .app-input {
+  padding-left: 46px;
+}
+.app-select > .ui-icon {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.app-select > .app-select-go {
+  left: auto;
+  right: 14px;
+  rotate: 90deg;
+}
+/* A line of facts under a field, with a link at the end. */
+.app-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: -10px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.app-under a {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--touch);
+  color: var(--text);
+}
+.app-page .ui-seg label {
+  padding: 0 2px;
+  line-height: 1.15;
+}
+
+/* A panel that opens. */
+.app-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  margin-inline: calc(-1 * var(--s-4));
+  padding: 9px var(--s-4);
+  list-style: none;
+  cursor: pointer;
+}
+.app-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.app-fold > summary b {
+  font-weight: 600;
+}
+.app-fold > summary .ui-row-go {
+  width: 18px;
+  height: 18px;
+  color: var(--text-2);
+  transition: rotate var(--t-quick) var(--ease-out);
+}
+.app-fold[open] > summary .ui-row-go {
+  rotate: 90deg;
+}
+
+/* ── People ── */
+.app-seats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-seats li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+.app-seats .ui-avatar {
+  margin-bottom: 6px;
+}
+.app-seats li > :is(b, small, .app-seat-name) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-seats small,
+.app-seat-name {
+  font-size: var(--text-sm);
+}
+.app-main > .app-seats {
+  margin-bottom: calc(-1 * var(--s-2));
+}
+.app-main > .app-seats .ui-avatar {
+  width: 52px;
+  height: 52px;
+  font-size: var(--text-xl);
+}
+.app-main > .app-seats b {
+  font-weight: 600;
+}
+.app-main > .app-seats small {
+  font-size: var(--text-xs); /* "Intermediate" four times across a small phone */
+  color: var(--on-felt-2);
+}
+.app-main > .app-seats small::first-letter {
+  text-transform: uppercase;
+}
+.app-player {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 64px;
+  padding: var(--s-2) 0;
+}
+.app-player small {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.app-player-bots {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.app-player-bots small {
+  font-weight: 400;
+}
+.app-stack {
+  display: flex;
+}
+.app-stack .ui-avatar + .ui-avatar {
+  margin-left: calc(-1 * var(--s-3));
+}
+
+/* ── Settings ── */
+.app-preview {
+  --tw: min(calc((100vw - 32px - 24px - 25px) / 6), 46px);
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-inline: calc(-1 * var(--s-4));
+  padding: 14px var(--s-3) 18px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: radial-gradient(90% 160% at 50% 20%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+}
+.app-panel > .app-preview + * {
+  border-top: 0;
+}
+.app-about {
+  font-size: var(--text-sm);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--on-felt-2);
+}
+.app-about b {
+  display: block;
+  margin-bottom: 2px;
+  font: 400 var(--text-lg) / 1.2 var(--font-display);
+  color: var(--on-felt);
+}
+
+/* ── Stats ── */
+.app-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: var(--s-3) 0;
+  border-radius: var(--r-lg);
+  background: var(--felt-well);
+}
+.app-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--s-1);
+}
+.app-totals div + div {
+  border-left: 1px solid var(--felt-line);
+}
+.app-totals dt {
+  color: var(--on-felt-2);
+  font-size: var(--text-sm);
+}
+.app-totals dd {
+  margin: 0;
+  font: 400 var(--text-3xl) / 1 var(--font-display);
+  color: var(--brass-hi);
+}
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.app-table th,
+.app-table td {
+  padding: 11px 0 11px var(--s-3);
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-weight: 500;
+}
+.app-table thead th {
+  padding-block: 10px 8px;
+  border-top: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.app-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.app-table tbody th {
+  font-weight: 600;
+}
+.is-plus {
+  color: var(--ok);
+}
+.is-minus {
+  color: var(--danger);
+}
+.app-table :is(.is-plus, .is-minus) {
+  font-weight: 700;
+}
+.app-hands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-hands li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 11px 0;
+}
+.app-hands li + li {
+  border-top: 1px solid var(--line);
+}
+.app-hands li > span {
+  min-width: 0;
+}
+.app-hands li > span:last-child {
+  flex: none;
+  text-align: right;
+}
+.app-hands b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.app-hands .app-notation {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.app-hands small {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.app-sitting {
+  padding: 14px 0;
+}
+.app-sitting > p {
+  margin-bottom: var(--s-3);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.app-sitting > p b {
+  margin-right: var(--s-1);
+  color: var(--text);
+}
+.app-sitting li > b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Nothing here yet ── */
+.app-empty {
+  flex: 1;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: var(--app-touch);
-  min-width: var(--app-touch);
-  padding: 8px 16px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
+  gap: var(--s-2);
+  padding-bottom: 12vh;
   text-align: center;
-  text-decoration: none;
-  box-shadow: 0 3px 0 var(--surface-3);
-  cursor: pointer;
-  touch-action: manipulation;
+  text-wrap: balance;
 }
-.app-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--surface-3);
+.app-empty h2 {
+  margin: var(--s-6) 0 0;
+  font: 400 var(--text-xl) / 1.15 var(--font-display);
 }
-.app-btn small {
-  font-weight: 400;
-  color: var(--app-muted);
+.app-empty p {
+  max-width: 19rem;
+  color: var(--on-felt-2);
 }
-.app-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
+.app-empty .ui-btn {
+  min-width: 200px;
+  margin-top: var(--s-5);
 }
-.app-btn-primary,
-.app-btn-primary:active:not(:disabled) {
-  background: linear-gradient(var(--brass-hi), var(--brass) 55%);
-  border-color: transparent;
-  color: var(--on-brass);
-  box-shadow: 0 3px 0 var(--brass-lo);
+.app-empty-tiles {
+  --tw: 48px;
+  display: flex;
+  gap: 6px;
 }
-.app-btn-primary small {
-  color: inherit;
-}
-.app-btn-danger {
-  color: var(--app-danger);
-  border-color: currentColor;
-}
-.app-btn-quiet,
-.app-btn-quiet:active:not(:disabled) {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: inherit;
-}
-.app-back {
-  margin-left: -12px;
-  padding: 8px 12px;
-}
-:is(.app-btn, .app-input, .app-seg input, .app-toggle input, summary):focus-visible,
-.app-seg input:focus-visible + span {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
+.app-empty-tiles .tile:last-child {
+  translate: 5px -12px;
+  rotate: 9deg;
 }
 
-.app-card {
-  --app-muted: var(--text-2);
-  color: var(--text);
+/* ── Rules ── see screens/Rules.css */
+
+/* ── A new version is ready ── */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--s-3) + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius);
+  align-items: center;
+  gap: var(--s-2);
+  width: min(calc(100% - 24px), 30rem);
+  padding: var(--s-3) var(--s-3) 14px var(--s-4);
+  border-radius: var(--r-lg);
+  color: var(--text);
   background: var(--surface);
+  box-shadow: var(--shadow-float);
+  --focus: var(--accent);
 }
-.app-card h2,
-.app-card h3 {
-  margin: 0;
-  font-size: 1rem;
+.app-toast > span {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
 }
-.app-card p {
-  margin: 0;
+.app-toast .ui-btn {
+  min-height: 46px;
 }
+.app-toast .ui-btn.is-quiet {
+  color: var(--text);
+  background: none;
+  box-shadow: none;
+}
+/* Above the main button, and with room to scroll the page clear of it. */
+.app-page:has(> .app-dock) ~ .app-toast {
+  bottom: calc(92px + var(--safe-b));
+}
+.app-screen:has(~ .app-toast) > .app-main {
+  padding-bottom: calc(96px + var(--safe-b));
+}
+
+/* ── Small things ── */
 .app-muted {
+  font-size: var(--text-sm);
   color: var(--app-muted);
-  font-size: 0.875rem;
-}
-.app-card .app-error {
-  color: var(--app-danger);
 }
 .app-error {
   margin: 0;
   color: var(--brass-hi);
   font-weight: 600;
 }
-.app-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.app-seg {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.app-seg legend,
-.app-field > span {
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 600;
-}
-.app-seg-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--app-radius);
-  background: var(--app-raised);
-}
-.app-seg label {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-}
-.app-seg input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.app-seg span {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--app-touch);
-  padding: 4px 6px;
-  border-radius: calc(var(--app-radius) - 3px);
-  font-size: 0.9rem;
-  text-align: center;
-  pointer-events: none;
-}
-.app-seg input:checked + span {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  font-weight: 600;
-}
-
-.app-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: var(--app-touch);
-  cursor: pointer;
-}
-.app-toggle small {
-  display: block;
-  color: var(--app-muted);
-}
-.app-toggle input {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--app-accent);
-}
-
-.app-field {
-  display: flex;
-  flex-direction: column;
-}
-.app-input {
-  width: 100%;
-  min-height: var(--app-touch);
-  padding: 8px 12px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit; /* 16px or more, so iOS does not zoom on focus */
-}
-.app-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.app-row > .app-input {
-  flex: 1;
-  min-width: 0;
-}
-
-details > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--app-touch);
-  font-weight: 600;
-  cursor: pointer;
-}
-details > summary::after {
-  content: '+';
-  font-size: 1.25rem;
-  color: var(--app-muted);
-}
-details[open] > summary::after {
-  content: '−';
-}
-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-/* Keeps the main button reachable with one thumb on long forms. */
-.app-footer {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: auto calc(-1 * var(--app-pad)) calc(-1 * (24px + var(--safe-b, env(safe-area-inset-bottom, 0px))));
-  padding: 12px var(--app-pad) calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
-  background: var(--felt-lo);
-}
-
-.app-toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(12px + var(--safe-b, env(safe-area-inset-bottom, 0px)));
-  transform: translateX(-50%);
-  z-index: var(--z-toast, 80);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(calc(100% - 24px), 30rem);
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius);
-  background: var(--app-raised);
-}
-.app-toast span {
-  flex: 1;
-}
-
-.app-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-.app-table th,
-.app-table td {
-  padding: 6px 4px;
-  border-bottom: 1px solid var(--app-line);
-  text-align: right;
-  vertical-align: top;
-}
-.app-table th:first-child,
-.app-table td:first-child {
-  text-align: left;
-}
-
-/* Read by screen readers only. */
-.app-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-fieldset.app-card {
-  min-width: 0;
-}
-.app-main a:not(.app-btn) {
+/* No specificity of its own, so a link styled by a class (the Home slabs) keeps its own colour. */
+:where(.app-main a:not(.app-btn)) {
   color: inherit;
   font-weight: 600;
 }
+.app-empty h1 {
+  margin: var(--s-6) 0 0;
+  font: 400 var(--text-2xl) / 1.1 var(--font-display);
+}
+.app-empty .app-muted {
+  margin-top: var(--s-6);
+  overflow-wrap: anywhere;
+}
+.app-empty .ui-btn + .ui-btn {
+  margin-top: var(--s-1);
+}
+.app-empty-tiles.is-fallen .tile:nth-child(1) {
+  rotate: -4deg;
+}
+.app-empty-tiles.is-fallen .tile:nth-child(3) {
+  translate: 14px 6px;
+  rotate: 74deg;
+}
+/* The error screen has no title bar above it. */
+.app-main[role='alert'] {
+  padding-top: calc(var(--s-8) + var(--safe-t));
+}
 
-.app-table caption {
-  text-align: left;
-  padding: 4px 0;
-}
-.app-totals {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0;
-}
-.app-totals div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  padding: 8px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius);
-  background: var(--surface);
-  color: var(--text);
-}
-.app-totals dt {
-  color: var(--text-2);
-  font-size: 0.875rem;
-}
-.app-totals dd {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
+/* Landscape phones: leave the height to the content. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-dock > div {
+    padding-block: 9px calc(11px + var(--safe-b));
+  }
+  .app-page:has(> .app-dock) ~ .app-toast {
+    bottom: calc(80px + var(--safe-b));
+  }
+  .app-empty {
+    padding-bottom: 0;
+  }
 }

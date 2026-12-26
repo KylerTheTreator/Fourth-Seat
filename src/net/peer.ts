@@ -19,8 +19,8 @@ const MAX_FROM_HOST = 2_000_000;
 const SIGNAL_MESSAGE =
   'Cannot reach the matchmaking service. Check your internet connection, or try again in a minute.';
 const BLOCKED_MESSAGE =
-  'The two devices could not connect directly. Some networks (office, school, some mobile carriers) block this and ' +
-  'would need a relay server (TURN), which this app does not have. Try the same Wi-Fi, or switch to mobile data.';
+  'Your two phones could not connect to each other. Some office, school and mobile networks block this. ' +
+  'Try the same Wi-Fi, or switch to mobile data.';
 
 async function loadPeer(): Promise<typeof Peer> {
   if (typeof RTCPeerConnection === 'undefined') {

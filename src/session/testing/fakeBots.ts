@@ -1,4 +1,5 @@
 /** Stand-in for src/bots: the dullest legal move. Tests override `choose` to make bots claim. */
+import type { Card } from '../../card/types';
 import type { BotContext } from '../../bots/types';
 import type { SeatAction, SeatView } from '../../engine/types';
 
@@ -23,3 +24,10 @@ export function fallbackAction(view: SeatView): SeatAction {
 
 export const bots = { choose: (ctx: BotContext): SeatAction => fallbackAction(ctx.view) };
 export const chooseBotAction = (ctx: BotContext): SeatAction => bots.choose(ctx);
+
+/** Cards the bots are getting ready for; a cancelled one is taken off again. */
+export const preparing: Card[] = [];
+export function prepareBots(card: Card): () => void {
+  preparing.push(card);
+  return () => void preparing.splice(preparing.indexOf(card), 1);
+}

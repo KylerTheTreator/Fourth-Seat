@@ -116,8 +116,8 @@ export function passView(setup: Setup, maxBlind: 0 | 3 = 0): Built {
   return table({ wallCount: 99, ...setup }, phase, (rack) => [{ type: 'pass', tiles: rack.filter((t) => !isJoker(t)), maxBlind }]);
 }
 
-export const decide = (view: SeatView, difficulty: BotDifficulty, seed = 'test', card: Card = EXAMPLE_CARD): SeatAction =>
-  chooseBotAction({ view, card, difficulty, rng: createRng(seed) });
+export const decide = (view: SeatView, difficulty: BotDifficulty, seed = 'test', card: Card = EXAMPLE_CARD, temper?: string): SeatAction =>
+  chooseBotAction({ view, card, difficulty, rng: createRng(seed), temper });
 
 /** Does the view offer this action? The bot's side of the contract, checked in every test. */
 export function isOffered(view: SeatView, action: SeatAction): boolean {

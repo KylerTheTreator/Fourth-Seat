@@ -1,29 +1,39 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { IconButton, Toaster } from '../../ui';
 import { goBack } from '../router';
 import { Loading } from './lazy';
 
-export function BackButton() {
-  return (
-    <button type="button" className="app-btn app-btn-quiet app-back" onClick={goBack} aria-label="Back">
-      <span aria-hidden="true">‹ Back</span>
-    </button>
-  );
+interface ScreenProps {
+  title: string;
+  /** The screen's main action, on a wooden rail that stays at the bottom. */
+  footer?: ReactNode;
+  /** The content brings its own `<main className="app-main">`, and its own `.app-dock` if it has one (the lobby). */
+  bare?: boolean;
+  children: ReactNode;
 }
 
 /** Standard page: back button, title, content. The title takes focus so screen readers announce the new screen. */
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+export function Screen({ title, footer, bare, children }: ScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <div className="app-screen">
-      <header className="app-header">
-        <BackButton />
+    <div className="app-screen app-page ui-felt">
+      <header className="ui-screen-head">
+        <IconButton icon="back" label="Back" onClick={goBack} />
         <h1 ref={heading} tabIndex={-1}>
           {title}
         </h1>
       </header>
-      <main className="app-main">{children}</main>
+      {bare ? children : <main className="app-main">{children}</main>}
+      {footer && (
+        <footer className="app-dock">
+          <div>{footer}</div>
+        </footer>
+      )}
+      <Toaster />
     </div>
   );
 }
@@ -33,8 +43,8 @@ export function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <>
       <nav className="app-shellbar" aria-label="App">
-        <div className="app-header">
-          <BackButton />
+        <div className="ui-screen-head">
+          <IconButton icon="back" label="Back" onClick={goBack} />
         </div>
       </nav>
       <Loading>{children}</Loading>

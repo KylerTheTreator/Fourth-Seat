@@ -4,6 +4,7 @@ import type { Rng, TileId } from '../core';
 import type { SeatView } from '../engine/types';
 import type { Card } from '../card/types';
 import { Evaluator } from './evaluate';
+import type { EvaluatorOptions } from './evaluate';
 import { kindAt, know, shape } from './know';
 import type { Knowledge } from './know';
 import { plansFor } from './plans';
@@ -19,13 +20,13 @@ export interface Mind {
   profile: Profile;
   knowledge: Knowledge;
   /** Evaluator for the hands that still fit the own exposures plus `extra`. */
-  evaluator(extra?: readonly ExposedShape[], options?: { extraDraws?: number; focus?: number }): Evaluator;
+  evaluator(extra?: readonly ExposedShape[], options?: EvaluatorOptions): Evaluator;
 }
 
-export function openMind({ view, card, difficulty, rng }: BotContext): Mind {
+export function openMind({ view, card, difficulty, rng, temper }: BotContext): Mind {
   const profile = PROFILES[difficulty];
   const knowledge = know(view);
-  const taste = tasteOf(view, profile);
+  const taste = tasteOf(view, profile, temper);
   const own = view.seats[view.seat].exposures.map(shape);
   return {
     view, card, rng, profile, knowledge,
@@ -34,12 +35,12 @@ export function openMind({ view, card, difficulty, rng }: BotContext): Mind {
 }
 
 /**
- * A private liking per card hand. It must be the same at every decision (bots keep no memory), so it is derived from
- * things that do not change: the seat and, once play has begun, the first discard of the game.
+ * A private liking per card hand. It must be the same at every decision (bots keep no memory), so it comes from the
+ * temper the session gives; failing that, from the seat and, once play has begun, the first discard of the game.
  */
-function tasteOf(view: SeatView, profile: Profile): (handId: string) => number {
+function tasteOf(view: SeatView, profile: Profile, temper: string | undefined): (handId: string) => number {
   if (profile.taste === 0) return () => 1;
-  const salt = `${view.cardId}:${view.seat}:${view.discards[0]?.tile ?? ''}`;
+  const salt = temper ?? `${view.cardId}:${view.seat}:${view.discards[0]?.tile ?? ''}`;
   return (handId) => Math.exp(profile.taste * (2 * createRng(`${salt}:${handId}`).next() - 1));
 }
 

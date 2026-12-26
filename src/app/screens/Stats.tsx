@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { STORAGE_KEYS, href, loadStats, removeKey } from '../../shared';
 import type { SessionTally } from '../../shared';
+import { Avatar, Button, Tile } from '../../ui';
+import { useConfirm } from '../components/confirm';
+import { LinkButton, Section } from '../components/parts';
 import { Screen } from '../components/Screen';
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
+const tone = (n: number) => (n > 0 ? 'is-plus' : n < 0 ? 'is-minus' : undefined);
 
 export function Stats() {
   const [stats, setStats] = useState(loadStats);
-  const clear = () => {
-    if (!window.confirm('Clear all stats and history?')) return;
+  const [ask, question] = useConfirm();
+  const clear = async () => {
+    if (!(await ask({ title: 'Clear all stats and history?', yes: 'Clear', no: 'Keep them', danger: true }))) return;
     removeKey(STORAGE_KEYS.stats);
     setStats(loadStats());
   };
@@ -16,10 +21,19 @@ export function Stats() {
   if (stats.gamesPlayed === 0) {
     return (
       <Screen title="Stats">
-        <p>No finished games yet.</p>
-        <a className="app-btn app-btn-primary" href={href({ name: 'newGame' })}>
-          Play a game
-        </a>
+        <div className="app-empty">
+          <div className="app-empty-tiles" aria-hidden="true">
+            <Tile kind={null} />
+            <Tile kind={null} />
+            <Tile kind={null} />
+            <Tile kind="F" />
+          </div>
+          <h2>No finished games yet</h2>
+          <p>Your wins, your hands and your points will show up here.</p>
+          <LinkButton variant="primary" icon="play" href={href({ name: 'newGame' })}>
+            Play a game
+          </LinkButton>
+        </div>
       </Screen>
     );
   }
@@ -44,8 +58,7 @@ export function Stats() {
         </div>
       </dl>
 
-      <section className="app-card">
-        <h2>Players</h2>
+      <Section title="Players">
         <table className="app-table">
           <thead>
             <tr>
@@ -58,74 +71,68 @@ export function Stats() {
           <tbody>
             {people.map(([name, person]) => (
               <tr key={name}>
-                <td>{name}</td>
+                <th scope="row">{name}</th>
                 <td>{person.games}</td>
                 <td>{person.wins}</td>
-                <td>{signed(person.points)}</td>
+                <td className={tone(person.points)}>{signed(person.points)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </section>
+      </Section>
 
-      <section className="app-card">
-        <h2>Money tally by sitting</h2>
+      <Section title="Hands you have made">
+        {hands.length === 0 ? (
+          <p className="app-block app-muted">None yet. Your first Mahjong will show up here.</p>
+        ) : (
+          <ul className="app-hands">
+            {hands.map(([key, hand]) => (
+              <li key={key}>
+                <span>
+                  <b className="app-notation">{hand.label}</b>
+                  <small>{hand.cardName}</small>
+                </span>
+                <span>
+                  <b>{hand.count === 1 ? 'Once' : `${hand.count} times`}</b>
+                  <small>{hand.value} points</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title="Scores by sitting">
         {stats.sessions.slice(0, 5).map((session) => (
           <Sitting key={session.id} session={session} />
         ))}
-      </section>
+      </Section>
 
-      <section className="app-card">
-        <h2>Hands you have made</h2>
-        {hands.length === 0 ? (
-          <p className="app-muted">None yet. Your first Mahjong will show up here.</p>
-        ) : (
-          <table className="app-table">
-            <thead>
-              <tr>
-                <th scope="col">Hand</th>
-                <th scope="col">Value</th>
-                <th scope="col">Times</th>
-              </tr>
-            </thead>
-            <tbody>
-              {hands.map(([key, hand]) => (
-                <tr key={key}>
-                  <td>
-                    {hand.label}
-                    <div className="app-muted">{hand.cardName}</div>
-                  </td>
-                  <td>{hand.value}</td>
-                  <td>{hand.count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <button type="button" className="app-btn app-btn-danger" onClick={clear}>
+      <Button icon="trash" variant="quiet" onClick={clear}>
         Clear stats
-      </button>
+      </Button>
+      {question}
     </Screen>
   );
 }
 
+/** The four chairs side by side, as on a score pad. */
 function Sitting({ session }: { session: SessionTally }) {
   const date = new Date(session.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return (
-    <table className="app-table">
-      <caption className="app-muted">
-        {date} · {session.games === 1 ? '1 game' : `${session.games} games`} · {session.cardName}
-      </caption>
-      <tbody>
+    <div className="app-sitting">
+      <p>
+        <b>{date}</b> {session.games === 1 ? '1 game' : `${session.games} games`}, {session.cardName}
+      </p>
+      <ul className="app-seats">
         {session.names.map((name, i) => (
-          <tr key={i}>
-            <td>{session.human[i] ? name : `${name} (bot)`}</td>
-            <td>{signed(session.totals[i] ?? 0)}</td>
-          </tr>
+          <li key={i}>
+            <Avatar name={name} chair={i} />
+            <span className="app-seat-name">{session.human[i] ? name : `${name} (bot)`}</span>
+            <b className={tone(session.totals[i] ?? 0)}>{signed(session.totals[i] ?? 0)}</b>
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+    </div>
   );
 }

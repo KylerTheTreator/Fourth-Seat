@@ -1,24 +1,48 @@
 /** Plain-language summary of docs/RULES.md. Keep the two in step. */
 import type { ReactNode } from 'react';
+import type { TileKind } from '../../core';
 import { href } from '../../shared';
+import { Icon, Tile } from '../../ui';
+import { LinkRow } from '../components/parts';
 import { Screen } from '../components/Screen';
 import './Rules.css';
 
 function Topic({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details className="app-card app-rules" open={open}>
-      <summary>{title}</summary>
-      {children}
+    <details className="app-panel app-fold" open={open}>
+      <summary>
+        <span className="ui-row-text">
+          <b>{title}</b>
+        </span>
+        <Icon name="chevron" className="ui-row-go" />
+      </summary>
+      <div className="app-prose">{children}</div>
     </details>
+  );
+}
+
+/** Examples beside the words that name them. */
+function Tiles({ kinds }: { kinds: TileKind[] }) {
+  return (
+    <span className="app-tiles" aria-hidden="true">
+      {kinds.map((kind) => (
+        <Tile key={kind} kind={kind} size="sm" />
+      ))}
+    </span>
   );
 }
 
 export function Rules() {
   return (
     <Screen title="Rules">
-      <p>
-        New to the game? The <a href={href({ name: 'tutorial' })}>tutorial</a> teaches it by playing.
-      </p>
+      <div className="app-panel">
+        <LinkRow
+          icon="play"
+          title="New to the game?"
+          hint="The tutorial teaches it by playing"
+          href={href({ name: 'tutorial' })}
+        />
+      </div>
 
       <Topic title="The goal" open>
         <p>
@@ -28,22 +52,27 @@ export function Rules() {
       </Topic>
 
       <Topic title="The tiles">
-        <p>152 tiles:</p>
-        <ul>
+        <p>152 tiles in the set:</p>
+        <ul className="app-tileset">
           <li>
+            <Tiles kinds={['1B', '5B', '3C', '7C', '2D', '8D']} />
             <strong>Bams, Craks, Dots</strong>: numbers 1–9, four of each.
           </li>
           <li>
+            <Tiles kinds={['N', 'E', 'W', 'S']} />
             <strong>Winds</strong> (North, East, West, South): four of each.
           </li>
           <li>
+            <Tiles kinds={['GD', 'RD', 'WD']} />
             <strong>Dragons</strong>: Green, Red and White (“Soap”), four of each. Green goes with Bams, Red with Craks,
             Soap with Dots. Soap is also the <strong>zero</strong> in year hands.
           </li>
           <li>
+            <Tiles kinds={['F']} />
             <strong>8 Flowers</strong>, all alike.
           </li>
           <li>
+            <Tiles kinds={['J']} />
             <strong>8 Jokers</strong>.
           </li>
         </ul>
@@ -60,6 +89,10 @@ export function Rules() {
           <li>
             Groups are a single, pair, pung (3), kong (4), quint (5) or sextet (6). <strong>F</strong> is a Flower,{' '}
             <strong>D</strong> a Dragon.
+          </li>
+          <li>
+            A coloured <strong>D</strong> is the Dragon that matches that suit (Green for Bams, Red for Craks, Soap for
+            Dots). A black <strong>D</strong> follows the note beside the hand.
           </li>
         </ul>
       </Topic>
@@ -81,7 +114,7 @@ export function Rules() {
           <span className="app-compass-across">Across</span>
           <span className="app-compass-left">Left</span>
           <span className="app-compass-arrows" aria-hidden="true">
-            ↻
+            ↺
           </span>
           <span className="app-compass-right">Right</span>
           <span className="app-compass-you">You</span>
@@ -107,7 +140,8 @@ export function Rules() {
             </span>
           </li>
           <li>
-            <strong>Courtesy pass</strong>: swap 0–3 tiles with the player across. The lower number wins.
+            <strong>Courtesy pass</strong>: swap 0–3 tiles with the player across. You both swap the lower of the two
+            numbers.
             <span className="app-chips">
               <span>Across ↕</span>
             </span>
@@ -123,7 +157,7 @@ export function Rules() {
       </Topic>
 
       <Topic title="Calling a discard">
-        <p>Only the latest discard can be called, and only before the next player draws.</p>
+        <p>Only the latest discard can be called, and only until the countdown ends. No answer counts as a pass.</p>
         <ul>
           <li>
             <strong>To show a group</strong> (pung, kong, quint, sextet): you need at least two matching tiles or jokers
@@ -131,7 +165,7 @@ export function Rules() {
           </li>
           <li>Never call for a single or a pair, unless that tile completes your Mahjong.</li>
           <li>
-            <strong>For Mahjong</strong>: any tile that finishes your hand.
+            <strong>For Mahjong</strong>: any discard, except a joker, that finishes your hand.
           </li>
           <li>Mahjong beats a group call. Between equal calls, the player next in turn wins.</li>
           <li>A discarded joker cannot be called.</li>
@@ -154,7 +188,7 @@ export function Rules() {
           <thead>
             <tr>
               <th scope="col">How you won</th>
-              <th scope="col">Thrower pays</th>
+              <th scope="col">Discarder pays</th>
               <th scope="col">Others pay</th>
               <th scope="col">You get</th>
             </tr>
@@ -173,7 +207,7 @@ export function Rules() {
               <td>8V</td>
             </tr>
             <tr>
-              <td>Drew it yourself</td>
+              <td>Drew it yourself (self-picked)</td>
               <td>—</td>
               <td>2V each</td>
               <td>6V</td>
@@ -210,8 +244,8 @@ export function Rules() {
             <strong>No second Charleston</strong>, no blind pass or no courtesy pass.
           </li>
           <li>
-            <strong>Hot wall</strong>: with 20 or fewer tiles left, throwing a winning tile not seen before means paying
-            for everyone.
+            <strong>Hot wall</strong>: with 20 or fewer tiles left, discarding a winning tile not seen before means
+            paying for everyone.
           </li>
           <li>
             <strong>Blanks</strong>: swap a blank for any discarded tile except a joker.
@@ -221,6 +255,16 @@ export function Rules() {
           </li>
           <li>
             <strong>Strict Mahjong</strong>: a wrong call kills your hand.
+          </li>
+          <li>
+            <strong>Call dead hands yourself</strong>: dead hands are not marked; open a player’s groups to challenge
+            them.
+          </li>
+          <li>
+            <strong>No dead-hand jokers</strong>: jokers in a dead hand cannot be exchanged.
+          </li>
+          <li>
+            <strong>East stays</strong>: after a wall game the same player is East again.
           </li>
         </ul>
       </Topic>

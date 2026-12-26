@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { PerSeat, Seat, TileId } from '../../core';
 import type { SeatAction } from '../../engine/types';
@@ -48,6 +48,18 @@ export function useTable(): TableContextValue {
   const value = useContext(TableContext);
   if (!value) throw new Error('useTable needs a TableScreen above it');
   return value;
+}
+
+/**
+ * Says no for a moment after `key` changes (and after mounting): the second half of a double tap must not press the
+ * button that has just appeared under the finger. Ask it inside the click handler.
+ */
+export function useSettled(key: unknown, ms = 400): () => boolean {
+  const since = useRef(0);
+  useLayoutEffect(() => {
+    since.current = performance.now();
+  }, [key]);
+  return () => performance.now() - since.current > ms;
 }
 
 /** Report the selected rack tiles and blind count whenever they change. */

@@ -1,11 +1,15 @@
 /**
  * Card <-> share code. A code is `amj1z.<base64url of deflate-raw JSON>`, or `amj1j.` (uncompressed) on browsers
- * without CompressionStream. Built-in streams only: no compression dependency.
+ * without CompressionStream. Built-in streams only: no compression dependency. Reading also takes card JSON and plain
+ * card text (cardText.ts), so one box and one file button accept everything.
  */
+import { CARD_SCHEMA_VERSION } from '../../card';
 import type { Card } from '../../card';
 import { href } from '../../shared';
-import { parseCardShape } from './shape';
-import type { ParsedCard } from './shape';
+import { MAX_TEXT_CHARS, parseCardText } from './cardText';
+import type { TextProblem } from './cardText';
+import { NEWER_VERSION, parseCardShape } from './shape';
+import { isTooComplex } from './validation';
 
 const PACKED = 'amj1z.';
 const PLAIN = 'amj1j.';
@@ -58,8 +62,11 @@ export async function encodeCard(card: Card): Promise<string> {
   return PACKED + toBase64Url(await pipe(json, new CompressionStream('deflate-raw'), MAX_JSON_BYTES));
 }
 
-/** The code inside whatever was pasted: a whole link, a code (possibly line-wrapped), or card JSON. */
-export function extractCode(input: string): string {
+/**
+ * The code inside whatever was pasted: a whole link, a code, or card JSON. `wrapped`: the code may go on over line
+ * breaks (some mail programs cut long lines); otherwise what follows a space is the sender's own words.
+ */
+export function extractCode(input: string, wrapped = true): string {
   const trimmed = input.trim();
   if (trimmed.startsWith('{')) return trimmed;
   const marker = trimmed.indexOf('#/import/');
@@ -67,15 +74,53 @@ export function extractCode(input: string): string {
   // A pasted message may have words around the code.
   const found = /amj1[zj](?:\.|%2E)/i.exec(code);
   if (found) code = code.slice(found.index);
-  return code.replace(/\s+(?=[\w-])/g, '').split(/[\s"'<>]/)[0];
+  return (wrapped ? code.replace(/\s+(?=[\w-])/g, '') : code).split(/[\s"'<>]/)[0];
+}
+
+/** `problems`: lines of card text that could not be used. */
+export type DecodedCard = { ok: true; card: Card; problems: TextProblem[] } | { ok: false; error: string };
+
+const isCode = (text: string) => /amj1[zj](?:\.|%2E)|#\/import\//i.test(text);
+
+function decodeText(input: string): DecodedCard {
+  if (input.length > MAX_TEXT_CHARS) return { ok: false, error: 'That is far too big to be a card' };
+  const { name, author, description, sections, hands, problems } = parseCardText(input);
+  if (hands.length === 0) {
+    const first = problems[0];
+    return {
+      ok: false,
+      error: first ? `No hands found. Line ${first.line}: ${first.message}` : 'That is not a card link, code or card text',
+    };
+  }
+  const card: Card = { schemaVersion: CARD_SCHEMA_VERSION, id: 'user:text', name: name || 'Imported card', sections, hands };
+  if (author) card.author = author;
+  if (description) card.description = description;
+  return { ok: true, card, problems };
 }
 
 /** Decode and check anything a player can paste or open. Never throws. The card id is NOT made unique here. */
-export async function decodeCard(input: string): Promise<ParsedCard> {
-  const bad = (error: string): ParsedCard => ({ ok: false, error });
+export async function decodeCard(input: string): Promise<DecodedCard> {
+  const decoded = await decode(input);
+  if (decoded.ok && isTooComplex(decoded.card)) {
+    return { ok: false, error: 'This card has too many hands with a lot of "any" choices' };
+  }
+  return decoded;
+}
+
+async function decode(input: string): Promise<DecodedCard> {
+  const bad = (error: string): DecodedCard => ({ ok: false, error });
   if (input.length > MAX_CODE_CHARS) return bad('That is far too big to be a card');
-  const code = extractCode(input);
-  if (!code) return bad('Nothing to import');
+  if (!input.trim()) return bad('Nothing to import');
+  if (input.trim().startsWith('{')) return decodeCode(input.trim());
+  if (!isCode(input)) return decodeText(input);
+  const first = await decodeCode(extractCode(input, false));
+  return first.ok || !/\s/.test(input.trim()) ? first : decodeCode(extractCode(input));
+}
+
+const DAMAGED = 'This card file is damaged or was not made by Fourth Seat.';
+
+async function decodeCode(code: string): Promise<DecodedCard> {
+  const bad = (error: string): DecodedCard => ({ ok: false, error });
   let json = code;
   if (!code.startsWith('{')) {
     const packed = code.startsWith(PACKED);
@@ -92,9 +137,13 @@ export async function decodeCard(input: string): Promise<ParsedCard> {
     }
   }
   try {
-    return parseCardShape(JSON.parse(json));
+    const parsed = parseCardShape(JSON.parse(json));
+    if (parsed.ok) return { ...parsed, problems: [] };
+    if (parsed.error === NEWER_VERSION) return parsed;
+    console.warn('Card not read:', parsed.error);
+    return bad(DAMAGED);
   } catch {
-    return bad('The card data is damaged');
+    return bad(DAMAGED);
   }
 }
 
@@ -102,5 +151,5 @@ export async function decodeCard(input: string): Promise<ParsedCard> {
 export const shareUrl = (code: string, pageUrl: string): string =>
   pageUrl.split('#')[0] + href({ name: 'importCard', code });
 
-export const cardFileName = (card: Card): string =>
-  `${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mahjong-card'}.json`;
+export const cardFileName = (card: Card, extension: 'json' | 'txt' = 'json'): string =>
+  `${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mahjong-card'}.${extension}`;

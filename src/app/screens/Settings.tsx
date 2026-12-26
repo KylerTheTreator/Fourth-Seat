@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import type { TileKind } from '../../core';
 import {
   STORAGE_KEYS, href, loadJson, removeKey, resetSettings, saveJson, updateSettings, useSettings,
 } from '../../shared';
 import type { Settings as SettingsData } from '../../shared';
+import { Button, ListRow, Tile, toast } from '../../ui';
+import { useConfirm } from '../components/confirm';
 import { Segmented, Toggle } from '../components/controls';
+import { LinkRow, Section, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
 import { discardGame, resumeSummary, setCoach } from '../game';
 import { CALL_TIMER_OPTIONS, DIFFICULTY_OPTIONS, SPEED_OPTIONS } from '../labels';
@@ -30,12 +33,18 @@ function setDefault(patch: Partial<SettingsData>, settings: SettingsData): void 
   if (choices) saveJson(STORAGE_KEYS.newGame, choices);
 }
 
+const PREVIEW: readonly TileKind[] = ['3B', '7C', '5D', 'RD', 'F', 'J'];
+
 export function Settings() {
   const settings = useSettings();
   return (
     <Screen title="Settings">
-      <section className="app-card">
-        <h2>Look</h2>
+      <Section title="Look">
+        <div className="app-preview" aria-hidden="true">
+          {PREVIEW.map((kind) => (
+            <Tile key={kind} kind={kind} />
+          ))}
+        </div>
         <Segmented legend="Theme" value={settings.theme} options={THEMES} onChange={(theme) => updateSettings({ theme })} />
         <Toggle
           label="Large tiles"
@@ -49,10 +58,9 @@ export function Settings() {
           checked={settings.tileLabels}
           onChange={(tileLabels) => updateSettings({ tileLabels })}
         />
-      </section>
+      </Section>
 
-      <section className="app-card">
-        <h2>Feel</h2>
+      <Section title="Feel">
         <Segmented
           legend="Animation"
           value={settings.reducedMotion ? 'off' : settings.animationSpeed}
@@ -70,20 +78,16 @@ export function Settings() {
           checked={settings.haptics}
           onChange={(haptics) => updateSettings({ haptics })}
         />
-      </section>
+      </Section>
 
-      <section className="app-card">
-        <h2>Game defaults</h2>
-        <label className="app-field">
-          <span>Your name</span>
-          <input
-            className="app-input"
-            value={settings.playerName}
-            maxLength={NAME_LIMIT}
-            autoComplete="nickname"
-            onChange={(e) => updateSettings({ playerName: e.target.value })}
-          />
-        </label>
+      <Section title="Game defaults" note="Call time applies from the next new game.">
+        <TextField
+          label="Your name"
+          value={settings.playerName}
+          maxLength={NAME_LIMIT}
+          autoComplete="nickname"
+          onChange={(e) => updateSettings({ playerName: e.target.value })}
+        />
         <Segmented
           legend="Bot skill"
           value={settings.botDifficulty}
@@ -108,14 +112,14 @@ export function Settings() {
           checked={settings.coach}
           onChange={(coach) => setDefault({ coach }, settings)}
         />
-        <p className="app-muted">Call time applies from the next new game.</p>
-      </section>
+      </Section>
 
       <InstallHelp />
       <Data />
 
-      <p className="app-muted">
-        Fourth Seat, American Mahjong, version {__APP_VERSION__}. Plays offline. Not affiliated with the National Mah Jongg League.
+      <p className="app-about">
+        <b>Fourth Seat</b>
+        American Mahjong, version {__APP_VERSION__}. Plays offline. Not affiliated with the National Mah Jongg League.
       </p>
     </Screen>
   );
@@ -125,70 +129,88 @@ function InstallHelp() {
   const { canInstall } = usePwa();
   if (isInstalled()) return null;
   return (
-    <section className="app-card">
-      <h2>Install the app</h2>
+    <Section title="Install the app">
       {canInstall ? (
-        <button type="button" className="app-btn app-btn-primary" onClick={() => void promptInstall()}>
-          Install on this device
-        </button>
+        <div className="app-block">
+          <Button variant="primary" block onClick={() => void promptInstall()}>
+            Install on this device
+          </Button>
+        </div>
       ) : (
-        <p>
-          iPhone or iPad: in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Android: in the
-          browser menu, tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
-        </p>
+        <>
+          <ListRow
+            icon="share"
+            title="iPhone or iPad"
+            hint={
+              <>
+                In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Install first, then add
+                cards: the Home Screen app does not share cards or saved games with Safari.
+              </>
+            }
+          />
+          <ListRow
+            icon="plus"
+            title="Android"
+            hint={
+              <>
+                In the browser menu, tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+              </>
+            }
+          />
+        </>
       )}
-    </section>
+    </Section>
   );
 }
 
 function Data() {
-  const [message, setMessage] = useState('');
-  const confirmThen = (question: string, action: () => void, done: string) => {
-    if (!window.confirm(question)) return;
+  const [ask, question] = useConfirm();
+  const confirmThen = async (title: string, yes: string, action: () => void, done: string) => {
+    if (!(await ask({ title, yes, no: 'Keep it', danger: true }))) return;
     action();
-    setMessage(done);
+    toast(done);
   };
   return (
-    <section className="app-card">
-      <h2>Your data</h2>
-      <p className="app-muted">Everything is stored on this device only.</p>
-      <a className="app-btn" href={href({ name: 'stats' })}>
-        See stats and history
-      </a>
-      <button
-        type="button"
-        className="app-btn"
+    <Section title="Your data" note="Everything is stored on this device only. In Safari, unused data can be deleted after a week: add the app to your Home Screen, or save your cards as files.">
+      <LinkRow icon="list" title="Stats and history" href={href({ name: 'stats' })} />
+      <ListRow
+        icon="trash"
+        title="Delete game in progress"
         onClick={() => {
-          if (!resumeSummary()) return setMessage('There is no game in progress.');
-          confirmThen('Delete the game in progress?', discardGame, 'Game deleted.');
+          if (!resumeSummary()) return toast('There is no game in progress.');
+          void confirmThen('Delete the game in progress?', 'Delete', discardGame, 'Game deleted.');
         }}
-      >
-        Delete game in progress
-      </button>
-      <button
-        type="button"
-        className="app-btn"
-        onClick={() => confirmThen('Clear all stats and history?', () => removeKey(STORAGE_KEYS.stats), 'Stats cleared.')}
-      >
-        Clear stats
-      </button>
-      <button
-        type="button"
-        className="app-btn app-btn-danger"
-        onClick={() => {
-          if (!window.confirm('Erase everything, including cards you made? This cannot be undone.')) return;
+      />
+      <ListRow
+        icon="trash"
+        title="Clear stats"
+        onClick={() =>
+          void confirmThen('Clear all stats and history?', 'Clear', () => removeKey(STORAGE_KEYS.stats), 'Stats cleared.')
+        }
+      />
+      <ListRow
+        icon="alert"
+        danger
+        title="Erase everything"
+        hint="Settings, stats, saved game and cards you made"
+        onClick={async () => {
+          if (!(await ask(ERASE))) return;
           discardGame();
           Object.values(STORAGE_KEYS).forEach(removeKey);
           resetSettings();
           // Other parts of the app cache what they loaded.
           location.reload();
         }}
-      >
-        Erase everything
-      </button>
-      <p role="status" className="app-muted">
-        {message}
-      </p>
-    </section>
+      />
+      {question}
+    </Section>
   );
 }
+
+const ERASE = {
+  title: 'Erase everything?',
+  text: 'This includes cards you made. It cannot be undone.',
+  yes: 'Erase',
+  no: 'Keep it all',
+  danger: true,
+};

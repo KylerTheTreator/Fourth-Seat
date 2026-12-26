@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, memo, useCallback, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { handNotation, handNote } from '../../card';
 import type { Card, CardHand, HandAnalysis } from '../../card';
 import { Tile } from '../Tile';
@@ -25,6 +26,25 @@ export interface CardViewProps {
   expandable?: boolean;
 }
 
+/** A hand as 14 tiles, one cluster per group; missing ones faded. Nothing for a hand that cannot be built. */
+export function HandTiles({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysis }) {
+  const laid = laidOutHand(hand, analysis);
+  if (!laid.length) return null;
+  return (
+    <div className="cv-tiles" role="group" aria-label={analysis?.possible ? 'Your tiles for this hand' : 'Example tiles'}>
+      {laid.map((group, i) => (
+        <span key={i} className={hand.groups[i]?.joined ? 'cv-tile-group cv-joined' : 'cv-tile-group'}>
+          {group.map((tile, j) => (
+            <span key={j} className={tile.missing ? 'cv-need' : undefined}>
+              <Tile kind={tile.kind} size="xs" flat hint={tile.missing ? 'needed' : undefined} />
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The coloured notation of one hand, e.g. FF 2222 44 6666 88. */
 export function HandNotationLine({ hand }: { hand: CardHand }) {
   return (
@@ -46,35 +66,84 @@ const BLOCKED: Record<NonNullable<HandAnalysis['blockedBy']>, string> = {
 };
 
 function HandDetail({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysis }) {
-  const laid = laidOutHand(hand, analysis);
   const jokers = hand.groups.some((g) => g.size >= 3);
   return (
     <div className="cv-detail">
       {analysis?.blockedBy && <p>{BLOCKED[analysis.blockedBy]}</p>}
-      {laid.length > 0 && (
-        <div className="cv-tiles" aria-label={analysis?.possible ? 'Your tiles for this hand' : 'Example tiles'}>
-          {laid.map((group, i) => (
-            <span key={i} className="cv-tile-group">
-              {group.map((tile, j) => (
-                <span key={j} className={tile.missing ? 'cv-need' : undefined} title={tile.missing ? 'Needed' : undefined}>
-                  <Tile kind={tile.kind} size="xs" />
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
-      )}
+      <HandTiles hand={hand} analysis={analysis} />
       <p>
-        {analysis?.possible ? 'Faded tiles are still needed.' : 'One example; colours stand for suits.'}{' '}
-        {hand.concealed ? 'Concealed: call only for Mahjong.' : 'Exposed: you may call for groups.'}{' '}
+        {analysis?.possible ? 'Faded tiles are still needed.' : 'One example of this hand.'}{' '}
+        {hand.concealed ? 'Concealed: call only for Mahjong.' : 'X: you may call for groups.'}{' '}
         {jokers ? 'Jokers can fill groups of 3 or more.' : 'No jokers.'}
       </p>
     </div>
   );
 }
 
+interface HandRowProps {
+  hand: CardHand;
+  dead: boolean;
+  away?: number;
+  highlighted: boolean;
+  expandable: boolean;
+  open: boolean;
+  /** Only for the open hand: it is a new object after every move, and would redraw the whole card. */
+  analysis?: HandAnalysis;
+  /** Stable, like every other prop of an unchanged hand. Undefined: the hand cannot be tapped. */
+  onTap?: (hand: CardHand) => void;
+}
+
+/** One line of the card. Redrawn only when something about this hand changes. */
+const HandRow = memo(function HandRow(props: HandRowProps) {
+  const { hand, dead, away, highlighted, expandable, open, analysis, onTap } = props;
+  const classes = ['cv-hand'];
+  if (highlighted) classes.push('cv-highlight');
+  if (dead) classes.push('cv-dead');
+  if (open) classes.push('cv-open');
+  const body = (
+    <>
+      <HandNotationLine hand={hand} />
+      <span className="cv-score">
+        {hand.value}
+        <span className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}>
+          <span aria-hidden="true">{hand.concealed ? 'C' : 'X'}</span>
+          <span className="ui-sr">{hand.concealed ? 'concealed' : 'may be exposed'}</span>
+        </span>
+      </span>
+      <span className="cv-note">{handNote(hand)}</span>
+      {dead ? (
+        <span className="cv-away">not possible</span>
+      ) : (
+        away !== undefined && (
+          <>
+            <span className={away <= 3 ? 'cv-away cv-near' : 'cv-away'}>{away === 0 ? 'Mahjong' : `${away} away`}</span>
+            <span className="cv-meter" aria-hidden="true" style={{ '--have': 14 - away } as CSSProperties} />
+          </>
+        )
+      )}
+    </>
+  );
+  return (
+    <li>
+      {onTap ? (
+        <button
+          type="button"
+          className={classes.join(' ')}
+          aria-expanded={expandable ? open : undefined}
+          onClick={() => onTap(hand)}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className={classes.join(' ')}>{body}</div>
+      )}
+      {open && <HandDetail hand={hand} analysis={analysis} />}
+    </li>
+  );
+});
+
 /** Read-only paper-style card, shared by table, library, editor and tutorial. Owner: Card editor team. */
-export function CardView({
+export const CardView = memo(function CardView({
   card,
   highlight,
   dimmed,
@@ -94,6 +163,12 @@ export function CardView({
   const active = used.some((s) => s.section.id === filter) ? filter : null;
   const shown = active ? used.filter((s) => s.section.id === active) : used;
   const tappable = expandable || !!onSelectHand;
+  const tapped = useRef((_hand: CardHand) => {});
+  tapped.current = (hand) => {
+    if (expandable) setOpenId(openId === hand.id ? null : hand.id);
+    onSelectHand?.(hand);
+  };
+  const onTap = useCallback((hand: CardHand) => tapped.current(hand), []);
 
   return (
     <section className="cv-card" aria-label={card.name}>
@@ -124,62 +199,18 @@ export function CardView({
               {hands.map((hand) => {
                 const open = expandable && openId === hand.id;
                 const mine = analyses.get(hand.id);
-                const dead = mine?.possible === false || !!dimmed?.includes(hand.id);
-                const away = mine?.distance ?? tilesAway?.[hand.id];
-                const classes = ['cv-hand'];
-                if (highlight?.includes(hand.id)) classes.push('cv-highlight');
-                if (dead) classes.push('cv-dead');
-                if (open) classes.push('cv-open');
-                const body = (
-                  <>
-                    <HandNotationLine hand={hand} />
-                    <span className="cv-score">
-                      {hand.value}
-                      <span
-                        className={hand.concealed ? 'cv-type cv-type-c' : 'cv-type'}
-                        aria-label={hand.concealed ? 'concealed' : 'exposed'}
-                      >
-                        {hand.concealed ? 'C' : 'X'}
-                      </span>
-                    </span>
-                    <span className="cv-note">{handNote(hand)}</span>
-                    {dead ? (
-                      <span className="cv-away">not possible</span>
-                    ) : (
-                      away !== undefined && (
-                        <>
-                          <span className={away <= 3 ? 'cv-away cv-near' : 'cv-away'}>
-                            {away === 0 ? 'Mahjong' : `${away} away`}
-                          </span>
-                          <span className="cv-meter" aria-hidden="true">
-                            {Array.from({ length: 14 }, (_, i) => (
-                              <i key={i} className={i < 14 - away ? 'cv-on' : undefined} />
-                            ))}
-                          </span>
-                        </>
-                      )
-                    )}
-                  </>
-                );
                 return (
-                  <li key={hand.id}>
-                    {tappable ? (
-                      <button
-                        type="button"
-                        className={classes.join(' ')}
-                        aria-expanded={expandable ? open : undefined}
-                        onClick={() => {
-                          if (expandable) setOpenId(open ? null : hand.id);
-                          onSelectHand?.(hand);
-                        }}
-                      >
-                        {body}
-                      </button>
-                    ) : (
-                      <div className={classes.join(' ')}>{body}</div>
-                    )}
-                    {open && <HandDetail hand={hand} analysis={mine} />}
-                  </li>
+                  <HandRow
+                    key={hand.id}
+                    hand={hand}
+                    dead={mine?.possible === false || !!dimmed?.includes(hand.id)}
+                    away={mine?.distance ?? tilesAway?.[hand.id]}
+                    highlighted={!!highlight?.includes(hand.id)}
+                    expandable={expandable}
+                    open={open}
+                    analysis={open ? mine : undefined}
+                    onTap={tappable ? onTap : undefined}
+                  />
                 );
               })}
             </ul>
@@ -188,4 +219,4 @@ export function CardView({
       </div>
     </section>
   );
-}
+});

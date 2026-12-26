@@ -1,11 +1,14 @@
 /** The online lobby: create or join a room, pick chairs, and hand the finished table to the app shell. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { Segmented } from '../../app/components/controls';
+import { Section, SelectField, TextField } from '../../app/components/parts';
 import type { BotDifficulty } from '../../bots/types';
 import { validateCard } from '../../card';
 import { getDefaultCardId, listCards } from '../../features/cards';
 import type { GameSpeed, PlayerIndex } from '../../session/types';
 import { getSettings } from '../../shared';
+import { Avatar, Button, Icon, IconButton, toast } from '../../ui';
 import { GuestRoom } from '../guestRoom';
 import { HostRoom } from '../hostRoom';
 import { forgetRoom, loadIdentity, recentRoom, saveName, tokenFor } from '../identity';
@@ -127,41 +130,62 @@ export function Lobby({ room: invited, onPlay, onEnd }: LobbyScreenProps) {
     owned.current = null;
   };
 
+  if (seat === null || busy) {
+    return (
+      <main className="app-main net-lobby">
+        {error && <Problem>{error}</Problem>}
+        {busy ? (
+          <Busy>{busy}</Busy>
+        ) : (
+          <Menu name={name} setName={setName} invited={invited} onCreate={create} onJoin={join} />
+        )}
+      </main>
+    );
+  }
+  return seat.role === 'host' ? (
+    <HostLobby
+      room={seat.room}
+      transport={seat.transport}
+      onClose={() => close()}
+      onStart={(table) => {
+        handOver();
+        onPlay(hostClient(table, seat.release));
+        // Deal once the table is on screen and listening.
+        setTimeout(table.start, 100);
+      }}
+    />
+  ) : (
+    <GuestLobby
+      guest={seat.guest}
+      onClose={close}
+      onStart={() => {
+        handOver();
+        onPlay(guestClient(seat.guest, seat.release, onEnd));
+      }}
+    />
+  );
+}
+
+function Problem({ children }: { children: ReactNode }) {
   return (
-    <main className="net-lobby">
-      <h1>Play online</h1>
-      {error && (
-        <p className="net-error" role="alert">
-          {error}
-        </p>
-      )}
-      {busy ? (
-        <p role="status">{busy}</p>
-      ) : seat === null ? (
-        <Menu name={name} setName={setName} invited={invited} onCreate={create} onJoin={join} />
-      ) : seat.role === 'host' ? (
-        <HostLobby
-          room={seat.room}
-          transport={seat.transport}
-          onClose={() => close()}
-          onStart={(table) => {
-            handOver();
-            onPlay(hostClient(table, seat.release));
-            // Deal once the table is on screen and listening.
-            setTimeout(table.start, 100);
-          }}
-        />
-      ) : (
-        <GuestLobby
-          guest={seat.guest}
-          onClose={close}
-          onStart={() => {
-            handOver();
-            onPlay(guestClient(seat.guest, seat.release, onEnd));
-          }}
-        />
-      )}
-    </main>
+    <p className="net-error" role="alert">
+      <Icon name="alert" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** Something is on its way: the words, and three tiles being turned over. */
+function Busy({ children }: { children: ReactNode }) {
+  return (
+    <div className="net-busy">
+      <span className="net-busy-tiles" aria-hidden="true">
+        <span className="tile is-back" />
+        <span className="tile is-back" />
+        <span className="tile is-back" />
+      </span>
+      <p role="status">{children}</p>
+    </div>
   );
 }
 
@@ -188,54 +212,69 @@ function Menu({ name, setName, invited, onCreate, onJoin }: MenuProps) {
 
   return (
     <>
-      <label className="net-field">
-        <span>Your name</span>
-        <input value={name} maxLength={NAME_LIMIT} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-      </label>
-      {!named && <p className="net-muted">Type your name to continue.</p>}
+      <div className="app-panel">
+        <TextField
+          label="Your name"
+          value={name}
+          maxLength={NAME_LIMIT}
+          autoComplete="nickname"
+          placeholder="Type your name to continue"
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
 
-      <form className="net-box" onSubmit={submit}>
-        <h2>{invited ? 'You are invited' : 'Join a friend'}</h2>
-        <label className="net-field">
-          <span>Room code</span>
-          <input
-            className="net-code-input"
-            value={typed}
-            maxLength={9}
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(e) => {
-              setTyped(e.target.value.toUpperCase());
-              setCodeError('');
-            }}
-          />
-        </label>
-        {codeError && (
-          <p className="net-error" role="alert">
-            {codeError}
-          </p>
-        )}
-        <button type="submit" className={`net-btn${invited ? ' net-btn-primary' : ''}`} disabled={!named || !typed}>
-          Join room
-        </button>
-        {recent && recent !== typed && (
-          <button type="button" className="net-btn" disabled={!named} onClick={() => onJoin(recent)}>
-            Rejoin room {recent}
-          </button>
-        )}
+      <form onSubmit={submit}>
+        <Section title={invited ? 'You are invited' : 'Join a friend'}>
+          <div className="app-block net-stack">
+            <TextField
+              label="Room code"
+              className="net-code-input"
+              value={typed}
+              maxLength={9}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(e) => {
+                setTyped(e.target.value.toUpperCase());
+                setCodeError('');
+              }}
+            />
+            {codeError && (
+              <p className="net-field-error" role="alert">
+                {codeError}
+              </p>
+            )}
+            <Button type="submit" block variant={invited || typed ? 'primary' : 'plain'} disabled={!named || !typed}>
+              Join room
+            </Button>
+            {recent && recent !== typed && (
+              <Button block disabled={!named} onClick={() => onJoin(recent)}>
+                Rejoin room {recent}
+              </Button>
+            )}
+          </div>
+        </Section>
       </form>
 
-      <div className="net-box">
-        <h2>Start a table</h2>
-        <p>Your phone runs the game. Up to 3 friends join with a code; bots fill the empty chairs.</p>
-        <button type="button" className={`net-btn${invited ? '' : ' net-btn-primary'}`} disabled={!named} onClick={onCreate}>
-          Create a room
-        </button>
-      </div>
-      <div className="net-muted net-help">
-        <p>Before you play online:</p>
-        <ul>
+      <Section title="Start a table">
+        <div className="app-block net-stack">
+          <p>Your phone runs the game. Up to 3 friends join with a code; bots fill the empty chairs.</p>
+          <Button block variant={invited || typed ? 'plain' : 'primary'} disabled={!named} onClick={onCreate}>
+            Create a room
+          </Button>
+        </div>
+      </Section>
+
+      <details className="app-panel app-fold">
+        <summary>
+          <span className="ui-row-text">
+            <b>Before you play online</b>
+            <small>What the host needs, and what to try if joining fails</small>
+          </span>
+          <Icon name="chevron" className="ui-row-go" />
+        </summary>
+        <ul className="net-help">
           <li>Everyone needs the internet. There is no account to make.</li>
           <li>
             The host’s phone runs the game. The host keeps this app open and on screen; if they close it, the game ends
@@ -246,7 +285,7 @@ function Menu({ name, setName, invited, onCreate, onJoin }: MenuProps) {
             some mobile carriers) block this. If joining fails, try another Wi-Fi or mobile data.
           </li>
         </ul>
-      </div>
+      </details>
     </>
   );
 }
@@ -262,59 +301,39 @@ interface ChairsProps {
 
 function Chairs({ lobby, me, onMove, onRemove }: ChairsProps) {
   return (
-    <ul className="net-chairs" aria-label="Chairs">
-      {lobby.players.map((player) => (
-        <li key={player.index} className={player.index === me ? 'net-me' : undefined}>
-          {player.kind === 'open' ? (
-            <button type="button" className="net-btn" onClick={() => onMove(player.index)}>
-              Sit in chair {player.index + 1}
-              <small>Empty: a bot plays it</small>
-            </button>
-          ) : (
-            <>
-              <span>
-                <b>{player.name}</b>
-                <small>
-                  {player.index === me ? 'You' : CHAIR_NOTE[player.kind]}
-                  {!player.connected && ' · reconnecting…'}
-                </small>
-              </span>
-              {onRemove && player.kind === 'remote' && (
-                <button type="button" className="net-btn" onClick={() => onRemove(player.index)}>
-                  Remove
-                </button>
-              )}
-            </>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-interface ChoiceProps<T> {
-  legend: string;
-  value: T;
-  options: readonly [T, string][];
-  onChange: (value: T) => void;
-}
-
-function Choice<T extends string | number | null>({ legend, value, options, onChange }: ChoiceProps<T>) {
-  return (
-    <fieldset className="net-choice">
-      <legend>{legend}</legend>
-      {options.map(([option, label]) => (
-        <button
-          key={String(option)}
-          type="button"
-          className="net-btn"
-          aria-pressed={option === value}
-          onClick={() => onChange(option)}
-        >
-          {label}
-        </button>
-      ))}
-    </fieldset>
+    <Section title="Chairs">
+      <ul className="net-chairs" aria-label="Chairs">
+        {lobby.players.map((player) => (
+          <li key={player.index}>
+            {player.kind === 'open' ? (
+              <button type="button" className="ui-row" onClick={() => onMove(player.index)}>
+                <span className="net-empty" aria-hidden="true">
+                  <Icon name="plus" />
+                </span>
+                <span className="ui-row-text">
+                  <b>Sit in chair {player.index + 1}</b>
+                  <small>Empty: a bot plays it</small>
+                </span>
+              </button>
+            ) : (
+              <div className="ui-row">
+                <Avatar name={player.name} chair={player.index} />
+                <span className="ui-row-text">
+                  <b>{player.name}</b>
+                  <small>
+                    {player.index === me ? 'You' : CHAIR_NOTE[player.kind]}
+                    {!player.connected && ', reconnecting…'}
+                  </small>
+                </span>
+                {onRemove && player.kind === 'remote' && (
+                  <IconButton icon="close" label={`Remove ${player.name}`} onClick={() => onRemove(player.index)} />
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -345,6 +364,9 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
     room.setChoices({ difficulty, cardName: card.name });
   }, [room, difficulty, card.name]);
 
+  /** Until a friend is here, sending the invitation is the main thing to do; after that, starting is. */
+  const joined = lobby.players.some((player) => player.kind === 'remote');
+
   const start = () => {
     try {
       onStart(room.start({ card, speed, callTimerMs: timer }));
@@ -355,106 +377,119 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
 
   return (
     <>
-      <Invite code={lobby.roomCode} />
-      {!online && (
-        <p className="net-error" role="alert">
-          Lost touch with the matchmaking service, so nobody new can join. Trying again…
-        </p>
-      )}
-      <Chairs lobby={lobby} me={room.player} onMove={(p) => room.moveHost(p)} onRemove={(p) => room.remove(p)} />
+      <main className="app-main net-lobby">
+        <Invite code={lobby.roomCode} main={!joined} />
+        {!online && (
+          <Problem>Lost touch with the matchmaking service, so nobody new can join. Trying again…</Problem>
+        )}
+        <Chairs lobby={lobby} me={room.player} onMove={(p) => room.moveHost(p)} onRemove={(p) => room.remove(p)} />
 
-      <label className="net-field">
-        <span>Card</span>
-        <select value={card.id} onChange={(e) => setCardId(e.target.value)}>
-          {cards.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Choice
-        legend="Bot skill"
-        value={difficulty}
-        onChange={setDifficulty}
-        options={[
-          ['beginner', 'Beginner'],
-          ['intermediate', 'Intermediate'],
-          ['expert', 'Expert'],
-        ]}
-      />
-      <Choice
-        legend="Bot speed"
-        value={speed}
-        onChange={setSpeed}
-        options={[
-          ['slow', 'Slow'],
-          ['normal', 'Normal'],
-          ['fast', 'Fast'],
-          ['instant', 'Instant'],
-        ]}
-      />
-      <Choice
-        legend="Time to call a discard"
-        value={timer}
-        onChange={setTimer}
-        options={[
-          [5_000, '5 s'],
-          [10_000, '10 s'],
-          [20_000, '20 s'],
-          [null, 'No limit'],
-        ]}
-      />
-      {error && (
-        <p className="net-error" role="alert">
-          {error}
+        <Section title="Game">
+          <SelectField label="Card" icon="card" value={card.id} onChange={(e) => setCardId(e.target.value)}>
+            {cards.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+          <Segmented
+            legend="Bot skill"
+            value={difficulty}
+            onChange={setDifficulty}
+            options={[
+              { value: 'beginner', label: 'Beginner' },
+              { value: 'intermediate', label: 'Intermediate' },
+              { value: 'expert', label: 'Expert' },
+            ]}
+          />
+          <Segmented
+            legend="Bot speed"
+            value={speed}
+            onChange={setSpeed}
+            options={[
+              { value: 'slow', label: 'Slow' },
+              { value: 'normal', label: 'Normal' },
+              { value: 'fast', label: 'Fast' },
+              { value: 'instant', label: 'Instant' },
+            ]}
+          />
+          <Segmented
+            legend="Time to call a discard"
+            value={timer}
+            onChange={setTimer}
+            options={[
+              { value: 5_000, label: '5 s' },
+              { value: 10_000, label: '10 s' },
+              { value: 20_000, label: '20 s' },
+              { value: null, label: 'Wait for me' },
+            ]}
+          />
+        </Section>
+        <p className="net-note">
+          The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone. Keep this phone unlocked: if its screen turns off, the game stops for everyone until you are back.
         </p>
-      )}
-      <p className="net-muted">
-        The game lives on your phone. Friends can only join while this screen is showing, so come back after sending the link. If you close it, the game ends for everyone.
-      </p>
-      <button type="button" className="net-btn net-btn-primary" onClick={start}>
-        Start game
-      </button>
-      <button type="button" className="net-btn" onClick={onClose}>
-        Close room
-      </button>
+        <Button variant="quiet" icon="exit" onClick={onClose}>
+          Close room
+        </Button>
+      </main>
+      <footer className="app-dock">
+        <div>
+          {error && (
+            <p className="app-error" role="alert">
+              {error}
+            </p>
+          )}
+          <Button variant={joined ? 'primary' : 'plain'} block onClick={start}>
+            Start game
+          </Button>
+        </div>
+      </footer>
     </>
   );
 }
 
+/** The room code as a row of tiles. One text, so that it reads and copies as one word. */
+function Code({ code }: { code: string }) {
+  return (
+    <p className="net-code">
+      {[...code].map((letter, index) => (
+        <span className="tile" key={index}>
+          {letter}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** The code, large, with share and copy. */
-function Invite({ code }: { code: string }) {
-  const [note, setNote] = useState('');
+function Invite({ code, main }: { code: string; main: boolean }) {
   const link = inviteLink(code);
+  const canShare = 'share' in navigator;
   const copy = () =>
     Promise.resolve(navigator.clipboard?.writeText(link)).then(
-      () => setNote(navigator.clipboard ? 'Link copied.' : 'Select the link above to copy it.'),
-      () => setNote('Could not copy. Select the link above instead.'),
+      () => toast(navigator.clipboard ? 'Link copied.' : 'Select the link to copy it.'),
+      () => toast('Could not copy. Select the link instead.'),
     );
   const share = () => {
     // Cancelling the share sheet rejects; that is not an error.
     navigator.share({ title: 'Fourth Seat', text: `Join my Mahjong table, room ${code}`, url: link }).catch(() => {});
   };
   return (
-    <div className="net-box net-invite">
-      <p>Room code</p>
-      <p className="net-code">{code}</p>
+    <section className="net-invite">
+      <h2>Room code</h2>
+      <Code code={code} />
       <input className="net-link" readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.target.select()} />
       <div className="net-row">
-        {'share' in navigator && (
-          <button type="button" className="net-btn net-btn-primary" onClick={share}>
+        {canShare && (
+          <Button variant={main ? 'primary' : 'plain'} icon="share" onClick={share}>
             Share
-          </button>
+          </Button>
         )}
-        <button type="button" className="net-btn" onClick={copy}>
+        <Button variant={main && !canShare ? 'primary' : 'plain'} onClick={copy}>
           Copy link
-        </button>
+        </Button>
       </div>
-      <p className="net-muted" role="status">
-        {note}
-      </p>
-    </div>
+    </section>
   );
 }
 
@@ -479,22 +514,36 @@ function GuestLobby({ guest, onClose, onStart }: GuestLobbyProps) {
 
   return (
     <>
-      {phase === 'reconnecting' && <p role="status">Reconnecting to the host…</p>}
-      {lobby ? (
-        <>
-          <p>
-            Room <b>{lobby.roomCode}</b>
-            {lobby.cardName && ` · ${lobby.cardName}`} · {lobby.botDifficulty} bots
-          </p>
-          <Chairs lobby={lobby} me={player} onMove={(p) => guest.chooseSeat(p)} />
-          <p role="status">{lobby.started ? 'Dealing…' : 'Waiting for the host to start.'}</p>
-        </>
-      ) : (
-        <p role="status">Waiting for the host…</p>
-      )}
-      <button type="button" className="net-btn" onClick={() => onClose()}>
-        Leave room
-      </button>
+      <main className="app-main net-lobby">
+        {phase === 'reconnecting' && <Problem>Reconnecting to the host…</Problem>}
+        {lobby ? (
+          <>
+            <section className="net-invite">
+              <h2>Room</h2>
+              <Code code={lobby.roomCode} />
+              <p>
+                {lobby.cardName && `${lobby.cardName}, `}
+                {lobby.botDifficulty} bots
+              </p>
+            </section>
+            <Chairs lobby={lobby} me={player} onMove={(p) => guest.chooseSeat(p)} />
+          </>
+        ) : (
+          <Busy>Waiting for the host…</Busy>
+        )}
+      </main>
+      <footer className="app-dock">
+        <div>
+          {lobby && (
+            <p className="net-waiting" role="status">
+              {lobby.started ? 'Dealing…' : 'Waiting for the host to start.'}
+            </p>
+          )}
+          <Button block icon="exit" onClick={() => onClose()}>
+            Leave room
+          </Button>
+        </div>
+      </footer>
     </>
   );
 }
