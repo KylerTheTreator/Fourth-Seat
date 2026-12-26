@@ -51,7 +51,7 @@ export class LocalSession implements GameSession {
   private readonly seed: string;
   private readonly deps: SessionDeps;
   private readonly clock: Clock;
-  private readonly emitter = new TableEmitter();
+  private readonly emitter = new TableEmitter(() => this.putRackAway());
   private readonly screens: Screens;
   private readonly controllers: SeatController[];
   private readonly fallback: SeatController;
@@ -288,12 +288,21 @@ export class LocalSession implements GameSession {
     if (typeof document === 'undefined') return;
     const page = document;
     const listener = () => {
-      if (page.visibilityState !== 'hidden' || !this.passAndPlay() || this.screens.revealed === null) return;
-      this.screens.cover();
-      this.commit();
+      if (page.visibilityState === 'hidden') this.putRackAway();
     };
     page.addEventListener('visibilitychange', listener);
     this.removeVisibilityListener = () => page.removeEventListener('visibilitychange', listener);
+  }
+
+  /**
+   * Pass-and-play: whoever looks next must go through the handoff again. Also called when the table screen is
+   * left (its `onUpdate` listener goes), since the phone may change hands before anyone comes back. A claim
+   * being considered is dropped, not passed.
+   */
+  private putRackAway(): void {
+    if (this.disposed || !this.passAndPlay() || this.screens.revealed === null) return;
+    this.screens.cover();
+    this.commit();
   }
 
   // ───────────────────────────── Who is who
