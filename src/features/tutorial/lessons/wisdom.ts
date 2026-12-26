@@ -97,7 +97,7 @@ export const strategy: Lesson = {
     },
     { text: '**Exposing commits you.** Call late, and only when it truly helps.' },
     {
-      text: 'Now defence, late in another game. The player North showed three North winds and four Red Dragons: probably **Breezes**.',
+      text: 'Now defense, late in another game. The player North showed three North winds and four Red Dragons: probably **Breezes**.',
       scene: {
         start: { turn: SOUTH, after: 'draw' },
         racks: { [SOUTH]: '4D S E W F F 2B 2B 6C 6C 9B 9B 1C 3D' },

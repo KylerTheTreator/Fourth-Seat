@@ -80,7 +80,7 @@ export function Settings() {
         />
       </Section>
 
-      <Section title="Game defaults" note="Call time applies from the next new game.">
+      <Section title="Game defaults" note="Call time applies from the next new game. Pass & Play always gives at least 15 seconds.">
         <TextField
           label="Your name"
           value={settings.playerName}

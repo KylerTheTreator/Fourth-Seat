@@ -176,6 +176,9 @@ export function pickCard(
 export const botCount = (choices: NewGameChoices, mode: GameMode): number =>
   4 - (mode === 'bots' ? 1 : choices.partyNames.length);
 
+/** In pass-and-play the racks are hidden while a discard is on offer, so a player needs time to remember and look. */
+export const PARTY_CALL_MIN_MS = 15_000;
+
 export interface ConfigInput {
   mode: GameMode;
   choices: NewGameChoices;
@@ -198,7 +201,11 @@ export function buildSessionConfig({ mode, choices, card, settings, seed }: Conf
     card,
     rules: { ...choices.rules },
     speed: choices.speed,
-    callTimerMs: settings.callTimerMs,
+    // null = wait for me
+    callTimerMs:
+      mode === 'party' && settings.callTimerMs !== null
+        ? Math.max(settings.callTimerMs, PARTY_CALL_MIN_MS)
+        : settings.callTimerMs,
     autoDraw: true,
     seed,
   };

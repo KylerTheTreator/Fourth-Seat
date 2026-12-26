@@ -70,6 +70,11 @@ describe('buildSessionConfig', () => {
     expect(config).toMatchObject({ speed: 'normal', callTimerMs: 5000, autoDraw: true, seed: 's' });
     expect(botCount(start, 'bots')).toBe(3);
   });
+  it('gives pass-and-play at least 15 seconds to call, and keeps "wait for me"', () => {
+    const party = (callTimerMs: number | null) =>
+      buildSessionConfig({ ...input, settings: { ...DEFAULT_SETTINGS, callTimerMs }, mode: 'party', choices: start }).callTimerMs;
+    expect([party(3000), party(10_000), party(null)]).toEqual([15_000, 15_000, null]);
+  });
   it('seats named humans first, then bots with their own difficulty', () => {
     const choices = run(
       { type: 'name', index: 0, name: 'Ann' },
