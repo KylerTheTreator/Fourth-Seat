@@ -54,7 +54,7 @@ async function untilTurnOf(table: HostTable, guests: GuestRoom[], guest: GuestRo
 }
 
 describe('an idle but connected guest', () => {
-  it('has one Charleston pass made for them after 90 seconds, and plays on normally', async () => {
+  it('has one Charleston pass made for them after a while, and plays on normally', async () => {
     const { table, guests } = await startedTable(1);
     const heard = listen(table, guests);
     await playRound([table]);
@@ -77,7 +77,7 @@ describe('an idle but connected guest', () => {
     const { table, guests } = await startedTable(3, { callTimerMs: null });
     const errors = vi.spyOn(console, 'error');
     for (let i = 0; i < 1_500 && !isOver(table); i++) {
-      if ((await playRound([table])) === 0) await advance(10_000);
+      if ((await playRound([table])) === 0) await advance(IDLE_MOVE_MS / 9);
     }
     expect(isOver(table)).toBe(true);
     expect(errors).not.toHaveBeenCalled();
@@ -174,12 +174,12 @@ describe('together with a dropped link', () => {
     const heard = listen(table, guests);
     await playRound([table]);
     // Idle for a while, then gone: noticed after 13 s, covered 20 s later.
-    await advance(60_000);
+    await advance(IDLE_MOVE_MS - 30_000);
     network.failWith = new NetError('signalling', 'offline');
     network.mute(network.joined[0]);
     await advance(25_000);
     expect(isReady(table, 1)).toBe(false);
-    // Back just before the bot would have come, and past the 90 s.
+    // Back just before the bot would have come, and past the idle limit.
     network.failWith = null;
     await advance(10_000);
     expect(table.getSnapshot().players[1]).toMatchObject({ kind: 'remote', connected: true });
@@ -194,7 +194,7 @@ describe('together with a dropped link', () => {
   it('never moves twice when the cover takes over', async () => {
     const { network, table, guests } = await startedTable(1);
     const heard = listen(table, guests);
-    await advance(50_000);
+    await advance(IDLE_MOVE_MS - 40_000);
     network.failWith = new NetError('signalling', 'offline');
     network.mute(network.joined[0]);
     // The covering bot passes; the host has not, so the pass cannot complete.

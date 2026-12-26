@@ -69,14 +69,14 @@ item 31): "This is the same as hand 3 in 2468."
 ## 5. An idle guest stalled an online game (src/net, fixed)
 
 A bot covers a guest who leaves, or whose link drops, but a guest who stayed connected and walked away blocked the table.
-Now, after 90 s (`IDLE_MOVE_MS`) without doing anything about a move they owe, an Intermediate bot makes that one move from
+Now, after 3 minutes (`IDLE_MOVE_MS`) without doing anything about a move they owe, an Intermediate bot makes that one move from
 their own view (`HostRoom.checkIdle`). Tests: `src/net/idle.test.ts`.
 
 - The controller is not swapped: the host answers the session's open request, as the guest's message would, in one
   synchronous step. So it cannot overlap with a drop, the cover, or the guest's own late move.
-- Any action from the guest, a rejoin, a pause, or the host's device sleeping starts the 90 s again.
+- Any action from the guest, a rejoin, a pause, or the host's device sleeping starts the wait again.
 - After a call or an exchange the bot also finishes that turn.
-- Known limit: the host only sees moves sent, so someone still choosing tiles after 90 s counts as idle.
+- Known limit: the host only sees moves sent, so someone still choosing tiles after that time counts as idle.
 
 ## 6. Low: a test on main always fails (src/app/resume.test.tsx, open)
 
