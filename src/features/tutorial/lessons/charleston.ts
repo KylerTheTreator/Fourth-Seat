@@ -72,7 +72,7 @@ export const charleston: Lesson = {
         a.type === 'charlestonVote' ? a.stop || 'You could, but your hand is already strong. Tap Stop here this time.' : null),
     },
     {
-      text: 'Last is the **courtesy pass** with the player across: 0 to 3 tiles, and the lower number wins. Keep everything: tap **Offer nothing**.',
+      text: 'Last is the **courtesy pass** with the player across: 0 to 3 tiles, and you both swap the lower of the two numbers. Keep everything: tap **Offer nothing**.',
       enter: [courtesy(EAST, ''), courtesy(WEST, ''), courtesy(NORTH, '3B 7C')],
       glow: { anchors: ['courtesy'] },
       gate: act(['courtesy'], { type: 'courtesy', seat: LEARNER, tiles: [] }, (a) =>
@@ -85,7 +85,7 @@ export const charleston: Lesson = {
   ],
   check: [
     { ask: 'Which can you never pass?', options: ['Flowers', 'Dragons', 'Jokers'], answer: 2, why: 'Everything else may be passed, even pairs. Jokers always stay with you.' },
-    { ask: 'You ask for 3 in the courtesy pass, your partner asks for 1. You swap…', options: ['3', '2', '1'], answer: 2, why: 'The lower number wins.' },
+    { ask: 'You offer 3 in the courtesy pass, the player across offers 1. You swap…', options: ['3', '2', '1'], answer: 2, why: 'You both swap the lower of the two numbers.' },
     { ask: 'When may you pass blind?', options: ['On any pass', 'On the first left pass and the last right pass'], answer: 1, why: 'Only on the third pass of each Charleston.' },
   ],
 };

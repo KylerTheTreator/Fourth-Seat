@@ -58,6 +58,8 @@ body:has(.tut-page) {
 .tut-stage { position: absolute; inset: 0; overflow: hidden; }
 /* The bubble tells what happened; the table's own messages would cover it. */
 .tut-stage .ui-toaster { display: none; }
+/* A lesson has no next game; the menu is the way out. */
+.tut-stage .tbl-res-acts { visibility: hidden; }
 .tut-spotlight { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 75; }
 .tut-shade { fill: rgb(0 0 0 / 0.42); }
 .tut-ring { fill: none; stroke: var(--on-felt); stroke-width: 2; stroke-opacity: 0.8; }
@@ -75,8 +77,8 @@ body:has(.tut-page) {
 .tut-group { display: inline-flex; gap: 1.5px; }
 .tut-board .tut-figure { --tw: 34px; }
 .tut-missing { opacity: 0.35; }
-.tut-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); justify-content: center; margin: 0; }
-.tut-legend div { display: flex; gap: var(--s-2); }
+.tut-legend { display: grid; gap: var(--s-2); margin: 0; }
+.tut-legend div { display: grid; grid-template-columns: 4.2em 1fr; }
 .tut-legend dt { font-weight: 700; }
 .tut-legend dd { margin: 0; color: var(--text-2); }
 .tut-examples { list-style: none; margin: 0; display: grid; gap: var(--s-2); }

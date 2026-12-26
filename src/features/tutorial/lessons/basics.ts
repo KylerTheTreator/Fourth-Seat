@@ -13,7 +13,7 @@ export const tiles: Lesson = {
   steps: [
     { text: 'Welcome! American Mahjong uses **152 tiles**. Let’s meet the family.', show: [family] },
     {
-      text: 'Three suits run from 1 to 9: **Bams**, **Craks** and **Dots**. There are four of every tile.',
+      text: 'Three suits run from 1 to 9: **Bams**, **Craks** and **Dots**. There are four of each numbered tile.',
       show: [family],
       glow: { tiles: '1B 5B 3C 7D' },
     },
@@ -96,11 +96,15 @@ export const card: Lesson = {
       gate: { type: 'hand', hand: T2, wrong: () => 'Not that one. Look for the line with three colours.' },
     },
     {
-      text: 'Here the 5s come in Bams, Craks and Dots. On the card, **D** is a Dragon, **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
-      show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }, { type: 'legend' }],
+      text: 'Here the 5s come in Bams, Craks and Dots.',
+      show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }],
     },
     {
-      text: '**X** hands let you claim other players’ discards to show groups. **C** hands must stay concealed until you win.',
+      text: 'On the card, **D** is a Dragon: printed in a suit’s colour, it must be that suit’s own Dragon. **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
+      show: [{ type: 'legend' }],
+    },
+    {
+      text: 'With an **X** hand you may call other players’ discards and show groups. **C** hands must stay concealed until you win.',
       show: [threeHands],
       glow: { hands: [T1, T2, T5] },
     },

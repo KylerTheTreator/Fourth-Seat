@@ -24,7 +24,7 @@ function Groups({ groups }: { groups: string }) {
             const [kind] = kinds(missing ? word.slice(0, -1) : word);
             return (
               <span key={j} className={missing ? 'tut-missing' : undefined}>
-                <Tile kind={kind} size="xs" />
+                <Tile kind={kind} size="xs" hint={missing ? 'needed' : undefined} />
               </span>
             );
           })}
@@ -88,7 +88,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
     case 'legend':
       return (
         <dl className="tut-legend tut-slip">
-          {[['F', 'Flower'], ['D', 'any Dragon'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X / C', 'exposed / concealed']].map(([sign, means]) => (
+          {[['F', 'Flower'], ['D', 'Dragon. In a suit’s colour: the one that matches that suit. In black: see the note'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X', 'may show groups'], ['C', 'concealed: call only to win']].map(([sign, means]) => (
             <div key={sign}>
               <dt>{sign}</dt>
               <dd>{means}</dd>

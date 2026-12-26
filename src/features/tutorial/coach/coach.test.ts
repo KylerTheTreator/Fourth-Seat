@@ -157,6 +157,31 @@ describe('advice', () => {
   });
 });
 
+describe('naming hands', () => {
+  const onCard = (hand: string, rig: Rig) => {
+    const card = { ...CARD, hands: CARD.hands.filter((h) => h.id === hand) };
+    const t = table(rig);
+    return advise(t.view, card, nameOf);
+  };
+
+  it('names an "any number" hand with the numbers being collected, not the lowest that fit', () => {
+    const { targets, hint } = onCard('run-barrel', { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: '5B 5B 5B 6B 6B 6B 6B 7B 7B 7B 8B 8B N S' } });
+    expect(targets[0].name).toBe('555 6666 7777 888');
+    expect(hint.why).toContain('555 6666 7777 888');
+  });
+
+  it('names an "any wind" hand with the winds being collected', () => {
+    const { targets } = onCard('wind-duet', { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: 'W W W W S S S S RD RD GD GD 1B 2C' } });
+    expect(targets[0].name.split(' ').slice(0, 2).sort()).toEqual(['SSSS', 'WWWW']);
+  });
+
+  it('says one away with a quint on the table', () => {
+    const { hint } = onCard('quint-gap', { start: { draw: WEST }, racks: { [SOUTH]: 'F F 6C 6C 7B 7B 7B J' }, exposures: { [SOUTH]: ['5B 5B 5B 5B J'] } });
+    expect(hint).toMatchObject({ id: 'H4' });
+    expect(hint.text).toContain('7 Bam');
+  });
+});
+
 describe('memory', () => {
   const pick = (t: ScriptedTable, text: string) => {
     const rack = [...t.view.rack];

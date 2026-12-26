@@ -2,13 +2,13 @@
  * What the coach remembers between positions: hints that compare then and now, "first time only" hints, and not
  * nagging. One CoachMemory per player and game; asking twice about the same position gives the same answer.
  */
-import { analyzeHand, handText } from '../../../card';
+import { analyzeHand } from '../../../card';
 import type { HandVariant } from '../../../card';
 import { copiesOf, countKinds, isJoker, kindIndex, kindName, kindOf, seatsAfter } from '../../../core';
 import type { TileId, TileKind } from '../../../core';
 import type { SeatView } from '../../../engine';
 import type { TableSnapshot } from '../../../session';
-import { a, adviseFrom, list, needsText, riskReason, standing } from './advice';
+import { a, adviseFrom, list, nameOfPlan, nameOfWin, needsText, riskReason, standing, tilesHeld } from './advice';
 import type { Advice, Hint, NameOf } from './advice';
 import { handById, read, spareTiles } from './read';
 import type { Reading } from './read';
@@ -81,7 +81,7 @@ export class CoachMemory {
     const top = r.targets[0];
     const now: Before = {
       handId: top?.handId ?? null,
-      name: top ? textOf(r, top.handId) : '',
+      name: top ? nameOfPlan(card, top) : '',
       away: top?.distance ?? 14,
       variant: top?.variant ?? null,
       said,
@@ -143,11 +143,11 @@ export class CoachMemory {
       const other = seatsAfter(view.seat);
       const died = other.find((s) => now.dead[s] && !was.dead[s]);
       if (died !== undefined) {
-        return { id: 'E3', tone: 'good', text: `${name(died)}’s hand is dead. One less to worry about.`, why: 'Their exposed groups fit no hand that can still be made. They still pay the winner.' };
+        return { id: 'E3', tone: 'good', text: `${name(died)}’s hand is dead. One less to worry about.`, why: view.seats[died].dead!.reason === 'false-mahjong' ? 'They called Mahjong without a winning hand. They still pay the winner.' : 'Their exposed groups fit no hand that can still be made. They still pay the winner.' };
       }
       const close = other.find((s) => now.exposures[s] >= 2 && was.exposures[s] < 2 && !now.dead[s]);
       if (close !== undefined) {
-        return { id: 'D7', tone: 'warn', text: `${name(close)} is getting close. Throw tiles you’ve already seen.`, why: 'Two exposed groups show most of a plan. Tiles that were thrown before are the safest.' };
+        return { id: 'D7', tone: 'warn', text: `${name(close)} is getting close. Discard tiles you’ve already seen.`, why: 'Two exposed groups show most of a plan. Tiles that were discarded before are the safest.' };
       }
     }
     if (view.seats[view.seat].exposures.some((e) => e.tiles.some(isJoker))) {
@@ -155,14 +155,14 @@ export class CoachMemory {
       if (heads) return heads;
     }
     if (view.wallCount <= 16 && !now.charleston) {
-      const late = once('E1', () => ({ id: 'E1', tone: 'warn', text: `Only ${view.wallCount} tiles left. Think safety.`, why: 'If you are not close, throw what has been thrown before. A wall game costs you nothing.' }));
+      const late = once('E1', () => ({ id: 'E1', tone: 'warn', text: `Only ${view.wallCount} tiles left. Think safety.`, why: 'If you are not close, discard what was discarded before. A wall game costs you nothing.' }));
       if (late) return late;
     }
     if (top?.concealed && top.distance <= 4 && !now.charleston) {
-      const quiet = once('H7', () => ({ id: 'H7', tone: 'tip', text: `${now.name} is concealed: don’t call unless it wins.`, why: 'The C on the card means no exposed groups. You may still call the very last tile.' }));
+      const quiet = once('H7', () => ({ id: 'H7', tone: 'tip', text: `${now.name} is concealed: don’t call unless it wins.`, why: 'The C on the card means no exposed groups. You may still call the one tile that completes your hand.' }));
       if (quiet) return quiet;
     }
-    if (was && top && was.handId === now.handId && now.away < was.away && now.away > 1 && !now.charleston && r.tiles.length % 3 === 2) {
+    if (was && top && was.handId === now.handId && now.away < was.away && now.away > 1 && !now.charleston && tilesHeld(r) === 14) {
       return { id: 'H2', tone: 'good', text: `Nice! Now ${now.away} away from ${now.name}.`, why: `You still need ${needsText(top)}.` };
     }
     if (top?.concealed && r.tiles.some((k) => k === 'J') && r.targets.every((t) => t.jokersUsed === 0) && !now.charleston) {
@@ -183,10 +183,6 @@ const DEATHS = {
 
 const nameOf = (snapshot: TableSnapshot): NameOf => (seat) => snapshot.players[snapshot.playerAtSeat[seat]].name;
 const isCharleston = (view: SeatView): boolean => ['charleston', 'charlestonVote', 'courtesy'].includes(view.phase.type);
-const textOf = (r: Reading, handId: string): string => {
-  const hand = handById(r.card, handId);
-  return hand ? handText(hand) : 'your hand';
-};
 
 /** Everything the advice depends on. */
 const positionKey = (view: SeatView): string =>
@@ -210,14 +206,13 @@ function endHint(view: SeatView, card: TableSnapshot['card'], name: NameOf, snap
   if (result.type === 'wall') {
     return { id: 'E7', tone: 'tip', text: 'Wall game: no one pays. Shuffle up!', why: 'Nobody finished a hand before the tiles ran out. It happens a lot.' };
   }
-  const hand = handById(card, result.match.handId);
-  const line = hand ? handText(hand) : 'the hand';
+  const line = nameOfWin(card, result.match);
   if (result.winner === view.seat) {
-    return { id: 'E5', tone: 'good', text: `Mahjong! ${line}: you earned ${result.score.deltas[view.seat]} points.`, why: result.score.jokerless ? 'No Jokers, so every payment was doubled.' : 'The card value, doubled for whoever threw the tile, or for everyone if you drew it.' };
+    return { id: 'E5', tone: 'good', text: `Mahjong! ${line}: you earned ${result.score.deltas[view.seat]} points.`, why: result.score.jokerless ? 'No Jokers, so every payment was doubled.' : 'The card value, doubled for whoever discarded the tile, or for everyone if you drew it yourself.' };
   }
   const winner = snapshot.players[snapshot.playerAtSeat[result.winner]].name;
   if (result.discarder === view.seat && result.winningTile !== null) {
-    return { id: 'E6', tone: 'tip', text: `That happens to everyone. ${winner} needed ${a(kindOf(result.winningTile))} for ${line}.`, why: 'Late in the game, look at the exposed groups before you throw.' };
+    return { id: 'E6', tone: 'tip', text: `That happens to everyone. ${winner} needed ${a(kindOf(result.winningTile))} for ${line}.`, why: 'Late in the game, look at the exposed groups before you discard.' };
   }
   return { id: 'E8', tone: 'tip', text: `${name(result.winner)} won with ${line}. Next one’s yours!`, why: `You pay ${-result.score.deltas[view.seat]} points.` };
 }
@@ -231,7 +226,7 @@ export function selectionHint(r: Reading, selection: Selection, name: NameOf): H
   if (chosen.length === 0) return null;
   const chosenKinds = chosen.map(kindOf);
   const top = r.targets[0];
-  const topName = top ? textOf(r, top.handId) : '';
+  const topName = top ? nameOfPlan(r.card, top) : '';
   const types = view.legal.map((l) => l.type);
 
   if (types.includes('pass') || types.includes('courtesy')) {
@@ -246,15 +241,15 @@ export function selectionHint(r: Reading, selection: Selection, name: NameOf): H
   }
   if (!types.includes('discard') || chosen.length !== 1) return null;
   const kind = chosenKinds[0];
-  if (kind === 'J') return { id: 'D5', tone: 'warn', text: 'That’s a Joker! Throwing it loses its magic for good.', why: 'Nobody can call a discarded Joker, but you can’t get it back either.' };
+  if (kind === 'J') return { id: 'D5', tone: 'warn', text: 'That’s a Joker! Discarding it loses its magic for good.', why: 'Nobody can call a discarded Joker, but you can’t get it back either.' };
   const risk = r.risk(kind);
   if (risk === 'high') {
     const threat = r.threats.find((t) => t.wants.has(kind))!;
     const shown = list(view.seats[threat.seat].exposures.map((e) => `${kindName(e.kind)}s`));
     return { id: 'D2', tone: 'warn', text: `That discard is risky: ${name(threat.seat)} may need ${a(kind)} (their ${shown} suggest it).`, why: 'Exposed groups give away which hands a player can still be making.' };
   }
-  if (risk === 'medium' && view.wallCount <= 40) return { id: 'D3', tone: 'tip', text: `${kindName(kind)} hasn’t shown much. There’s some risk.`, why: riskReason(r, kind, name) };
-  if (top && r.need(kind) >= 1) return { id: 'D4', tone: 'tip', text: `${kindName(kind)} helps ${topName}. Sure you want to throw it?`, why: standing(r).text };
+  if (risk === 'medium' && view.wallCount <= 40) return { id: 'D3', tone: 'tip', text: `There’s some risk in discarding the ${kindName(kind)}.`, why: riskReason(r, kind, name) };
+  if (top && r.need(kind) >= 1) return { id: 'D4', tone: 'tip', text: `${kindName(kind)} helps ${topName}. Sure you want to discard it?`, why: standing(r).text };
   return null;
 }
 

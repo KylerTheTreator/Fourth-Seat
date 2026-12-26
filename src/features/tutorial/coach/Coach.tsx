@@ -1,6 +1,7 @@
 /** The in-game coach: one line of advice, "Why?" and the hands you are closest to. The table has the on/off button. */
 import { useEffect, useMemo, useState } from 'react';
 import type { TableSnapshot } from '../../../session';
+import { handNote } from '../../../card';
 import { HandNotationLine } from '../../../ui';
 import { memoryFor } from './memory';
 import type { Selection } from './memory';
@@ -51,9 +52,10 @@ function Panel({ snapshot, onSuggest, selection }: CoachProps) {
                   const hand = handById(snapshot.card, t.handId);
                   return (
                     <li key={t.handId}>
-                      {hand && <HandNotationLine hand={hand} />}
+                      <HandNotationLine hand={t.plan} />
+                      {hand && <small>{handNote(hand)}</small>}
                       <span className="tut-away">
-                        {t.away === 0 ? 'Mahjong' : `${t.away} away`}, {t.concealed ? 'concealed' : 'exposed'}
+                        {t.away === 0 ? 'Mahjong' : `${t.away} away`}, {t.concealed ? 'concealed' : 'may call'}
                       </span>
                       {t.needs && <small>Needs {t.needs}</small>}
                     </li>
