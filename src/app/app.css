@@ -88,6 +88,12 @@ h1[tabindex='-1']:focus {
     var(--safe-l, env(safe-area-inset-left, 0px));
 }
 
+.app-loading {
+  margin: 0;
+  padding: 24px var(--app-pad);
+  text-align: center;
+}
+
 /* ── Controls ── */
 .app-btn {
   display: inline-flex;

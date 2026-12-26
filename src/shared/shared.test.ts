@@ -13,6 +13,9 @@ describe('routes', () => {
     ];
     for (const route of routes) expect(parseHash(href(route))).toEqual(route);
   });
+  it('reads both forms of an invitation link', () => {
+    for (const hash of ['#/join/KTRMN', '#/online/KTRMN']) expect(parseHash(hash)).toEqual({ name: 'online', room: 'KTRMN' });
+  });
   it('falls back to home', () => {
     for (const hash of ['', '#', '#/nope', '#/%E0%A4%A']) expect(parseHash(hash)).toEqual({ name: 'home' });
   });

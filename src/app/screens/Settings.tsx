@@ -5,7 +5,7 @@ import {
 import type { Settings as SettingsData } from '../../shared';
 import { Segmented, Toggle } from '../components/controls';
 import { Screen } from '../components/Screen';
-import { discardGame, resumeSummary } from '../game';
+import { discardGame, resumeSummary, setCoach } from '../game';
 import { CALL_TIMER_OPTIONS, DIFFICULTY_OPTIONS, SPEED_OPTIONS } from '../labels';
 import { NAME_LIMIT, applyDefaults } from '../newGame';
 import { isInstalled, promptInstall, usePwa } from '../pwa/register';
@@ -25,6 +25,7 @@ const ANIMATIONS = [
 /** Change a default and carry it over to the remembered new-game choices. */
 function setDefault(patch: Partial<SettingsData>, settings: SettingsData): void {
   updateSettings(patch);
+  if (patch.coach !== undefined) setCoach(patch.coach);
   const choices = applyDefaults(loadJson(STORAGE_KEYS.newGame), patch, { ...settings, ...patch });
   if (choices) saveJson(STORAGE_KEYS.newGame, choices);
 }

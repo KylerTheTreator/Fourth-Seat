@@ -32,7 +32,7 @@ describe('shell screens', () => {
     [{ name: 'settings' }, 'Time to call a discard'],
     [{ name: 'stats' }, 'No finished games yet'],
     [{ name: 'rules' }, 'Charleston'],
-    [{ name: 'online' }, 'Coming soon'],
+    [{ name: 'online' }, 'Loading online play'],
   ])('renders %o', (route, text) => {
     expect(render(route)).toContain(text);
   });
