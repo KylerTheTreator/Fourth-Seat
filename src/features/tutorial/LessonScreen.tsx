@@ -42,7 +42,8 @@ export function LessonScreen({ lesson }: { lesson: Lesson }) {
 
   const onTable = state.phase === 'steps' && state.table !== null;
   return (
-    <div className={onTable ? 'tut-at-table' : 'tut-lesson tut-page'}>
+    <div className={onTable ? 'tut-at-table' : 'tut-screen'}>
+      {!onTable && <div className="tut-felt ui-felt" />}
       {onTable ? (
         <TableStage runner={runner} state={state} />
       ) : state.phase === 'steps' ? (
@@ -76,8 +77,10 @@ function BoardStage({ runner, state }: StageProps) {
           onHand={gate.type === 'hand' ? (hand) => runner.pickHand(hand) : undefined}
         />
       </div>
-      <div className="tut-foot">
-        <Bubble runner={runner} state={state} />
+      <div className="app-dock">
+        <div>
+          <Bubble runner={runner} state={state} />
+        </div>
       </div>
     </>
   );
@@ -320,12 +323,16 @@ function Check({ runner, state }: StageProps) {
             <Words text={question.why} />
           </p>
         )}
-        {settled && (
-          <Button variant="primary" block onClick={() => runner.nextQuestion()}>
-            {questionIndex + 1 < runner.lesson.check.length ? 'Next question' : 'Finish lesson'}
-          </Button>
-        )}
       </section>
+      {settled && (
+        <div className="app-dock">
+          <div>
+            <Button variant="primary" block onClick={() => runner.nextQuestion()}>
+              {questionIndex + 1 < runner.lesson.check.length ? 'Next question' : 'Finish lesson'}
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -333,25 +340,31 @@ function Check({ runner, state }: StageProps) {
 function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
   const next = LESSONS[LESSONS.indexOf(lesson) + 1];
   return (
-    <section className="tut-done">
-      <span className="tut-tick">
-        <Icon name="check" />
-      </span>
-      <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
-      <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots${getSettings().coach ? ', and the Coach will help you' : ''}.`}</p>
-      {next ? (
-        <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
-          Next lesson
-        </Button>
-      ) : (
-        <Button variant="primary" block onClick={() => navigate({ name: 'newGame' })}>
-          Play a game
-        </Button>
-      )}
-      <div className="tut-row">
-        <Button onClick={onAgain}>Play again</Button>
-        <Button onClick={toList}>All lessons</Button>
+    <>
+      <section className="tut-done">
+        <span className="tut-tick">
+          <Icon name="check" />
+        </span>
+        <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
+        <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots${getSettings().coach ? ', and the Coach will help you' : ''}.`}</p>
+      </section>
+      <div className="app-dock">
+        <div>
+          {next ? (
+            <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
+              Next lesson
+            </Button>
+          ) : (
+            <Button variant="primary" block onClick={() => navigate({ name: 'newGame' })}>
+              Play a game
+            </Button>
+          )}
+          <div className="tut-row">
+            <Button onClick={onAgain}>Play again</Button>
+            <Button onClick={toList}>All lessons</Button>
+          </div>
+        </div>
       </div>
-    </section>
+    </>
   );
 }

@@ -1,43 +1,45 @@
 /* Tutorial and coach. Colours, spacing and motion come from src/ui/theme; buttons and switches from src/ui/kit. */
 
-/* ── Pages on felt: the list, a lesson away from the table, questions ── */
-body:has(.tut-page) {
-  color: var(--on-felt); --focus: var(--brass-hi);
-  background: radial-gradient(120% 75vh at 50% 34vh, var(--felt-hi), var(--felt) 48%, var(--felt-lo)) fixed var(--felt-lo);
-}
-.tut-page { --tut-soft: var(--on-felt-2); max-width: 36rem; margin: 0 auto; padding: 0 var(--s-4) calc(var(--s-4) + var(--safe-b)); }
-.tut-page :where(h1, h2) { font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display); margin: 0; }
-.tut-lesson { display: flex; flex-direction: column; gap: var(--s-3); min-height: calc(100dvh - 60px - var(--safe-t)); padding-bottom: 0; }
-/* Paper on the felt. */
-.tut-slip, .tut-bubble, .tut-lessons { --tut-soft: var(--text-2); --focus: var(--accent); color: var(--text); background: var(--surface); box-shadow: var(--shadow-float); }
-.tut-slip { border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); }
+/* ── Pages on felt: the list, a lesson away from the table, questions. The wooden rail at the bottom is the shell's .app-dock. ── */
+body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
+.tut-felt { position: fixed; inset: 0; z-index: -1; }
+/* The shell's Back bar above it is 60 px high. */
+.tut-screen { --tut-soft: var(--on-felt-2); display: flex; flex-direction: column; min-height: calc(100dvh - 60px - var(--safe-t)); padding: 0 var(--safe-r) 0 var(--safe-l); }
+.tut-screen > :not(.app-dock, .tut-felt) { width: 100%; max-width: 36rem; margin-inline: auto; padding-inline: var(--s-4); }
+.tut-screen :where(h1, h2) { font: 400 var(--text-xl) / 1.15 var(--font-display); margin: 0; }
+/* Bigger tiles go with bigger small print, as on the shell's pages. */
+:root[data-legible='on'] .tut-screen { --text-xs: 0.875rem; --text-sm: 1rem; }
+/* Paper on the felt: flat, because it cannot be pressed. */
+.tut-slip, .tut-bubble, .tut-lessons { --tut-soft: var(--text-2); --focus: var(--accent); color: var(--text); background: var(--surface); }
+.tut-slip, .tut-lessons { border-radius: var(--r-lg); box-shadow: 0 2px 0 var(--surface-3), 0 8px 18px var(--shadow-cast); }
+.tut-slip { padding: var(--s-3) var(--s-4); }
 .tut-bubble .tut-slip { padding: 0; box-shadow: none; }
 
 /* ── Lesson list ── */
-.tut-lead { color: var(--on-felt-2); margin: var(--s-2) 0 var(--s-4); }
-.tut-page a.ui-btn { text-decoration: none; }
-.tut-lessons { list-style: none; margin: var(--s-6) 0 0; padding: 0 var(--s-2) 0 var(--s-4); border-radius: var(--r-lg); }
+.tut-list { flex: 1; padding-bottom: var(--s-6); }
+/* Beside the shell's Back button, like the titles of the other pages. */
+.tut-list h1 { display: flex; align-items: center; min-height: 44px; margin-top: -52px; padding-left: 52px; pointer-events: none; }
+.tut-lead { color: var(--on-felt-2); margin: var(--s-3) 2px var(--s-4); }
+.tut-lessons { list-style: none; margin: 0; padding: 0 var(--s-2) 0 var(--s-4); }
 .tut-lessons li { display: flex; align-items: center; }
 .tut-lessons li + li { border-top: 1px solid var(--line); }
 .tut-item { flex: 1; min-width: 0; display: grid; grid-template-columns: 36px 1fr; column-gap: var(--s-4); padding: var(--s-3) 0; color: inherit; text-decoration: none; }
-.tut-num { grid-row: span 2; align-self: center; width: 36px; height: 46px; border-radius: 6px; display: grid; place-items: center; font: 400 var(--text-lg) / 1 var(--font-display); background: var(--tile-face); color: var(--tile-ink); box-shadow: 0 2px 0 var(--tile-lip), 0 4px 0 var(--tile-base), 0 5px 6px var(--shadow-cast); }
+.tut-num { grid-row: span 2; align-self: center; width: 36px; height: 46px; border-radius: var(--r-sm); display: grid; place-items: center; font: 400 var(--text-lg) / 1 var(--font-display); background: var(--tile-face); color: var(--tile-ink); box-shadow: 0 2px 0 var(--tile-lip), 0 4px 0 var(--tile-base), 0 5px 6px var(--shadow-cast); }
 .tut-ticked .tut-num { color: var(--tile-green); }
 .tut-ticked .tut-num .ui-icon { stroke-width: 3.5; }
-.tut-name { font-weight: 650; }
+.tut-name { font-weight: 600; line-height: 1.25; }
 .tut-goal { color: var(--text-2); font-size: var(--text-sm); line-height: 1.3; }
-.tut-side { display: grid; }
+.tut-side { display: grid; justify-items: end; }
 .tut-skip { min-width: var(--touch); min-height: var(--touch); padding: 0 var(--s-2); border: 0; background: none; color: var(--text-2); font-size: var(--text-sm); font-weight: 650; cursor: pointer; }
 
 /* ── Lesson frame ── */
 /* Shares the row of the shell's Back button (60 px high), so small phones keep the room for the lesson. */
-.tut-bar { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; row-gap: var(--s-1); margin-top: -52px; pointer-events: none; }
-.tut-bar h1 { grid-column: 2; font-size: var(--text-lg); text-align: center; }
-.tut-bar .ui-icon-btn { justify-self: end; pointer-events: auto; background: var(--felt-well); }
-.tut-progress { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--felt-well); overflow: hidden; }
+.tut-bar { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; row-gap: var(--s-1); margin-top: -52px; pointer-events: none; }
+.tut-bar h1 { grid-column: 2; font-size: var(--text-lg); text-align: center; text-wrap: balance; }
+.tut-bar .ui-icon-btn { justify-self: end; margin-right: -4px; pointer-events: auto; background: var(--felt-well); }
+.tut-progress { grid-column: 1 / -1; height: 6px; border-radius: var(--r-full); background: var(--felt-well); overflow: hidden; }
 .tut-progress i { display: block; height: 100%; background: var(--brass); transition: width var(--t-move) var(--ease-out); }
-.tut-board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); padding: var(--s-2) 0; }
-/* Longer drawings scroll away under the bubble. */
-.tut-foot { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-4) var(--s-4) calc(var(--s-3) + var(--safe-b)); background: linear-gradient(transparent, var(--felt-lo) 40%); }
+.tut-board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); padding-block: var(--s-4); }
 
 /* ── Speech bubble ── */
 .tut-bubble { border-radius: var(--r-xl); padding: var(--s-3) var(--s-4) var(--s-4); }
@@ -77,9 +79,12 @@ body:has(.tut-page) {
 .tut-groups { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; }
 .tut-group { display: inline-flex; gap: 1.5px; }
 .tut-board .tut-figure { --tw: 34px; }
+/* The hand made from the loose tiles above it. */
+.tut-board .tut-tiles + .tut-figure { padding: var(--s-3) var(--s-2) var(--s-2); border-radius: var(--r-lg); background: var(--felt-well); }
 .tut-missing { opacity: 0.35; }
-.tut-legend { display: grid; gap: var(--s-2); margin: 0; }
-.tut-legend div { display: grid; grid-template-columns: 4.2em 1fr; }
+.tut-legend { margin: 0; padding-block: var(--s-1); }
+.tut-legend div { display: grid; grid-template-columns: 4.4em 1fr; padding: var(--s-2) 0; }
+.tut-legend div + div { border-top: 1px solid var(--line); }
 .tut-legend dt { font-weight: 700; }
 .tut-legend dd { margin: 0; color: var(--text-2); }
 .tut-examples { list-style: none; margin: 0; display: grid; gap: var(--s-2); }
@@ -109,22 +114,22 @@ body:has(.tut-page) {
 }
 
 /* ── Questions ── */
-.tut-check { display: grid; gap: var(--s-4); margin: var(--s-6) 0; }
-.tut-check h2 { font-size: var(--text-xl); }
+.tut-check { flex: 1; display: grid; align-content: start; gap: var(--s-4); padding-block: var(--s-6); }
 .tut-kicker { margin: 0; color: var(--on-felt-2); }
 .tut-options { display: grid; gap: var(--s-3); }
 .tut-option { min-height: 54px; padding: var(--s-2) var(--s-4); display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); text-align: left; color: var(--text); background: var(--surface); border: 0; border-radius: 14px; box-shadow: 0 4px 0 var(--surface-3); cursor: pointer; }
 .tut-option:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--surface-3); }
 .tut-option .ui-icon { stroke-width: 3; }
-.tut-right { font-weight: 650; box-shadow: inset 0 0 0 2.5px var(--ok), 0 4px 0 var(--surface-3); }
+.tut-right { font-weight: 650; box-shadow: 0 0 0 2.5px var(--ok), 0 4px 0 2.5px var(--surface-3); }
 .tut-right .ui-icon { color: var(--ok); }
 .tut-wrong { opacity: 0.6; }
 .tut-wrong .ui-icon { color: var(--danger); }
 .tut-why { margin: 0; }
 
-.tut-done { display: grid; gap: var(--s-4); text-align: center; margin: auto 0; }
+.tut-done { flex: 1; display: grid; align-content: center; gap: var(--s-3); padding-block: var(--s-6); text-align: center; }
+.tut-done h1 { margin-top: var(--s-4); font-size: var(--text-2xl); }
 .tut-done p { margin: 0; color: var(--on-felt-2); }
-.tut-tick { justify-self: center; width: 72px; height: 96px; border-radius: 10px; display: grid; place-items: center; color: var(--tile-green); background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 45%, var(--tile-face-lo)); box-shadow: 0 3px 0 var(--tile-lip), 0 8px 0 var(--tile-base), 0 12px 16px var(--shadow-cast); }
+.tut-tick { justify-self: center; width: 72px; height: 96px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--tile-green); background: linear-gradient(168deg, var(--tile-face-hi), var(--tile-face) 45%, var(--tile-face-lo)); box-shadow: 0 3px 0 var(--tile-lip), 0 8px 0 var(--tile-base), 0 12px 16px var(--shadow-cast); }
 .tut-tick .ui-icon { width: 44px; height: 44px; stroke-width: 3; }
 .tut-row { display: flex; gap: var(--s-3); }
 .tut-row > * { flex: 1; }
@@ -134,10 +139,10 @@ aside.tut-coach { padding: 0; }
 .tut-coach-line { width: 100%; min-height: var(--touch); padding: var(--s-2) var(--s-3); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); text-align: left; background: none; border: 0; cursor: pointer; }
 .tut-coach.tut-warn .tut-coach-line { box-shadow: inset 4px 0 0 var(--warn); }
 .tut-coach.tut-good .tut-coach-line { box-shadow: inset 4px 0 0 var(--ok); }
-.tut-coach-more { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.tut-coach-more { flex: none; padding: var(--s-1) var(--s-3); border-radius: var(--r-full); color: var(--text); background: var(--surface-3); font-weight: 650; white-space: nowrap; }
 .tut-coach-body { padding: 0 var(--s-3) var(--s-2); }
 .tut-coach-body p { margin: 0 0 var(--s-2); }
-.tut-coach-body h3 { font-size: var(--text-sm); margin: 0; }
+.tut-coach-body h3 { font: 400 var(--text-md) / 1.2 var(--font-display); margin: var(--s-1) 0; }
 .tut-coach-body ul { list-style: none; margin: 0; padding: 0; }
 .tut-coach-body li { padding: var(--s-1) 0; display: grid; }
 .tut-coach-body li + li { border-top: 1px solid var(--line); }
