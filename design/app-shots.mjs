@@ -1,6 +1,7 @@
 // Screenshots and layout checks of the app's own screens (everything that is not the table), from the built app.
-//   npx vite build && node design/app-shots.mjs <out-dir> [--size 360x640,390x844] [--theme light,dark] [--full] [--sheet] [name...]
+//   npx vite build && node design/app-shots.mjs <out-dir> [--size 360x640,390x844] [--theme light,dark] [--full] [--sheet] [--jpg] [name...]
 // --full: the whole page rather than one screenful. --sheet: also one picture per size and theme with every shot side by side.
+// --jpg: small files, for the pictures that are committed (design/shots/app).
 // Needs playwright-core: set PLAYWRIGHT_CORE to its folder if it is not installed. Uses installed Edge.
 // Serves dist itself and answers the matchmaking service, so the online rooms work with no network.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,7 @@ const sizes = option('size', '360x640,390x844').split(',');
 const themes = option('theme', 'light,dark').split(',');
 const full = flag('full');
 const sheet = flag('sheet');
+const jpg = flag('jpg');
 const [out = 'design/shots/app', ...only] = args;
 mkdirSync(out, { recursive: true });
 
@@ -238,7 +240,7 @@ const problems = (page) =>
       const style = getComputedStyle(element);
       if (parseFloat(style.fontSize) < 12) found.add(`text ${style.fontSize}: ${element.textContent.slice(0, 30)}`);
       if (element.scrollWidth > element.clientWidth + 1 && element.clientWidth && style.textOverflow !== 'ellipsis' && style.display !== 'inline')
-        if (!element.closest('.ui-sr, .app-sr')) found.add(`spills: ${element.textContent.slice(0, 30)}`);
+        if (!element.closest('.ui-sr')) found.add(`spills: ${element.textContent.slice(0, 30)}`);
     }
     return [...found];
   });
@@ -258,8 +260,8 @@ try {
       const shoot = async (name, page) => {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(250);
-        const file = path.join(out, `${name}-${size}-${theme}.png`);
-        await page.screenshot({ path: file, fullPage: full });
+        const file = path.join(out, `${name}-${size}-${theme}.${jpg ? 'jpg' : 'png'}`);
+        await page.screenshot({ path: file, fullPage: full, ...(jpg && { type: 'jpeg', quality: 72 }) });
         taken.push([name, file]);
         for (const problem of await problems(page)) console.log(`${name} ${size} ${theme}: ${problem}`);
       };
@@ -283,7 +285,7 @@ try {
       }
       if (sheet && taken.length) {
         const page = await browser.newPage({ viewport: { width: taken.length * (width + 12), height } });
-        const picture = ([name, file]) => `<img alt="${name}" src="data:image/png;base64,${readFileSync(file).toString('base64')}" style="width:${width}px;margin-right:12px">`;
+        const picture = ([name, file]) => `<img alt="${name}" src="data:image/${jpg ? 'jpeg' : 'png'};base64,${readFileSync(file).toString('base64')}" style="width:${width}px;margin-right:12px">`;
         await page.setContent(`<body style="margin:0;background:#888;display:flex;align-items:flex-start">${taken.map(picture).join('')}</body>`);
         writeFileSync(path.join(out, `sheet-${size}-${theme}.png`), await page.screenshot({ fullPage: true }));
         await page.close();

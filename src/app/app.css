@@ -624,3 +624,20 @@ a.ui-row {
   translate: 14px 6px;
   rotate: 74deg;
 }
+/* The error screen has no title bar above it. */
+.app-main[role='alert'] {
+  padding-top: calc(var(--s-8) + var(--safe-t));
+}
+
+/* Landscape phones: leave the height to the content. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-dock > div {
+    padding-block: 9px calc(11px + var(--safe-b));
+  }
+  .app-page:has(> .app-dock) ~ .app-toast {
+    bottom: calc(80px + var(--safe-b));
+  }
+  .app-empty {
+    padding-bottom: 0;
+  }
+}
