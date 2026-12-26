@@ -15,10 +15,16 @@ export interface LobbyScreenProps {
 
 const Lobby = lazy(() => import('./Lobby').then((module) => ({ default: module.Lobby })));
 
-/** Online play: create or join a room. */
+/** Online play: create or join a room. Goes inside the shell's `<Screen bare>`, which draws the title bar. */
 export function LobbyScreen(props: LobbyScreenProps) {
   return (
-    <Suspense fallback={<p role="status">Loading online play…</p>}>
+    <Suspense
+      fallback={
+        <main className="app-main">
+          <p role="status">Loading online play…</p>
+        </main>
+      }
+    >
       <Lobby {...props} />
     </Suspense>
   );

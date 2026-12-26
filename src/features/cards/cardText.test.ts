@@ -143,4 +143,11 @@ Quints:
     expect(next.hands.slice(1).map((h) => h.id)).toEqual(card.hands.map((h) => h.id));
     expect(validateCard(next).ok).toBe(true);
   });
+
+  it('keeps a card without a name in one piece', () => {
+    const card = { ...EXAMPLE_CARD, name: '', author: 'Rose' };
+    const back = applyCardText(card, parseCardText(formatCardText(card)));
+    expect(back.sections).toEqual(card.sections);
+    expect(back.author).toBe('Rose');
+  });
 });

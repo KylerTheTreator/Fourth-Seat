@@ -149,9 +149,9 @@ try {
   log('joined by invitation link');
   await shot(guest, '03-guest-lobby');
 
-  await host.page.getByRole('button', { name: 'Expert' }).click();
-  await host.page.getByRole('button', { name: 'Instant' }).click();
-  await host.page.getByRole('button', { name: '20 s' }).click();
+  await host.page.locator('.app-seg label', { hasText: 'Expert' }).click();
+  await host.page.locator('.app-seg label', { hasText: 'Instant' }).click();
+  await host.page.locator('.app-seg label', { hasText: '20 s' }).click();
   await shot(host, '04-host-lobby');
   await host.page.getByRole('button', { name: 'Start game' }).click();
   await host.page.locator('.tbl-screen').waitFor();

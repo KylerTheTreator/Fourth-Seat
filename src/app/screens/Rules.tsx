@@ -90,6 +90,10 @@ export function Rules() {
             Groups are a single, pair, pung (3), kong (4), quint (5) or sextet (6). <strong>F</strong> is a Flower,{' '}
             <strong>D</strong> a Dragon.
           </li>
+          <li>
+            A coloured <strong>D</strong> is the Dragon that matches that suit (Green for Bams, Red for Craks, Soap for
+            Dots). A black <strong>D</strong> follows the note beside the hand.
+          </li>
         </ul>
       </Topic>
 
@@ -136,7 +140,8 @@ export function Rules() {
             </span>
           </li>
           <li>
-            <strong>Courtesy pass</strong>: swap 0–3 tiles with the player across. The lower number wins.
+            <strong>Courtesy pass</strong>: swap 0–3 tiles with the player across. You both swap the lower of the two
+            numbers.
             <span className="app-chips">
               <span>Across ↕</span>
             </span>
@@ -152,7 +157,7 @@ export function Rules() {
       </Topic>
 
       <Topic title="Calling a discard">
-        <p>Only the latest discard can be called, and only before the next player draws.</p>
+        <p>Only the latest discard can be called, and only until the countdown ends. No answer counts as a pass.</p>
         <ul>
           <li>
             <strong>To show a group</strong> (pung, kong, quint, sextet): you need at least two matching tiles or jokers
@@ -160,7 +165,7 @@ export function Rules() {
           </li>
           <li>Never call for a single or a pair, unless that tile completes your Mahjong.</li>
           <li>
-            <strong>For Mahjong</strong>: any tile that finishes your hand.
+            <strong>For Mahjong</strong>: any discard, except a joker, that finishes your hand.
           </li>
           <li>Mahjong beats a group call. Between equal calls, the player next in turn wins.</li>
           <li>A discarded joker cannot be called.</li>
@@ -183,7 +188,7 @@ export function Rules() {
           <thead>
             <tr>
               <th scope="col">How you won</th>
-              <th scope="col">Thrower pays</th>
+              <th scope="col">Discarder pays</th>
               <th scope="col">Others pay</th>
               <th scope="col">You get</th>
             </tr>
@@ -202,7 +207,7 @@ export function Rules() {
               <td>8V</td>
             </tr>
             <tr>
-              <td>Drew it yourself</td>
+              <td>Drew it yourself (self-picked)</td>
               <td>—</td>
               <td>2V each</td>
               <td>6V</td>
@@ -239,8 +244,8 @@ export function Rules() {
             <strong>No second Charleston</strong>, no blind pass or no courtesy pass.
           </li>
           <li>
-            <strong>Hot wall</strong>: with 20 or fewer tiles left, throwing a winning tile not seen before means paying
-            for everyone.
+            <strong>Hot wall</strong>: with 20 or fewer tiles left, discarding a winning tile not seen before means
+            paying for everyone.
           </li>
           <li>
             <strong>Blanks</strong>: swap a blank for any discarded tile except a joker.
@@ -250,6 +255,16 @@ export function Rules() {
           </li>
           <li>
             <strong>Strict Mahjong</strong>: a wrong call kills your hand.
+          </li>
+          <li>
+            <strong>Call dead hands yourself</strong>: dead hands are not marked; open a player’s groups to challenge
+            them.
+          </li>
+          <li>
+            <strong>No dead-hand jokers</strong>: jokers in a dead hand cannot be exchanged.
+          </li>
+          <li>
+            <strong>East stays</strong>: after a wall game the same player is East again.
           </li>
         </ul>
       </Topic>

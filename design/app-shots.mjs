@@ -1,6 +1,7 @@
 // Screenshots and layout checks of the app's own screens (everything that is not the table), from the built app.
-//   npx vite build && node design/app-shots.mjs <out-dir> [--size 360x640,390x844] [--theme light,dark] [--full] [--sheet] [name...]
+//   npx vite build && node design/app-shots.mjs <out-dir> [--size 360x640,390x844] [--theme light,dark] [--full] [--sheet] [--jpg] [name...]
 // --full: the whole page rather than one screenful. --sheet: also one picture per size and theme with every shot side by side.
+// --jpg: small files, for the pictures that are committed (design/shots/app).
 // Needs playwright-core: set PLAYWRIGHT_CORE to its folder if it is not installed. Uses installed Edge.
 // Serves dist itself and answers the matchmaking service, so the online rooms work with no network.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,7 @@ const sizes = option('size', '360x640,390x844').split(',');
 const themes = option('theme', 'light,dark').split(',');
 const full = flag('full');
 const sheet = flag('sheet');
+const jpg = flag('jpg');
 const [out = 'design/shots/app', ...only] = args;
 mkdirSync(out, { recursive: true });
 
@@ -97,6 +99,12 @@ async function room(page, context, shoot, guestToo) {
   return guest;
 }
 
+async function openCopy(page) {
+  await page.locator('.cards-slab').first().click();
+  await page.getByRole('button', { name: 'Make a copy to edit' }).click();
+  await page.locator('.cards-section .cv-hand').first().waitFor();
+}
+
 /** name: { hash, storage, before, steps } */
 const SCREENS = {
   home: { hash: '#/' },
@@ -143,6 +151,102 @@ const SCREENS = {
     },
     silent: true,
   },
+  lessons: { hash: '#/learn' },
+  cards: { hash: '#/cards' },
+  'card-menu': { hash: '#/cards', steps: (page) => page.locator('.cards-slab').first().click() },
+  'card-import': { hash: '#/cards', steps: (page) => page.getByRole('button', { name: 'Import' }).click() },
+  'card-editor': { hash: '#/cards', steps: openCopy },
+  'card-hand': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.locator('.cards-keys').first().waitFor();
+    },
+  },
+  'card-hand-group': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.locator('.cards-group').last().click();
+    },
+  },
+  'card-hand-menu': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.locator('.cards-section .cv-hand').first().click();
+      await page.getByRole('button', { name: 'More for this hand' }).click();
+    },
+  },
+  'card-editor-menu': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await openCopy(page);
+      await page.getByRole('button', { name: 'Card menu' }).click();
+    },
+  },
+  'card-view': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.locator('.cards-slab').first().click();
+      await page.getByRole('button', { name: 'Look at the card' }).click();
+    },
+  },
+  'card-share': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.locator('.cards-slab').first().click();
+      await page.getByRole('button', { name: 'Share' }).click();
+    },
+  },
+  'card-hand-new': {
+    hash: '#/cards',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Type in a card' }).click();
+      await page.locator('.cards-add').first().click();
+      await page.locator('.cards-keys').first().waitFor();
+    },
+  },
+  'card-in-game': {
+    hash: '#/new',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Deal the tiles' }).click();
+      await page.locator('[data-anchor=rack] [data-tile-id]').first().waitFor();
+      await page.waitForTimeout(1200);
+      await page.getByRole('button', { name: 'Card', exact: true }).click();
+      await page.waitForSelector('dialog[open]');
+    },
+  },
+  'new-confirm': {
+    hash: '#/new',
+    steps: async (page) => {
+      const deal = () => page.getByRole('button', { name: 'Deal the tiles' }).click();
+      const rack = () => page.locator('[data-anchor=rack] [data-tile-id]').first().waitFor();
+      await deal();
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/new`);
+      await deal();
+      await page.getByRole('button', { name: 'Keep it' }).click();
+      await deal();
+      await page.getByRole('button', { name: 'New game' }).click();
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/settings`);
+      await page.getByRole('button', { name: 'Delete game in progress' }).click();
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await page.getByText('Game deleted.').waitFor();
+      await page.goto(`${base}#/new`);
+      await deal(); // no question this time
+      await rack();
+      await page.waitForTimeout(1200);
+      await page.goto(`${base}#/new`);
+      await deal();
+      await page.waitForSelector('dialog[open]');
+    },
+  },
   update: {
     hash: '#/',
     init: () => {
@@ -161,10 +265,12 @@ const problems = (page) =>
     const found = new Set();
     const root = document.querySelector('dialog[open]') ?? document;
     const width = document.documentElement.clientWidth;
+    // A dialog that something hidden has pushed out of place.
+    if (root !== document && (root.scrollTop || root.scrollHeight > root.clientHeight + 1)) found.add('the dialog itself scrolls');
     if (document.documentElement.scrollWidth > width) found.add(`page is ${document.documentElement.scrollWidth}px wide`);
     for (const element of root.querySelectorAll('button, a[href], input, select, summary')) {
       const box = (element.closest('label') ?? element).getBoundingClientRect();
-      if (!box.width || element.closest('p, li > a')) continue;
+      if (!box.width || element.closest('p, li > a, .cards-jump, .cv-filters')) continue;
       const name = (element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 30) || element.className;
       if (box.width < 43.5 || box.height < 43.5) found.add(`small: ${name} ${Math.round(box.width)}x${Math.round(box.height)}`);
       if (box.right > width + 1 || box.left < -1) found.add(`off the side: ${name}`);
@@ -175,7 +281,7 @@ const problems = (page) =>
       const style = getComputedStyle(element);
       if (parseFloat(style.fontSize) < 12) found.add(`text ${style.fontSize}: ${element.textContent.slice(0, 30)}`);
       if (element.scrollWidth > element.clientWidth + 1 && element.clientWidth && style.textOverflow !== 'ellipsis' && style.display !== 'inline')
-        if (!element.closest('.ui-sr, .app-sr')) found.add(`spills: ${element.textContent.slice(0, 30)}`);
+        if (!element.closest('.ui-sr')) found.add(`spills: ${element.textContent.slice(0, 30)}`);
     }
     return [...found];
   });
@@ -195,8 +301,8 @@ try {
       const shoot = async (name, page) => {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(250);
-        const file = path.join(out, `${name}-${size}-${theme}.png`);
-        await page.screenshot({ path: file, fullPage: full });
+        const file = path.join(out, `${name}-${size}-${theme}.${jpg ? 'jpg' : 'png'}`);
+        await page.screenshot({ path: file, fullPage: full, ...(jpg && { type: 'jpeg', quality: 72 }) });
         taken.push([name, file]);
         for (const problem of await problems(page)) console.log(`${name} ${size} ${theme}: ${problem}`);
       };
@@ -220,7 +326,7 @@ try {
       }
       if (sheet && taken.length) {
         const page = await browser.newPage({ viewport: { width: taken.length * (width + 12), height } });
-        const picture = ([name, file]) => `<img alt="${name}" src="data:image/png;base64,${readFileSync(file).toString('base64')}" style="width:${width}px;margin-right:12px">`;
+        const picture = ([name, file]) => `<img alt="${name}" src="data:image/${jpg ? 'jpeg' : 'png'};base64,${readFileSync(file).toString('base64')}" style="width:${width}px;margin-right:12px">`;
         await page.setContent(`<body style="margin:0;background:#888;display:flex;align-items:flex-start">${taken.map(picture).join('')}</body>`);
         writeFileSync(path.join(out, `sheet-${size}-${theme}.png`), await page.screenshot({ fullPage: true }));
         await page.close();
