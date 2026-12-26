@@ -370,6 +370,6 @@ export function recapEvents(snapshot: TableSnapshot): GameEvent[] {
   const { discards, seats } = snapshot.table;
   const recent = discards.slice(-3).map((d, i): GameEvent => ({ seq: 100 + i, type: 'discarded', seat: d.by, tile: d.tile }));
   const seat = ([0, 1, 2, 3] as const).find((s) => s !== snapshot.view?.seat && seats[s].exposures.length > 0);
-  if (seat === undefined) return recent;
+  if (seat === undefined) return [...recent, { seq: 200, type: 'charlestonContinued' }];
   return [...recent.slice(0, 1), { seq: 200, type: 'exposed', seat, exposure: seats[seat].exposures[0] }, ...recent.slice(1)];
 }

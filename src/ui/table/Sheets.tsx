@@ -241,7 +241,7 @@ function SwapSheet({ onClose }: { onClose: () => void }) {
   const blanks = legalOf(snapshot.view, 'exchangeBlank');
   const none = owners.length === 0 && !blanks?.blanks.length;
   return (
-    <Sheet open onClose={onClose} title="Swap for a joker">
+    <Sheet open onClose={onClose} title={blanks ? 'Swap a tile' : 'Swap for a joker'}>
       {none && (
         <p>
           On your turn, if an exposed group holds a joker and you have the real tile, you can trade the two. Right now there is

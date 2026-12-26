@@ -14,7 +14,10 @@ export interface LaidTile {
   winning: boolean;
 }
 
-/** The winning 14 tiles in card order, group by group, using the physical tiles where they can be told apart. */
+/** What a run of single tiles has in common: 2468 in one suit, or NEWS. */
+const runOf = (kind: TileKind): string => (/^\d/.test(kind) ? kind[1] : 'honours');
+
+/** The winning 14 tiles in card order, group by group (single tiles in a row count as one group, as on the card), using the physical tiles where they can be told apart. */
 export function layOutWin(match: WinMatch, tiles: readonly TileId[], winningTile: TileId | null): LaidTile[][] {
   const left = [...tiles];
   const take = (kind: TileKind): TileId => {
@@ -23,16 +26,21 @@ export function layOutWin(match: WinMatch, tiles: readonly TileId[], winningTile
     if (index < 0) index = left.findIndex((id) => kindOf(id) === kind);
     return index < 0 ? -1 : left.splice(index, 1)[0];
   };
-  return match.groups.map((group) => {
+  const laid: LaidTile[][] = [];
+  match.groups.forEach((group, g) => {
     const kinds: TileKind[] = [
       ...new Array<TileKind>(group.size - group.jokers).fill(group.kind),
       ...new Array<TileKind>(group.jokers).fill('J'),
     ];
-    return kinds.map((kind) => {
+    const tiles = kinds.map((kind) => {
       const id = take(kind);
       return { kind, id, winning: id >= 0 && id === winningTile };
     });
+    const before = match.groups[g - 1];
+    if (group.size === 1 && before?.size === 1 && runOf(before.kind) === runOf(group.kind)) laid[laid.length - 1].push(...tiles);
+    else laid.push(tiles);
   });
+  return laid;
 }
 
 export interface ScoreRow {

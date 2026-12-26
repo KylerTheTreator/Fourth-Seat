@@ -1,8 +1,9 @@
 /** The pure parts of the table, run over the gallery fixtures. */
 import { describe, expect, it } from 'vitest';
 import { WINNING_RACKS } from '../../card/fixtures';
+import type { WinMatch } from '../../card/types';
 import { idsOfKind, kindOf } from '../../core';
-import type { PerSeat, Seat, TileId } from '../../core';
+import type { PerSeat, Seat, TileId, TileKind } from '../../core';
 import type { GameEvent } from '../../engine/types';
 import type { TableSnapshot } from '../../session/types';
 import { FIXTURES, FIXTURE_NAMES } from '../dev/fixtures';
@@ -145,6 +146,12 @@ describe('results', () => {
     expect(groups.flat().filter((t) => t.winning)).toHaveLength(1);
     const ids = groups.flat().map((t): TileId => t.id);
     expect(new Set(ids).size).toBe(14);
+  });
+  it('keeps a run of single tiles together', () => {
+    const single = (kind: TileKind) => ({ kind, size: 1, jokers: 0 });
+    const match = { groups: [{ kind: 'F', size: 2, jokers: 0 }, ...(['2B', '4B', '6B', '8B', '2C', '4C', 'N', 'E', 'W', 'S'] as const).map(single)] };
+    const groups = layOutWin(match as unknown as WinMatch, [], null);
+    expect(groups.map((g) => g.map((t) => t.kind).join(''))).toEqual(['FF', '2B4B6B8B', '2C4C', 'NEWS']);
   });
   it('adds this game to the totals exactly once', () => {
     const snapshot = FIXTURES.won();
