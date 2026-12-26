@@ -44,7 +44,7 @@ export const discard = (tiles: string, wrong: (kind: TileKind) => string | null)
 export const call = (tiles: string, wrong: string): ActionGate => ({
   type: 'action',
   touch: tiles,
-  buttons: ['call'],
+  buttons: ['call', 'call-options'],
   accept: (a) =>
     a.type === 'claim' && a.claim.type === 'expose' ? sameKinds(a.claim.tiles, tiles) || wrong
     : a.type === 'claim' && a.claim.type === 'pass' ? 'Not this time: you want this tile!'
@@ -56,9 +56,12 @@ export const call = (tiles: string, wrong: string): ActionGate => ({
 export const exchange = (kind: TileKind, owner: Seat): ActionGate => ({
   type: 'action',
   touch: kind,
-  buttons: [`exposures-${owner}`, `seat-${owner}`],
+  buttons: [`exposures-${owner}`, `seat-${owner}`, 'swap'],
   wrong: (k) => (k === kind ? null : `Only the real ${kindName(kind)} can take that Joker’s place.`),
-  accept: (a) => (a.type === 'exchangeJoker' && a.owner === owner && kindOf(a.tile) === kind ? true : null),
+  accept: (a) =>
+    a.type === 'exchangeJoker' && a.owner === owner && kindOf(a.tile) === kind ? true
+    : a.type === 'discard' ? 'Don’t throw it. Tap the group with the Joker instead.'
+    : null,
   solution: (view) => {
     const exposure = view.seats[owner].exposures.find((e) => e.kind === kind && e.tiles.some(isJoker))!;
     return { type: 'exchangeJoker', seat: LEARNER, tile: rackTiles(view, kind)[0], owner, exposureId: exposure.id };
