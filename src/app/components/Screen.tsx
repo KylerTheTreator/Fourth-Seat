@@ -14,7 +14,9 @@ export function BackButton() {
 /** Standard page: back button, title, content. The title takes focus so screen readers announce the new screen. */
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <div className="app-screen">
       <header className="app-header">

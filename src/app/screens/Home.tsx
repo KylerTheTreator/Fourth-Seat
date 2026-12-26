@@ -28,7 +28,9 @@ export function Home() {
   const stats = loadStats();
   const [error, setError] = useState(getNotice);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   // Seen once is enough.
   useEffect(() => clearNotice, []);
 
