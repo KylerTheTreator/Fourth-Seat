@@ -14,6 +14,10 @@ export interface RemoteControllerHooks {
 export interface GuestController extends RemoteSeatController {
   /** An action from the guest. Answered through `hooks.result`, at once or after the session applied it. */
   submit(requestId: number, action: SeatAction): void;
+  /** What the guest sees while the game waits for them; the same object until that move is made or withdrawn. */
+  owes(): SeatView | null;
+  /** Make the move they owe. The session checks it like any answer; whatever the guest sends after it is too late. */
+  playFor(action: SeatAction): void;
   /** The guest is being asked about a discard right now. */
   awaitingClaim(): boolean;
   onUpdate(update: TableUpdate): void;
@@ -68,6 +72,13 @@ export function createGuestController(hooks: RemoteControllerHooks): GuestContro
         if (applying === attempt) applying = null;
         hooks.result(requestId, attempt.published ? { ok: true } : refused('That move was not accepted.'));
       });
+    },
+    // Someone who is only free to challenge holds nobody up.
+    owes: () => (pending?.view.legal.some((l) => l.type !== 'challenge') ? pending.view : null),
+    playFor: (action) => {
+      const request = pending;
+      pending = null;
+      request?.resolve(action);
     },
     awaitingClaim: () => pending !== null && pending.view.legal.some((l) => l.type === 'claim'),
     dispose: () => {
