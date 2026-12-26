@@ -26,10 +26,13 @@ export function Sheet(props: SheetProps) {
 
 function OpenSheet({ onClose, title, subtitle, footer, variant = 'sheet', tall, className, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
+    // Start at the top of the sheet rather than on its close button.
+    box.current?.focus();
     return () => dialog?.close();
   }, []);
   return (
@@ -45,7 +48,7 @@ function OpenSheet({ onClose, title, subtitle, footer, variant = 'sheet', tall, 
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="ui-sheet-box">
+      <div ref={box} className="ui-sheet-box" tabIndex={-1}>
         <header className="ui-sheet-head">
           <div>
             <h2 id={titleId}>{title}</h2>

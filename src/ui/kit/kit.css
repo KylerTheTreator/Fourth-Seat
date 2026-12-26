@@ -43,6 +43,7 @@
   border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); box-shadow: var(--shadow-sheet);
   animation: ui-rise var(--t-sheet) var(--ease-out);
 }
+.ui-sheet-box:focus { outline: none; }
 .ui-sheet.is-tall .ui-sheet-box { height: calc(100% - var(--safe-t) - 12px); }
 .ui-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 14px 12px 10px 20px; }
 .ui-sheet-head h2 { margin: 0; font: 400 var(--text-xl) / 1.15 var(--font-display); }
