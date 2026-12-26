@@ -27,7 +27,7 @@ function play(card: Card, seed: string): { result: GameResult; discards: number 
     if (state.phase.type === 'gameOver') return { result: state.phase.result, discards };
     const seat = pendingSeats(state)[0];
     let action: Action;
-    if (seat !== undefined) action = chooseBotAction({ view: viewFor(state, seat), card, difficulty: LEVEL, rng: rngs[seat] });
+    if (seat !== undefined) action = chooseBotAction({ view: viewFor(state, seat), card, difficulty: LEVEL, rng: rngs[seat], temper: `${seed}:bot${seat}` });
     else if (state.phase.type === 'callWindow') action = { type: 'closeCallWindow', tile: state.phase.tile };
     else throw new Error(`${seed}: nobody to act in ${state.phase.type}`);
     const next = applyAction(state, action);
