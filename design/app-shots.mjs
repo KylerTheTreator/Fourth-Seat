@@ -105,6 +105,16 @@ async function openCopy(page) {
   await page.locator('.cards-section .cv-hand').first().waitFor();
 }
 
+/** A lesson opened at one of its steps, as if the learner had left off there. */
+const lesson = (id, step, steps) => ({ hash: `#/learn/${id}`, storage: [store('tutorial', { version: 1, done: ['tiles'], resume: { lesson: id, step } })], steps });
+async function quickCheck(page) {
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.locator('.tut-option').first().waitFor();
+}
+async function answer(page) {
+  for (const option of await page.locator('.tut-option').all()) if (await option.isEnabled()) await option.click();
+}
+
 /** name: { hash, storage, before, steps } */
 const SCREENS = {
   home: { hash: '#/' },
@@ -152,6 +162,39 @@ const SCREENS = {
     silent: true,
   },
   lessons: { hash: '#/learn' },
+  'lessons-some': { hash: '#/learn', storage: [store('tutorial', { version: 1, done: ['tiles', 'card', 'goal'], resume: { lesson: 'charleston', step: 4 } })] },
+  'lesson-tile': lesson('tiles', 2),
+  'lesson-card': lesson('card', 1),
+  'lesson-notes': lesson('card', 3),
+  'lesson-legend': lesson('card', 6),
+  'lesson-groups': lesson('goal', 2),
+  'lesson-examples': lesson('jokers', 0),
+  'lesson-pay': lesson('scoring', 1),
+  'lesson-coach': lesson('strategy', 9),
+  'lesson-table': lesson('charleston', 4, (page) => page.waitForTimeout(700)),
+  'lesson-hand': lesson('scoring', 5, (page) => page.waitForTimeout(700)),
+  'lesson-call': lesson('calling', 1, (page) => page.waitForTimeout(900)),
+  'lesson-check': lesson('goal', 5, quickCheck),
+  'lesson-answer': lesson('goal', 5, async (page) => {
+    await quickCheck(page);
+    await answer(page);
+  }),
+  'lesson-done': lesson('goal', 5, async (page) => {
+    await quickCheck(page);
+    while (await page.locator('.tut-option').count()) {
+      await answer(page);
+      await page.locator('.app-dock .is-primary').click();
+    }
+  }),
+  coach: {
+    hash: '#/new', storage: [store('settings', { coach: true }), store('newGame', { coach: true })],
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Deal the tiles' }).click();
+      await page.locator('[data-anchor=rack] [data-tile-id]').first().waitFor();
+      await page.waitForTimeout(1500);
+      await page.locator('.tut-coach-line').click();
+    },
+  },
   cards: { hash: '#/cards' },
   'card-menu': { hash: '#/cards', steps: (page) => page.locator('.cards-slab').first().click() },
   'card-import': { hash: '#/cards', steps: (page) => page.getByRole('button', { name: 'Import' }).click() },

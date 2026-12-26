@@ -279,8 +279,12 @@ a.ui-row {
   min-height: var(--touch);
   color: var(--text);
 }
+/* Long words ("Intermediate") get a wider segment rather than touching its edges. */
+.app-page .ui-seg {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
 .app-page .ui-seg label {
-  padding: 0 2px;
+  padding: 0 7px;
   line-height: 1.15;
 }
 
@@ -628,6 +632,17 @@ a.ui-row {
 }
 .app-empty .ui-btn + .ui-btn {
   margin-top: var(--s-1);
+}
+/* The back's lattice in plain CSS, in case the art did not load. */
+.app-empty-tiles.is-fallen .tile::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border: 1.5px solid var(--tile-back-light);
+  border-radius: var(--r-sm);
+  background:
+    repeating-linear-gradient(45deg, var(--tile-back-light) 0 1.5px, transparent 1.5px 9px),
+    repeating-linear-gradient(-45deg, var(--tile-back-light) 0 1.5px, transparent 1.5px 9px);
 }
 .app-empty-tiles.is-fallen .tile:nth-child(1) {
   rotate: -4deg;

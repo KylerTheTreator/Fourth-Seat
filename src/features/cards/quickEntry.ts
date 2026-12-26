@@ -65,7 +65,7 @@ function parseWord(word: string): HandGroup[] {
 
   const flush = (marks: Marks) => {
     if (marks.suit !== undefined && !pending.some((r) => takesSuit(r.char))) {
-      throw new TextError(`A suit letter in "${word}" has nothing to colour`);
+      throw new TextError(`A suit letter in "${word}" has nothing to color`);
     }
     if (marks.shift && !pending.some((r) => /[1-9]/.test(r.char))) {
       throw new TextError(`"${word}" has no numbers to shift`);
