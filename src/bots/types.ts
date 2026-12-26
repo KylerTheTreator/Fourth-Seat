@@ -13,6 +13,12 @@ export interface BotContext {
   difficulty: BotDifficulty;
   /** Seeded by the session. The only allowed source of randomness, so games can be replayed. */
   rng: Rng;
+  /**
+   * Any text that stays the same for this bot during one game and differs between games, for example
+   * `${seed}:${gameNumber}:bot:${player}`. It fixes which hands the bot happens to like. Never show it to a player.
+   * Without it a bot changes its mind once, at the first discard, and likes the same hands in every Charleston.
+   */
+  temper?: string;
 }
 
 /**

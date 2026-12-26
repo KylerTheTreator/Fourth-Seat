@@ -2,7 +2,7 @@
 import { LobbyScreen } from '../../net';
 import type { TableClient } from '../../session/types';
 import { STORAGE_KEYS, getSettings, loadJson } from '../../shared';
-import { ShellFrame } from '../components/Screen';
+import { Screen } from '../components/Screen';
 import { adoptClient, endGame } from '../game';
 import { parseChoices } from '../newGame';
 import { replaceRoute } from '../router';
@@ -18,8 +18,8 @@ export function Online({ room }: { room?: string }) {
     replaceRoute({ name: 'online' });
   };
   return (
-    <ShellFrame>
+    <Screen title="Play online" bare>
       <LobbyScreen room={room} onPlay={onPlay} onEnd={onEnd} />
-    </ShellFrame>
+    </Screen>
   );
 }

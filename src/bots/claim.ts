@@ -15,7 +15,7 @@ export function chooseClaim(mind: Mind, legal: Extract<LegalAction, { type: 'cla
   let best = waiting.score(knowledge.have, waiting.shortlist(knowledge.have)) * profile.callEdge;
   let claim: Claim = { type: 'pass' };
   for (const option of options) {
-    const called = mind.evaluator([{ kind: option.kind, size: option.size }]);
+    const called = mind.evaluator([{ kind: option.kind, size: option.size }], { jokerShown: option.jokers > 0 });
     if (called.plans.count === 0) continue;
     const rack = knowledge.have.slice();
     for (const t of option.tiles) rack[kindAt(t)]--;

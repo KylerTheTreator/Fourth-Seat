@@ -160,7 +160,7 @@ export interface ParsedCardText {
   problems: TextProblem[];
 }
 
-const META = /^(card|name|by|author|about|description)\s*:\s*(.+)$/i;
+const META = /^(card|name|by|author|about|description)\s*:\s*(.*)$/i;
 
 /** The heading a line stands for, or null. `loose`: also accept headings without a # sign. */
 function heading(line: string, loose: boolean): string | null {

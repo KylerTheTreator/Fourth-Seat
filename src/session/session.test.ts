@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../engine/types';
 import { BOT_DELAY_MS, createSession } from './index';
 import type { GameSession, SeatController, TableUpdate } from './index';
-import { bots, fallbackAction } from './testing/fakeBots';
+import { bots, fallbackAction, preparing } from './testing/fakeBots';
 import { resetScript, script } from './testing/fakeEngine';
-import { advance, bot, config, play, useMemoryStorage } from './testing/helpers';
+import { advance, bot, config, human, play, useMemoryStorage } from './testing/helpers';
 
 vi.mock('../engine', () => import('./testing/fakeEngine'));
 vi.mock('../bots', () => import('./testing/fakeBots'));
@@ -36,6 +36,7 @@ beforeEach(() => {
   useMemoryStorage();
   resetScript();
   bots.choose = (ctx) => fallbackAction(ctx.view);
+  preparing.length = 0;
 });
 afterEach(() => {
   session?.dispose();
@@ -74,6 +75,22 @@ describe('start', () => {
     expect(await session.submit({ type: 'pass', seat: 1, tiles, blind: 0 })).toMatchObject({ ok: false });
     expect(await session.submit({ type: 'closeCallWindow', tile: 1 } as never)).toMatchObject({ ok: false });
     expect(view().phase.type).toBe('charleston');
+  });
+});
+
+describe('bots', () => {
+  it('get ready for the card in play, until the session is disposed', () => {
+    const settings = config();
+    session = createSession(settings);
+    expect(preparing).toHaveLength(1);
+    expect(preparing[0]).toBe(settings.card);
+    session.dispose();
+    expect(preparing).toEqual([]);
+  });
+
+  it('do not get ready for a table of local humans', () => {
+    session = createSession(config({ players: [human('Ann'), human('Bea'), human('Cat'), human('Dee')] }));
+    expect(preparing).toEqual([]);
   });
 });
 
@@ -269,6 +286,20 @@ describe('match', () => {
     expect(snapshot.history).toHaveLength(1);
     await playOut();
     expect(session.getSnapshot().history).toHaveLength(2);
+  });
+
+  it('gives each bot one temper per game', async () => {
+    const seen = new Set<string | undefined>();
+    bots.choose = (ctx) => (seen.add(ctx.temper), fallbackAction(ctx.view));
+    open(config({ speed: 'instant' }));
+    await playOut();
+    expect([...seen].sort()).toEqual(['test:1:bot:1', 'test:1:bot:2', 'test:1:bot:3']);
+    // Nothing a screen receives gives it away.
+    expect(JSON.stringify([session.getSnapshot(), updates])).not.toContain(':bot:');
+    seen.clear();
+    session.nextGame();
+    await playOut();
+    expect([...seen].sort()).toEqual(['test:2:bot:1', 'test:2:bot:2', 'test:2:bot:3']);
   });
 
   it('lets East stay after a wall game if the house says so', async () => {

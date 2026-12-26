@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Card } from '../../card';
 import { ListRow, Sheet } from '../../ui';
 import { formatCardText } from './cardText';
-import { Hint, copyText, downloadText } from './parts';
+import { Hint, copyText, saveTextFile } from './parts';
 import { cardFileName, encodeCard, shareUrl } from './share';
 
 /** Above this some chat apps cut links short; point people to the file. */
@@ -70,9 +70,8 @@ export function ShareDialog({ card, onClose }: { card: Card; onClose: () => void
         icon="down"
         title="Save as a file"
         hint="A backup you can open again under Import"
-        onClick={() => {
-          downloadText(cardFileName(card), JSON.stringify(card, null, 1));
-          setStatus('File saved to your downloads.');
+        onClick={async () => {
+          if (await saveTextFile(cardFileName(card), JSON.stringify(card, null, 1))) setStatus('File saved.');
         }}
       />
       {manual && (

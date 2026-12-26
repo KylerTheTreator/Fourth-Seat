@@ -29,7 +29,7 @@ export function Stats() {
             <Tile kind="F" />
           </div>
           <h2>No finished games yet</h2>
-          <p>Your wins, your hands and the money tally will show up here.</p>
+          <p>Your wins, your hands and your points will show up here.</p>
           <LinkButton variant="primary" icon="play" href={href({ name: 'newGame' })}>
             Play a game
           </LinkButton>
@@ -102,7 +102,7 @@ export function Stats() {
         )}
       </Section>
 
-      <Section title="Money tally by sitting">
+      <Section title="Scores by sitting">
         {stats.sessions.slice(0, 5).map((session) => (
           <Sitting key={session.id} session={session} />
         ))}
