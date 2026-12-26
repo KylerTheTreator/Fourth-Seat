@@ -12,6 +12,8 @@ export const PING_MS = 4_000;
 export const SILENCE_MS = 13_000;
 /** How long after a drop a bot takes over the chair. */
 export const COVER_AFTER_MS = 20_000;
+/** A connected guest who owes a move and does nothing this long has that one move made by a bot. */
+export const IDLE_MOVE_MS = 180_000;
 /** How long a guest keeps trying to get back before giving up on the host. */
 export const REJOIN_FOR_MS = 75_000;
 
@@ -270,6 +272,8 @@ export function parseHostMessage(v: unknown): HostMessage | null {
         result: result.ok === true ? { ok: true } : { ok: false, message: String(result.message).slice(0, 200) },
       };
     }
+    case 'playedFor':
+      return isPlayer(v.player) ? { type: 'playedFor', player: v.player } : null;
     case 'pong':
     case 'closed':
       return { type: v.type };

@@ -78,6 +78,12 @@ function anyTile(kind: 'wind' | 'dragon', groups: readonly HandGroup[], current:
   return kind === 'wind' ? { t: 'wind', wind: `any${n}` as WindVar } : { t: 'dragon', dragon: `any${n}` as DragonVar };
 }
 
+/** A group in the strip, with its suit in words; `only`: a real suit, which has to look different from "first suit". */
+function groupLook(group: HandGroup): { text: string; color: string; suit?: string; only?: string } {
+  const [ref, label, name] = COLORS.find(([value]) => value === suitOf(group.tile)) ?? [];
+  return { ...chip(group), suit: name, only: ref && ref.length > 1 ? label : undefined };
+}
+
 /** How a group looks in the strip: the digits as typed, coloured by suit choice. */
 function chip(group: HandGroup): { text: string; color: string } {
   const { tile, size } = group;
@@ -261,11 +267,11 @@ export function HandEditor(props: HandEditorProps) {
           <button
             type="button"
             className="cards-xc"
-            aria-label={hand.concealed ? 'Concealed. Tap for exposed' : 'Exposed. Tap for concealed'}
+            aria-label={hand.concealed ? 'Concealed. Tap for may call' : 'May call for groups. Tap for concealed'}
             onClick={() => patchHand({ concealed: !hand.concealed })}
           >
             {hand.concealed ? 'C' : 'X'}
-            <small>{hand.concealed ? 'closed' : 'open'}</small>
+            <small>{hand.concealed ? 'concealed' : 'may call'}</small>
           </button>
           <Points value={hand.value} onChange={(value, tag) => patchHand({ value }, tag)} />
           <Button variant="primary" onClick={props.onNext}>
@@ -281,16 +287,18 @@ export function HandEditor(props: HandEditorProps) {
             <>
               <div className="cards-strip" role="group" aria-label="Groups in this hand">
                 {groups.map((group, i) => {
-                  const look = chip(group);
+                  const look = groupLook(group);
                   return (
                     <button
                       key={i}
                       type="button"
                       className={group.joined ? 'cards-group is-joined' : 'cards-group'}
+                      aria-label={`Group ${i + 1}: ${[look.text, look.suit].filter(Boolean).join(', ')}`}
                       aria-pressed={selected === i}
                       onClick={() => select(i)}
                     >
                       <span className={look.color}>{look.text}</span>
+                      {look.only && <small>{look.only}</small>}
                     </button>
                   );
                 })}

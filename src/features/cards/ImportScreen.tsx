@@ -13,6 +13,9 @@ type State =
   | { type: 'reading' }
   | { type: 'preview'; card: Card; problems: TextProblem[] };
 
+/** Safari on an iPhone or iPad, where links open here and not in the Home Screen app. */
+const isBrowserTabOnIos = () => (navigator as Navigator & { standalone?: boolean }).standalone === false;
+
 /**
  * Preview and save a card from a shared link (`code`), or from pasted text or a file when `code` is ''.
  * `onClose` overrides the default of going to the library (used when the library shows this inline).
@@ -82,6 +85,12 @@ export function ImportCardScreen({ code, onClose }: { code: string; onClose?: ()
             {card.description && ` · ${card.description}`}
           </p>
         </div>
+        {code && isBrowserTabOnIos() && (
+          <Notice role="status">
+            Using the Home Screen app? It keeps its own cards. Copy this link, open the app, then go to My cards, Import,
+            and paste it there.
+          </Notice>
+        )}
         {skipped.length > 0 && (
           <Notice role="status">
             <b>{plural(skipped.length, 'line')} could not be read and will be left out:</b>

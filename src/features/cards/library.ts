@@ -149,13 +149,40 @@ const emit = () => {
   for (const listener of [...listeners]) listener();
 };
 
-/** Apply and persist. false = it could not be written (storage full or blocked); it is still kept in memory. */
-export function dispatchLibrary(action: LibraryAction): boolean {
+/** The editor changes a card on every key press; writing all cards each time would make a slow phone stutter. */
+const SAVE_DELAY_MS = 400;
+let waiting: ReturnType<typeof setTimeout> | null = null;
+
+function cancelWaiting(): void {
+  if (waiting !== null) clearTimeout(waiting);
+  waiting = null;
+}
+
+function write(): void {
+  cancelWaiting();
+  saveFailed = !saveJson(STORAGE_KEYS.cards, serializeLibrary(getLibrary()));
+}
+
+/** Write now what is still waiting. */
+export function flushLibrary(): void {
+  if (waiting === null) return;
+  write();
+  emit();
+}
+
+/**
+ * Apply and persist. false = it could not be written (storage full or blocked); it is still kept in memory.
+ * `later`: write in a moment, together with what follows. The result is then in `libraryUnsaved()`.
+ */
+export function dispatchLibrary(action: LibraryAction, { later = false } = {}): boolean {
   const before = getLibrary();
   const next = libraryReducer(before, action);
   if (next === before) return true;
   current = next;
-  saveFailed = !saveJson(STORAGE_KEYS.cards, serializeLibrary(next));
+  if (later) {
+    cancelWaiting();
+    waiting = setTimeout(flushLibrary, SAVE_DELAY_MS);
+  } else write();
   emit();
   return !saveFailed;
 }
@@ -165,6 +192,7 @@ export const libraryUnsaved = (): boolean => saveFailed;
 
 /** Forget the in-memory copy (another tab wrote, or a test changed storage). */
 export function reloadLibrary(): void {
+  cancelWaiting();
   current = null;
   playable = null;
   saveFailed = false;
@@ -174,6 +202,11 @@ export function reloadLibrary(): void {
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === STORAGE_KEYS.cards) reloadLibrary();
+  });
+  // The page may never run again after either of these.
+  window.addEventListener('pagehide', flushLibrary);
+  window.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushLibrary();
   });
 }
 

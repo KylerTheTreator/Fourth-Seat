@@ -8,7 +8,7 @@ import type { Card } from '../../card';
 import { href } from '../../shared';
 import { MAX_TEXT_CHARS, parseCardText } from './cardText';
 import type { TextProblem } from './cardText';
-import { parseCardShape } from './shape';
+import { NEWER_VERSION, parseCardShape } from './shape';
 import { isTooComplex } from './validation';
 
 const PACKED = 'amj1z.';
@@ -117,6 +117,8 @@ async function decode(input: string): Promise<DecodedCard> {
   return first.ok || !/\s/.test(input.trim()) ? first : decodeCode(extractCode(input));
 }
 
+const DAMAGED = 'This card file is damaged or was not made by Fourth Seat.';
+
 async function decodeCode(code: string): Promise<DecodedCard> {
   const bad = (error: string): DecodedCard => ({ ok: false, error });
   let json = code;
@@ -136,9 +138,12 @@ async function decodeCode(code: string): Promise<DecodedCard> {
   }
   try {
     const parsed = parseCardShape(JSON.parse(json));
-    return parsed.ok ? { ...parsed, problems: [] } : parsed;
+    if (parsed.ok) return { ...parsed, problems: [] };
+    if (parsed.error === NEWER_VERSION) return parsed;
+    console.warn('Card not read:', parsed.error);
+    return bad(DAMAGED);
   } catch {
-    return bad('The card data is damaged');
+    return bad(DAMAGED);
   }
 }
 

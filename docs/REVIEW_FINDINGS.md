@@ -66,11 +66,22 @@ Refused moves no longer name engine phases (COPY.md item 9), and "Unknown or mal
 exposure." are in plain words too. The duplicate-hand warning now counts within the section, as the editor does (COPY.md
 item 31): "This is the same as hand 3 in 2468."
 
-## 5. Product gap: an idle guest stalls an online game (src/net, by reading, no test)
+## 5. An idle guest stalled an online game (src/net, fixed)
 
-A bot covers a guest who leaves, or whose link drops for 20 s. A guest who stays connected but walks away on their turn
-blocks the table, and the host cannot hand that chair to a bot: `HostRoom.remove` works only in the lobby. Suggestion: a
-host-only "Let a bot play for Ann" in the game menu that covers the chair until the guest's next action.
+A bot covers a guest who leaves, or whose link drops, but a guest who stayed connected and walked away blocked the table.
+Now, after 3 minutes (`IDLE_MOVE_MS`) without doing anything about a move they owe, an Intermediate bot makes that one move from
+their own view (`HostRoom.checkIdle`). Tests: `src/net/idle.test.ts`.
+
+- The controller is not swapped: the host answers the session's open request, as the guest's message would, in one
+  synchronous step. So it cannot overlap with a drop, the cover, or the guest's own late move.
+- Any action from the guest, a rejoin, a pause, or the host's device sleeping starts the wait again.
+- After a call or an exchange the bot also finishes that turn.
+- Known limit: the host only sees moves sent, so someone still choosing tiles after that time counts as idle.
+
+## 6. Low: a test on main always fails (src/app/resume.test.tsx, open)
+
+"removes a save with a missing tile" does `s.game.wall.pop()`. In that seeded game the last saved turn has an empty wall,
+so nothing is removed and the save is rightly accepted. The app is fine. Checked fix: `s.game.seats[0].rack.pop()`.
 
 ## What was run and found clean
 
@@ -84,3 +95,11 @@ All with throwaway tests in happy-dom or plain vitest; random, so not proof.
 - Storage: every `amj.*` key damaged at random, 15 routes, 1,800 rounds. No error screen.
 - Card editor, 2,250 random edits: whatever was stored loaded again, listed cards always validated, and share codes and
   text kept every hand.
+
+## Batch 4: regression pass (main with bots v3, d0fa40b)
+
+- Whole suite: 1059 passed, 27 skipped, 1 failed (finding 6, with the Integrator).
+- Read against the session contract: double-tap guards, `autoDraw`, the host's leave question, the idle-guest move. Nothing
+  found that leaves a player stuck or shows a rack to the wrong person in pass-and-play. Log lines and toasts still use
+  public information only, and no lesson step waits on a guarded button.
+- Not wired yet: nothing outside `src/bots` calls `prepareBots` or passes `temper`. Bots work without both.

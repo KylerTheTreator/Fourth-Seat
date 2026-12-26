@@ -47,6 +47,7 @@ export class GuestRoom {
   private unlisten: (() => void)[] = [];
   private state: GuestState = { phase: 'connecting', player: null, lobby: null, endReason: null };
   private readonly listeners = new Set<() => void>();
+  private readonly playedForListeners = new Set<(player: PlayerIndex) => void>();
   private remote: RemoteTableClient | null = null;
   /** Sequence number of the last update applied; null = waiting for a full one. */
   private seq: number | null = null;
@@ -80,6 +81,12 @@ export class GuestRoom {
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
+  };
+
+  /** A bot made one move for a connected guest, perhaps this one, who took too long. */
+  readonly onPlayedFor = (listener: (player: PlayerIndex) => void): (() => void) => {
+    this.playedForListeners.add(listener);
+    return () => void this.playedForListeners.delete(listener);
   };
 
   /** The table, once the game has started. */
@@ -266,6 +273,9 @@ export class GuestRoom {
         return this.update({ lobby: message.lobby });
       case 'update':
         return this.applyUpdate(message);
+      case 'playedFor':
+        for (const listener of [...this.playedForListeners]) listener(message.player);
+        return;
       case 'actionResult': {
         const resolve = this.pending.get(message.requestId);
         this.pending.delete(message.requestId);
