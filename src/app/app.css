@@ -72,6 +72,18 @@ h1[tabindex='-1']:focus {
     var(--safe-l, env(safe-area-inset-left, 0px));
 }
 
+/* The tutorial's Back button lies on felt too, also while the page behind it is loading. */
+.app-shellbar {
+  color: var(--on-felt);
+  --focus: var(--brass-hi);
+}
+.app-shellbar > .ui-screen-head .ui-icon-btn {
+  background: var(--felt-well);
+}
+body:has(.app-shellbar) {
+  background: var(--felt-lo);
+}
+
 .app-loading {
   margin: 0;
   padding: 24px var(--app-pad);
@@ -158,7 +170,7 @@ h1[tabindex='-1']:focus {
 .app-panel > .ui-row {
   min-height: 56px;
 }
-.app-page a.ui-btn {
+a.ui-btn {
   text-decoration: none;
 }
 .app-panel small {
@@ -623,4 +635,21 @@ a.ui-row {
 .app-empty-tiles.is-fallen .tile:nth-child(3) {
   translate: 14px 6px;
   rotate: 74deg;
+}
+/* The error screen has no title bar above it. */
+.app-main[role='alert'] {
+  padding-top: calc(var(--s-8) + var(--safe-t));
+}
+
+/* Landscape phones: leave the height to the content. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-dock > div {
+    padding-block: 9px calc(11px + var(--safe-b));
+  }
+  .app-page:has(> .app-dock) ~ .app-toast {
+    bottom: calc(80px + var(--safe-b));
+  }
+  .app-empty {
+    padding-bottom: 0;
+  }
 }

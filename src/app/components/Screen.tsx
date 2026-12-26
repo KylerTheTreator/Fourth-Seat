@@ -8,11 +8,13 @@ interface ScreenProps {
   title: string;
   /** The screen's main action, on a wooden rail that stays at the bottom. */
   footer?: ReactNode;
+  /** The content brings its own `<main className="app-main">`, and its own `.app-dock` if it has one (the lobby). */
+  bare?: boolean;
   children: ReactNode;
 }
 
 /** Standard page: back button, title, content. The title takes focus so screen readers announce the new screen. */
-export function Screen({ title, footer, children }: ScreenProps) {
+export function Screen({ title, footer, bare, children }: ScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -25,7 +27,7 @@ export function Screen({ title, footer, children }: ScreenProps) {
           {title}
         </h1>
       </header>
-      <main className="app-main">{children}</main>
+      {bare ? children : <main className="app-main">{children}</main>}
       {footer && (
         <footer className="app-dock">
           <div>{footer}</div>

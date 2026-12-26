@@ -109,7 +109,7 @@ export function replaceWith(route: Route): void {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-export function downloadText(fileName: string, text: string, type = 'application/json'): void {
+function downloadText(fileName: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');
   link.href = url;
@@ -118,6 +118,19 @@ export function downloadText(fileName: string, text: string, type = 'application
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** iPhones and iPads get the share sheet ("Save to Files"); elsewhere it is a download. false = cancelled. */
+export async function saveTextFile(fileName: string, text: string, type = 'application/json'): Promise<boolean> {
+  const file = new File([text], fileName, { type });
+  if ('standalone' in navigator && navigator.canShare?.({ files: [file] })) {
+    return navigator.share({ files: [file] }).then(
+      () => true,
+      () => false,
+    );
+  }
+  downloadText(fileName, text, type);
+  return true;
 }
 
 export async function copyText(text: string): Promise<boolean> {

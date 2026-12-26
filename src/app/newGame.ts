@@ -26,7 +26,7 @@ export interface NewGameChoices {
   speed: GameSpeed;
   /** The card picked on this screen; null = the library's default. */
   cardId: string | null;
-  /** The library default when `cardId` was picked. Choosing another default in My Cards overrides the pick. */
+  /** The library default when `cardId` was picked. Choosing another default in My cards overrides the pick. */
   cardDefault: string | null;
   coach: boolean;
   rules: HouseRules;
