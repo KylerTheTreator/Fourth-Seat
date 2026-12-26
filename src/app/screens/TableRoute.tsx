@@ -1,18 +1,15 @@
 import { useEffect } from 'react';
-import type { CoachProps } from '../../features/tutorial';
 import { STORAGE_KEYS, getSettings, loadJson } from '../../shared';
 import { TableScreen } from '../../ui';
+import type { TableScreenProps } from '../../ui';
 import { Coach } from '../components/lazy';
 import { endGame, getActiveGame, resumeGame, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
 import { goBack, replaceRoute } from '../router';
 
-// `selection` is passed on once the table reports it.
-const renderCoach = (
-  snapshot: CoachProps['snapshot'],
-  onSuggest: CoachProps['onSuggest'],
-  selection?: CoachProps['selection'],
-) => <Coach snapshot={snapshot} onSuggest={onSuggest} selection={selection} />;
+const renderCoach: TableScreenProps['renderCoach'] = (snapshot, onSuggest, selection) => (
+  <Coach snapshot={snapshot} onSuggest={onSuggest} selection={selection} />
+);
 
 export function TableRoute() {
   const game = useActiveGame();
