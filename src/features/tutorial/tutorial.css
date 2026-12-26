@@ -20,17 +20,17 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 /* Beside the shell's Back button, like the titles of the other pages. */
 .tut-list h1 { display: flex; align-items: center; min-height: 44px; margin-top: -52px; padding-left: 52px; pointer-events: none; }
 .tut-lead { color: var(--on-felt-2); margin: var(--s-3) 2px var(--s-4); }
-.tut-lessons { list-style: none; margin: 0; padding: 0 var(--s-2) 0 var(--s-4); }
-.tut-lessons li { display: flex; align-items: center; }
+.tut-lessons { list-style: none; margin: 0; padding: 0; }
 .tut-lessons li + li { border-top: 1px solid var(--line); }
-.tut-item { flex: 1; min-width: 0; display: grid; grid-template-columns: 36px 1fr; column-gap: var(--s-4); padding: var(--s-3) 0; color: inherit; text-decoration: none; }
+.tut-item { display: grid; grid-template-columns: 36px 1fr 18px; column-gap: var(--s-4); align-items: center; padding: var(--s-3) var(--s-4); color: inherit; text-decoration: none; }
 .tut-num { grid-row: span 2; align-self: center; width: 36px; height: 46px; border-radius: var(--r-sm); display: grid; place-items: center; font: 400 var(--text-lg) / 1 var(--font-display); background: var(--tile-face); color: var(--tile-ink); box-shadow: 0 2px 0 var(--tile-lip), 0 4px 0 var(--tile-base), 0 5px 6px var(--shadow-cast); }
 .tut-ticked .tut-num { color: var(--tile-green); }
 .tut-ticked .tut-num .ui-icon { stroke-width: 3.5; }
 .tut-name { font-weight: 600; line-height: 1.25; }
 .tut-goal { color: var(--text-2); font-size: var(--text-sm); line-height: 1.3; }
-.tut-side { display: grid; justify-items: end; }
-.tut-skip { min-width: var(--touch); min-height: var(--touch); padding: 0 var(--s-2); border: 0; background: none; color: var(--text-2); font-size: var(--text-sm); font-weight: 650; cursor: pointer; }
+.tut-go { grid-area: 1 / 3 / span 2; width: 18px; height: 18px; color: var(--text-2); }
+.tut-side { display: flex; gap: var(--s-6); margin: calc(-1 * var(--s-2)) var(--s-4) var(--s-1) calc(36px + 2 * var(--s-4)); }
+.tut-skip { min-width: var(--touch); min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ── Lesson frame ── */
 /* Shares the row of the shell's Back button (60 px high), so small phones keep the room for the lesson. */
@@ -70,6 +70,16 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 @keyframes tut-pulse { to { stroke-opacity: 0.35; } }
 .tut-floating { position: fixed; left: var(--s-3); right: var(--s-3); z-index: 76; display: flex; max-width: 30rem; margin: 0 auto; }
 .tut-floating .tut-bubble { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Phones on their side: buttons beside the text, so that the bubble is low enough to leave the call panel's heading in view. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tut-floating { max-width: 46rem; }
+  .tut-compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: center; padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); }
+  .tut-compact > :not(.tut-actions) { grid-column: 1; }
+  .tut-compact > .tut-actions { grid-area: 1 / 2; margin: 0; gap: var(--s-2); }
+  .tut-compact .tut-text { line-height: 1.3; }
+  .tut-compact .tut-count { display: none; }
+}
 
 /* ── Drawings ── */
 /* Seven to a row, like the rack. */
@@ -117,10 +127,10 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 .tut-check { flex: 1; display: grid; align-content: start; gap: var(--s-4); padding-block: var(--s-6); }
 .tut-kicker { margin: 0; color: var(--on-felt-2); }
 .tut-options { display: grid; gap: var(--s-3); }
-.tut-option { min-height: 54px; padding: var(--s-2) var(--s-4); display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); text-align: left; color: var(--text); background: var(--surface); border: 0; border-radius: 14px; box-shadow: 0 4px 0 var(--surface-3); cursor: pointer; }
+.tut-option { min-height: 54px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); text-align: left; color: var(--text); background: var(--surface); border: 2.5px solid var(--surface); border-radius: 14px; box-shadow: 0 4px 0 var(--surface-3); cursor: pointer; }
 .tut-option:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--surface-3); }
 .tut-option .ui-icon { stroke-width: 3; }
-.tut-right { font-weight: 650; box-shadow: 0 0 0 2.5px var(--ok), 0 4px 0 2.5px var(--surface-3); }
+.tut-right { font-weight: 650; border-color: var(--ok); }
 .tut-right .ui-icon { color: var(--ok); }
 .tut-wrong { opacity: 0.6; }
 .tut-wrong .ui-icon { color: var(--danger); }
@@ -140,13 +150,15 @@ aside.tut-coach { padding: 0; }
 .tut-coach.tut-warn .tut-coach-line { box-shadow: inset 4px 0 0 var(--warn); }
 .tut-coach.tut-good .tut-coach-line { box-shadow: inset 4px 0 0 var(--ok); }
 .tut-coach-more { flex: none; padding: var(--s-1) var(--s-3); border-radius: var(--r-full); color: var(--text); background: var(--surface-3); font-weight: 650; white-space: nowrap; }
-.tut-coach-body { padding: 0 var(--s-3) var(--s-2); }
+.tut-coach-body { padding: 0 var(--s-3); }
 .tut-coach-body p { margin: 0 0 var(--s-2); }
 .tut-coach-body h3 { font: 400 var(--text-md) / 1.2 var(--font-display); margin: var(--s-1) 0; }
 .tut-coach-body ul { list-style: none; margin: 0; padding: 0; }
 .tut-coach-body li { padding: var(--s-1) 0; display: grid; }
 .tut-coach-body li + li { border-top: 1px solid var(--line); }
-.tut-away, .tut-coach-body small { color: var(--text-2); font-size: var(--text-xs); }
+.tut-coach-body small { color: var(--text-2); font-size: var(--text-xs); }
+/* More to read below: the last line fades out until the end is reached. */
+.tut-coach-body::after { content: ''; display: block; position: sticky; bottom: 0; height: var(--s-5); background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tut-note, .tut-ring { animation: none; }

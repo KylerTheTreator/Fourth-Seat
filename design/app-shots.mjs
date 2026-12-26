@@ -173,6 +173,7 @@ const SCREENS = {
   'lesson-coach': lesson('strategy', 9),
   'lesson-table': lesson('charleston', 4, (page) => page.waitForTimeout(700)),
   'lesson-hand': lesson('scoring', 5, (page) => page.waitForTimeout(700)),
+  'lesson-call': lesson('calling', 1, (page) => page.waitForTimeout(900)),
   'lesson-check': lesson('goal', 5, quickCheck),
   'lesson-answer': lesson('goal', 5, async (page) => {
     await quickCheck(page);

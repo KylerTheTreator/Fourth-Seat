@@ -127,7 +127,7 @@ export const PRACTICE_CARD: Card = {
   schemaVersion: 1,
   id: 'bundled:practice',
   name: 'Practice Card',
-  author: 'American Mahjong app',
+  author: 'Fourth Seat',
   description: 'An original card for learning and friendly games.',
   sections: SECTIONS.map(([id, name]) => ({ id, name })),
   hands: SECTIONS.flatMap(([section, , rows]) =>

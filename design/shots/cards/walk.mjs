@@ -180,7 +180,7 @@ try {
   await tap('Edit section 2468');
   await tap('Change the order of its hands', false);
   await shot('30-arrange');
-  await tap('Move down');
+  await tap('Move hand 1 down');
   await tap('Done');
   await page.locator('.cards-section .cv-hand').first().click();
   await tap('More for this hand');

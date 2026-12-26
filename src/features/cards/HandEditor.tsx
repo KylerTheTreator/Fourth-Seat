@@ -21,9 +21,9 @@ const SIZES: readonly [GroupSize, string][] = [
   [1, 'Single'], [2, 'Pair'], [3, 'Pung'], [4, 'Kong'], [5, 'Quint'], [6, 'Sextet'],
 ];
 const COLORS: readonly [SuitRef, string, string][] = [
-  ['a', '1st', 'First suit'],
-  ['b', '2nd', 'Second suit'],
-  ['c', '3rd', 'Third suit'],
+  ['a', 'Suit 1', 'First suit'],
+  ['b', 'Suit 2', 'Second suit'],
+  ['c', 'Suit 3', 'Third suit'],
   ['bam', 'Bam', 'Bams only'],
   ['crak', 'Crak', 'Craks only'],
   ['dot', 'Dot', 'Dots only'],
@@ -360,7 +360,7 @@ export function HandEditor(props: HandEditorProps) {
           )}
 
           {(!typing || (current && suitOf(current.tile))) && (
-            <div className="cards-keys" role="group" aria-label="Suit">
+            <div className="cards-keys is-suits" role="group" aria-label="Suit">
               {COLORS.map(([value, label, name], i) => (
                 <button
                   key={value}
@@ -415,7 +415,7 @@ export function HandEditor(props: HandEditorProps) {
             </form>
           ) : (
             <>
-              <div className="cards-keys" role="group" aria-label="Group size">
+              <div className="cards-keys is-sizes" role="group" aria-label="Group size">
                 {SIZES.map(([value, label]) => (
                   <button
                     key={value}

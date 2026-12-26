@@ -44,7 +44,7 @@ function RouteScreen({ route }: { route: Route }) {
       );
     case 'tutorial':
       return (
-        <ShellFrame>
+        <ShellFrame inside={!!route.lessonId}>
           <TutorialScreen lessonId={route.lessonId} />
         </ShellFrame>
       );

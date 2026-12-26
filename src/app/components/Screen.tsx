@@ -38,13 +38,13 @@ export function Screen({ title, footer, bare, children }: ScreenProps) {
   );
 }
 
-/** A Back bar above a screen another team draws and that has no way back of its own (tutorial, lobby). */
-export function ShellFrame({ children }: { children: ReactNode }) {
+/** A Back bar above a screen another team draws and that has no way back of its own (tutorial). `inside`: a lesson, whose own Back goes back one step, so leaving it is a cross. */
+export function ShellFrame({ inside, children }: { inside?: boolean; children: ReactNode }) {
   return (
     <>
       <nav className="app-shellbar" aria-label="App">
         <div className="ui-screen-head">
-          <IconButton icon="back" label="Back" onClick={goBack} />
+          <IconButton icon={inside ? 'close' : 'back'} label={inside ? 'Leave the lesson' : 'Back'} onClick={goBack} />
         </div>
       </nav>
       <Loading>{children}</Loading>

@@ -1,4 +1,4 @@
-/** All lessons, with ticks, "continue" and "I know this". */
+/** All lessons, with ticks and "continue". The next one can be marked as done without playing it. */
 import { href } from '../../shared';
 import { Icon } from '../../ui';
 import { LESSONS } from './lessons';
@@ -30,19 +30,22 @@ export function LessonList() {
                   </span>
                   <span className="tut-name">{lesson.title}</span>
                   <span className="tut-goal">{lesson.goal}</span>
+                  <Icon name="chevron" className="tut-go" />
                 </a>
-                <span className="tut-side">
-                  {resume?.lesson === lesson.id && (
-                    <button type="button" className="tut-skip" onClick={() => saveStep(lesson.id, 0)} aria-label={`Restart ${lesson.title}`}>
-                      Restart
-                    </button>
-                  )}
-                  {!ticked && (
-                    <button type="button" className="tut-skip" onClick={() => markDone(lesson.id)} aria-label={`Skip ${lesson.title}`}>
-                      Skip
-                    </button>
-                  )}
-                </span>
+                {lesson === upNext && (
+                  <span className="tut-side">
+                    {!ticked && (
+                      <button type="button" className="tut-skip" onClick={() => markDone(lesson.id)} aria-label={`Mark ${lesson.title} as done`}>
+                        Mark as done
+                      </button>
+                    )}
+                    {resume?.lesson === lesson.id && (
+                      <button type="button" className="tut-skip" onClick={() => saveStep(lesson.id, 0)} aria-label={`Restart ${lesson.title}`}>
+                        Start over
+                      </button>
+                    )}
+                  </span>
+                )}
               </li>
             );
           })}
