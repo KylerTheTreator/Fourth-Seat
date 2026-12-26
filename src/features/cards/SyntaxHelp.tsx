@@ -68,7 +68,7 @@ export function SyntaxHelp({ open, onClose }: { open: boolean; onClose: () => vo
       <table>
         <tbody>
           <Row code="# 2468">starts a section</Row>
-          <Row code="X 25  C 30">exposed or concealed, and the points</Row>
+          <Row code="X 25  C 30">may be exposed (X) or concealed (C), and the points</Row>
           <Row code="( )">a note, like the words in brackets on the card</Row>
           <Row code="or …">another version, with the same points</Row>
         </tbody>
@@ -77,9 +77,10 @@ export function SyntaxHelp({ open, onClose }: { open: boolean; onClose: () => vo
       <h3>Rarely needed</h3>
       <table>
         <tbody>
-          <Row code="11~ 22^">
-            two separate “any” numbers in one hand: <code>~</code> marks the first, <code>^</code> the second. Limit them
-            with <code>[x odd]</code> or <code>[y 2 4]</code>
+          <Row code="11~ 11^">
+            two separate “any” numbers in one hand. Write both with the digit 1: <code>~</code> marks the first,{' '}
+            <code>^</code> the second (<code>2~</code> means one more than the first). Limit them with{' '}
+            <code>[x odd]</code> or <code>[y 2 4]</code>
           </Row>
           <Row code="3<x-1>">three tiles of one less than the first “any” number</Row>
           <Row code="0_0">two groups printed without a gap</Row>

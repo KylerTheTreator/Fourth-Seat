@@ -11,12 +11,14 @@ import { kinds } from './rig';
 import { LessonRunner } from './runner';
 import type { RunState, Tap } from './runner';
 import { Spotlight, useSpotlight } from './Spotlight';
-import type { Box } from './Spotlight';
+import type { Box, Spot } from './Spotlight';
 import { Visuals } from './Visuals';
 import { Words } from './words';
 
 /** Time to follow each scripted move. */
 const MOVE_MS = 900;
+/** Between the bubble and what is next to it. */
+const GAP = 10;
 /** Between the taps of "Show me". */
 const TAP_MS = 350;
 
@@ -139,7 +141,7 @@ function TableStage({ runner, state }: StageProps) {
     stopShowing.current();
     stopShowing.current = demonstrate(stage.current!, runner);
   };
-  const boxes = useSpotlight(stage, step.glow, table);
+  const spot = useSpotlight(stage, step.glow, table);
 
   // Taps are judged before the table sees them: a refused one never reaches it.
   const onPointerDown = (event: PointerEvent) => {
@@ -159,8 +161,8 @@ function TableStage({ runner, state }: StageProps) {
       <div ref={stage} className="tut-stage" onPointerDownCapture={onPointerDown} onClickCapture={onClick}>
         <TableScreen key={tableKey} client={table!} onExit={toList} onSelectionChange={(s) => runner.selectionChanged(s.tiles, s.blind)} />
       </div>
-      <Spotlight boxes={boxes} act={gate.type !== 'next' && !state.busy} />
-      <Floating boxes={boxes} low={table!.view.phase.type === 'gameOver'}>
+      <Spotlight boxes={spot.lit} act={gate.type !== 'next' && !state.busy} />
+      <Floating spot={spot}>
         <Bubble runner={runner} state={state} onShowMe={showMe} compact>
           {step.show && (
             <Visuals show={step.show} glow={step.glow} onHand={gate.type === 'hand' ? (hand) => runner.pickHand(hand) : undefined} />
@@ -171,30 +173,49 @@ function TableStage({ runner, state }: StageProps) {
   );
 }
 
-/** Keeps the bubble next to the spotlight, on the side with more room, and off the lit parts. */
-function Floating({ boxes, low, children }: { boxes: readonly Box[]; low: boolean; children: ReactNode }) {
+interface Band {
+  from: number;
+  to: number;
+}
+
+/** A band of the screen that none of these boxes touches: the lowest one with enough room, else the widest. */
+function freeBand(boxes: readonly Box[], height: number, need: number): Band {
+  let from = 0;
+  let best: Band = { from: 0, to: 0 };
+  const spans = boxes.map((b): Band => ({ from: b.y, to: b.y + b.h })).sort((a, b) => a.from - b.from);
+  for (const span of [...spans, { from: height, to: height }]) {
+    const room = span.from - from;
+    if (room >= need || room > best.to - best.from) best = { from, to: span.from };
+    from = Math.max(from, span.to);
+  }
+  return best;
+}
+
+/** Keeps the bubble next to the spotlight and off the lit parts; off the player's own tiles too where it fits. */
+function Floating({ spot, children }: { spot: Spot; children: ReactNode }) {
   const [height, setHeight] = useState(() => window.innerHeight);
+  const [need, setNeed] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const onResize = () => setHeight(window.innerHeight);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  // Nothing lit: in the middle, or at the bottom when the results are showing.
-  let style: CSSProperties = low ? { bottom: 10 } : { top: '50%', transform: 'translateY(-50%)' };
-  if (boxes.length > 0) {
-    // The widest free band above, between or below the lit parts.
-    const spans = boxes.map((b) => [b.y, b.y + b.h]).sort((a, b) => a[0] - b[0]);
-    let from = 0;
-    let best: { from: number; to: number } = { from: 0, to: 0 };
-    for (const [top, bottom] of [...spans, [height, height]]) {
-      if (top - from > best.to - best.from) best = { from, to: top };
-      from = Math.max(from, bottom);
-    }
-    style = best.to >= height ? { top: best.from + 10 } : { bottom: height - best.to + 10 };
-    style.maxHeight = Math.max(160, best.to - best.from - 20);
-  }
+  useLayoutEffect(() => {
+    const bubble = box.current?.firstElementChild;
+    if (bubble) setNeed(bubble.scrollHeight + 2 * GAP);
+  });
+  const { lit, tap, own } = spot;
+  let band = freeBand([...lit, ...own], height, need);
+  if (band.to - band.from < need) band = freeBand(lit, height, need);
+  if (band.to - band.from < need) band = freeBand(tap, height, need);
+  // A phone on its side may have no band that fits: then cover a little of what is lit rather than leave the screen.
+  const most = Math.max(GAP, height - need + GAP);
+  const style: CSSProperties =
+    band.to >= height && lit.length > 0 ? { top: Math.min(band.from + GAP, most) } : { bottom: Math.min(height - band.to + GAP, most) };
+  style.maxHeight = Math.max(160, band.to - band.from - 2 * GAP);
   return (
-    <div className="tut-floating" style={style}>
+    <div ref={box} className="tut-floating" style={style}>
       {children}
     </div>
   );
@@ -211,7 +232,9 @@ interface BubbleProps extends StageProps {
 function Bubble({ runner, state, compact = false, onShowMe = () => runner.showMe(), children }: BubbleProps) {
   const { step, gate, note, nudges, busy, stepIndex, offerHelp } = state;
   const text = useRef<HTMLParagraphElement>(null);
-  useEffect(() => text.current?.focus({ preventScroll: true }), [stepIndex]);
+  useEffect(() => {
+    text.current?.focus({ preventScroll: true });
+  }, [stepIndex]);
   const total = runner.lesson.steps.length;
   return (
     <section className={compact ? 'tut-bubble tut-compact' : 'tut-bubble'} aria-label="Lesson">
@@ -229,6 +252,7 @@ function Bubble({ runner, state, compact = false, onShowMe = () => runner.showMe
         <span className="tut-count">
           {stepIndex + 1} of {total}
         </span>
+        {compact && <IconButton icon="list" label="All lessons" onClick={toList} />}
         {gate.type === 'next' ? (
           <Button variant="primary" onClick={() => runner.next()} disabled={busy}>
             {gate.label ?? 'Next'}
@@ -251,9 +275,7 @@ function LessonBar({ runner, state }: StageProps) {
   return (
     <header className="tut-bar">
       <h1>{runner.lesson.title}</h1>
-      <Button variant="quiet" onClick={toList}>
-        All lessons
-      </Button>
+      <IconButton icon="list" label="All lessons" onClick={toList} />
       <div className="tut-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={at} aria-label="Lesson progress">
         <i style={{ width: `${(100 * at) / total}%` }} />
       </div>
@@ -316,7 +338,7 @@ function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
         <Icon name="check" />
       </span>
       <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
-      <p>{next ? `Next up: ${next.title}.` : 'You know everything you need for a real game. The Coach will be there to help.'}</p>
+      <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots${getSettings().coach ? ', and the Coach will help you' : ''}.`}</p>
       {next ? (
         <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
           Next lesson

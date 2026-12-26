@@ -247,7 +247,7 @@ const RULE_ROWS: RuleRow[] = [
   flag('secondCharleston', 'Second Charleston', 'Optional; any one player can stop it'),
   flag('blindPass', 'Blind pass', 'Pass incoming tiles on unseen'),
   flag('courtesyPass', 'Courtesy pass', 'Swap up to 3 tiles across'),
-  flag('hotWall', 'Hot wall', 'Late winning discards pay for everyone'),
+  flag('hotWall', 'Hot wall', 'Near the end, whoever discards a winning tile not seen before pays for all three'),
   {
     label: 'Blank tiles',
     hint: '4 blanks that can retrieve a discard',

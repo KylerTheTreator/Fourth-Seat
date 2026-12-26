@@ -3,7 +3,7 @@ import { BUNDLED_CARDS, validateCard } from '../../card';
 import { EXAMPLE_CARD } from '../../card/fixtures';
 import { STORAGE_KEYS } from '../../shared';
 import {
-  copyCard, dispatchLibrary, getCard, getDefaultCardId, getLibrary, libraryReducer, listCards, newCard, parseLibrary,
+  copyCard, dispatchLibrary, flushLibrary, getCard, getDefaultCardId, getLibrary, libraryReducer, listCards, newCard, parseLibrary,
   reloadLibrary, serializeLibrary, uniqueName,
 } from './library';
 import type { LibraryState } from './library';
@@ -96,5 +96,28 @@ describe('store', () => {
     reloadLibrary();
     expect(dispatchLibrary({ type: 'save', card: user })).toBe(false);
     expect(getLibrary().cards).toEqual([user]);
+  });
+  it('writes the editor\'s changes together, and at once when something else is saved', () => {
+    vi.useFakeTimers();
+    const data = new Map<string, string>();
+    const setItem = vi.fn((key: string, value: string) => void data.set(key, value));
+    vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem });
+    reloadLibrary();
+    for (const name of ['a', 'ab', 'abc']) dispatchLibrary({ type: 'save', card: { ...user, name } }, { later: true });
+    expect(getLibrary().cards[0].name).toBe('abc');
+    expect(setItem).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(data.get(STORAGE_KEYS.cards)).toContain('"abc"');
+
+    dispatchLibrary({ type: 'save', card: { ...user, name: 'abcd' } }, { later: true });
+    flushLibrary();
+    expect(data.get(STORAGE_KEYS.cards)).toContain('"abcd"');
+    dispatchLibrary({ type: 'save', card: { ...user, name: 'abcde' } }, { later: true });
+    dispatchLibrary({ type: 'delete', id: user.id });
+    vi.runAllTimers();
+    expect(setItem).toHaveBeenCalledTimes(3);
+    expect(data.get(STORAGE_KEYS.cards)).not.toContain('abcde');
+    vi.useRealTimers();
   });
 });

@@ -99,7 +99,7 @@ describe('advice', () => {
     expect(first.text).toBe('Pass these: 1 Crak, 7 Crak and 5 Dot. They help your best hands the least.');
     t.play([passTiles(0, 'F 4B 8B'), passTiles(WEST, '7B 9B 2C'), passTiles(NORTH, 'W W 9D'), passTiles(LEARNER, '1C 9D E')], noop);
     t.play([passTiles(0, '9C 1D 3D'), passTiles(WEST, '3B 1C 4C'), passTiles(NORTH, '6B 3C 1D'), passTiles(LEARNER, '5D N 7C')], noop);
-    expect(coach(t)).toMatchObject({ id: 'CH6', action: { blind: 1 }, tiles: ['3C', '1D'], text: 'Only 2 spare tiles: 3 Crak and 1 Dot? Pass 1 blind.' });
+    expect(coach(t)).toMatchObject({ id: 'CH6', action: { blind: 1 }, tiles: ['3C', '1D'], text: 'Only 2 spare tiles: 3 Crak and 1 Dot. Pass 1 blind.' });
     t.play([passTiles(0, 'RD S S'), passTiles(WEST, '7D 9C F'), passTiles(NORTH, '2D 4D GD'), passTiles(LEARNER, '3C 1D F')], noop);
     expect(coach(t)).toMatchObject({ id: 'CH7', action: { type: 'charlestonVote', stop: true } });
     t.play([vote(0, false), vote(WEST, false), vote(NORTH, false), vote(LEARNER, true)], noop);
@@ -136,7 +136,7 @@ describe('advice', () => {
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 5C W' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
     });
-    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'You could swap your 5 Crak for North’s Joker!' });
+    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'Don’t discard your 5 Crak: swap it for North’s Joker. Tap the Swap button.' });
     const win = table({
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 4B 6B 6B 5C' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
@@ -154,6 +154,31 @@ describe('advice', () => {
     expect(id).toBe('D6');
     expect(['S', 'E', 'W']).not.toContain(tiles[0]);
     expect(text).toMatch(/Play safe/);
+  });
+});
+
+describe('naming hands', () => {
+  const onCard = (hand: string, rig: Rig) => {
+    const card = { ...CARD, hands: CARD.hands.filter((h) => h.id === hand) };
+    const t = table(rig);
+    return advise(t.view, card, nameOf);
+  };
+
+  it('names an "any number" hand with the numbers being collected, not the lowest that fit', () => {
+    const { targets, hint } = onCard('run-barrel', { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: '5B 5B 5B 6B 6B 6B 6B 7B 7B 7B 8B 8B N S' } });
+    expect(targets[0].name).toBe('555 6666 7777 888');
+    expect(hint.why).toContain('555 6666 7777 888');
+  });
+
+  it('names an "any wind" hand with the winds being collected', () => {
+    const { targets } = onCard('wind-duet', { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: 'W W W W S S S S RD RD GD GD 1B 2C' } });
+    expect(targets[0].name.split(' ').slice(0, 2).sort()).toEqual(['SSSS', 'WWWW']);
+  });
+
+  it('says one away with a quint on the table', () => {
+    const { hint } = onCard('quint-gap', { start: { draw: WEST }, racks: { [SOUTH]: 'F F 6C 6C 7B 7B 7B J' }, exposures: { [SOUTH]: ['5B 5B 5B 5B J'] } });
+    expect(hint).toMatchObject({ id: 'H4' });
+    expect(hint.text).toContain('7 Bam');
   });
 });
 
@@ -186,6 +211,19 @@ describe('memory', () => {
     expect(say('F')).toBe('CH4');
     expect(say('5D 5D')).toBe('CH3');
     expect(say('N 7C')).toBe('CH1');
+  });
+
+  it('never warns against its own suggestion', () => {
+    for (const rig of [
+      { start: 'charleston', racks: { [SOUTH]: 'F F 2B 2B 4B 4B 8B 8B 6B 6B 7C J J' } },
+      { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 8B 8B 8B E W S' }, exposures: { [NORTH]: ['N N N', 'RD RD RD RD'] } },
+    ] satisfies Rig[]) {
+      const memory = new CoachMemory();
+      const snapshot = table(rig).getSnapshot();
+      const { hint, tiles } = memory.advise(snapshot);
+      expect(tiles.length).toBeGreaterThan(0);
+      for (let n = 1; n <= tiles.length; n++) expect(memory.advise(snapshot, { tiles: tiles.slice(0, n), blind: 0 }).hint).toBe(hint);
+    }
   });
 
   it('reports the result', () => {

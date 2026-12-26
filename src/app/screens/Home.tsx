@@ -49,7 +49,7 @@ export function Home() {
       <main className="app-main app-home">
         <header className="app-home-top">
           <span>
-            {stats.gamesPlayed > 0 && `${plural(stats.gamesPlayed, 'game')}, ${plural(stats.gamesWon, 'mahjong')}`}
+            {stats.gamesPlayed > 0 && `${plural(stats.gamesPlayed, 'game')}, ${plural(stats.gamesWon, 'win')}`}
           </span>
           <a className="app-home-settings" href={href({ name: 'settings' })} aria-label="Settings">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -101,7 +101,7 @@ export function Home() {
           )}
           {slab({ name: 'newGame', mode: 'party' }, 'Pass & Play', '2 to 4 players')}
           {slab({ name: 'tutorial' }, 'Tutorial', 'Learn to play')}
-          {slab({ name: 'cards' }, 'My Cards', plural(listCards().length, 'card'))}
+          {slab({ name: 'cards' }, 'My cards', plural(listCards().length, 'card'))}
           {slab({ name: 'online' }, 'Online', 'Play with friends')}
           <a className="app-home-link" href={href({ name: 'rules' })}>
             Rules

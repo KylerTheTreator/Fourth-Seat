@@ -59,7 +59,6 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
                 Discard this game
               </Button>
             )}
-            <p className="app-muted">{error.message}</p>
           </div>
         </main>
       </div>

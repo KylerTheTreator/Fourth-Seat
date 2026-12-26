@@ -11,9 +11,9 @@ export const tiles: Lesson = {
   goal: 'Recognise every tile, and know how many there are.',
   minutes: 2,
   steps: [
-    { text: 'Welcome! American Mahjong uses **152 tiles**. Let’s meet the family.', show: [family] },
+    { text: 'Welcome! Four players race to complete a hand of 14 tiles. On your turn you draw one tile and discard one. First, let’s meet the **152 tiles**.', show: [family] },
     {
-      text: 'Three suits run from 1 to 9: **Bams**, **Craks** and **Dots**. There are four of every tile.',
+      text: 'Three suits run from 1 to 9: **Bams**, **Craks** and **Dots**. There are four of each numbered tile.',
       show: [family],
       glow: { tiles: '1B 5B 3C 7D' },
     },
@@ -96,18 +96,22 @@ export const card: Lesson = {
       gate: { type: 'hand', hand: T2, wrong: () => 'Not that one. Look for the line with three colours.' },
     },
     {
-      text: 'Here the 5s come in Bams, Craks and Dots. On the card, **D** is a Dragon, **N E W S** are winds, and **0** means Soap.',
-      show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }, { type: 'legend' }],
+      text: 'Here the 5s come in Bams, Craks and Dots.',
+      show: [{ type: 'groups', groups: 'F F F F | 5B 5B 5B | 5C 5C 5C | 5D 5D 5D 5D' }],
     },
     {
-      text: '**X** hands let you claim other players’ discards to show groups. **C** hands must stay concealed until you win.',
+      text: 'On the card, **D** is a Dragon: printed in a suit’s colour, it must be that suit’s own Dragon. **N\u00a0E\u00a0W\u00a0S** are winds, and **0** means Soap.',
+      show: [{ type: 'legend' }],
+    },
+    {
+      text: 'The letter says how you may collect. **X**: you may also pick up tiles others discard. **C** (concealed): you collect it all yourself, and may pick up only the very last tile you need.',
       show: [threeHands],
       glow: { hands: [T1, T2, T5] },
     },
     {
       text: 'Tap the hand you must keep **concealed**.',
       show: [threeHands],
-      gate: { type: 'hand', hand: T5, wrong: () => 'That one is marked X, so you may expose groups. Look for the C.' },
+      gate: { type: 'hand', hand: T5, wrong: () => 'That one is marked X. Look for the C.' },
     },
     { text: 'The number is what the hand is worth. Harder hands pay more.', show: [threeHands], glow: { hands: [T5] } },
   ],
@@ -132,7 +136,7 @@ export const goal: Lesson = {
     {
       text: 'Lots of even Bams here! Which hand fits best? Tap it on the card.',
       show: [goalRack, { type: 'card' }],
-      gate: { type: 'hand', hand: T1, wrong: () => 'Count again, and look at those even Bams.' },
+      gate: { type: 'hand', hand: T1, wrong: (h) => (h === T5 ? 'Close! But Quiet Pairs is all pairs, so your third 8 and your Joker are no use there. Look for a line with bigger groups.' : 'Count again, and look at those even Bams.') },
     },
     { text: 'Yes! Flowers, 2s, 4s and 8s are already on the way.', show: [goalRack, { type: 'groups', groups: 'F F | 2B 2B | 4B 4B | 8B 8B 8B', caption: 'What you have' }], glow: { tiles: 'F 2B 4B 8B' } },
     { text: 'Your Joker can help a group of 3 or more, so it completes `FFF`.', show: [goalRack, { type: 'groups', groups: 'F F J' }], glow: { tiles: 'J' } },
@@ -142,6 +146,6 @@ export const goal: Lesson = {
   check: [
     { ask: '“4 tiles away” means…', options: ['you need 4 more useful tiles', 'you have 4 turns left'], answer: 0, why: 'It counts the tiles still missing. There is no turn limit.' },
     { ask: 'Can your Joker fill the pair `66`?', options: ['Yes', 'No, Jokers need a group of 3 or more'], answer: 1, why: 'Jokers never stand in for a single tile or a pair.' },
-    { ask: 'Which tile is least useful here?', options: ['4 Bam', 'North', 'Joker'], answer: 1, why: 'Even Stairs uses no winds. The 4 Bam is part of it, and Jokers are gold.' },
+    { ask: 'You are building Even Stairs, `FFF 22 444 66 8888`, in Bams. Which tile is least useful?', options: ['4 Bam', 'North', 'Joker'], answer: 1, why: 'Even Stairs uses no winds. The 4 Bam is part of it, and Jokers are gold.' },
   ],
 };

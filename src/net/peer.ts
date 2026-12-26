@@ -19,7 +19,7 @@ const MAX_FROM_HOST = 2_000_000;
 const SIGNAL_MESSAGE =
   'Cannot reach the matchmaking service. Check your internet connection, or try again in a minute.';
 const BLOCKED_MESSAGE =
-  'The two devices could not connect. Some networks (office, school, some mobile carriers) block this. ' +
+  'Your two phones could not connect to each other. Some office, school and mobile networks block this. ' +
   'Try the same Wi-Fi, or switch to mobile data.';
 
 async function loadPeer(): Promise<typeof Peer> {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSavedSession, createRemoteClient, createSession, loadSavedSession, restoreSession } from './index';
 import { SAVE_DELAY_MS } from './localSession';
 import type { SavedSession, TableUpdate } from './index';
+import { bots, fallbackAction, preparing } from './testing/fakeBots';
 import { resetScript } from './testing/fakeEngine';
 import { PARTY, advance, config, play, store, useMemoryStorage } from './testing/helpers';
 
@@ -40,6 +41,32 @@ describe('save and resume', () => {
     await advance(2000);
     expect(second.getSnapshot().table.phase.type).toBe('turn');
     expect(loadSavedSession()?.game.phase.type).toBe('turn');
+  });
+
+  it('gets the bots ready for the saved card, with the temper they had', async () => {
+    const tempers = new Set<string | undefined>();
+    bots.choose = (ctx) => (tempers.add(ctx.temper), fallbackAction(ctx.view));
+    try {
+      (await midGame()).dispose();
+      const before = [...tempers].sort();
+      tempers.clear();
+      preparing.length = 0;
+      const saved = loadSavedSession()!;
+      const second = restoreSession(saved);
+      expect(preparing).toHaveLength(1);
+      expect(preparing[0]).toBe(saved.config.card);
+      second.start();
+      for (let i = 0; i < 2; i++) {
+        await play(second);
+        await advance(20_000);
+      }
+      expect(before).toHaveLength(3);
+      expect([...tempers].sort()).toEqual(before);
+      second.dispose();
+      expect(preparing).toEqual([]);
+    } finally {
+      bots.choose = (ctx) => fallbackAction(ctx.view);
+    }
   });
 
   it('resumes pass-and-play on a cover screen', async () => {

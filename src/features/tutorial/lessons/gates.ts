@@ -60,7 +60,7 @@ export const exchange = (kind: TileKind, owner: Seat): ActionGate => ({
   wrong: (k) => (k === kind ? null : `Only the real ${kindName(kind)} can take that Joker’s place.`),
   accept: (a) =>
     a.type === 'exchangeJoker' && a.owner === owner && kindOf(a.tile) === kind ? true
-    : a.type === 'discard' ? 'Don’t throw it. Tap the group with the Joker instead.'
+    : a.type === 'discard' ? 'Don’t discard it. Tap the group with the Joker instead.'
     : null,
   solution: (view) => {
     const exposure = view.seats[owner].exposures.find((e) => e.kind === kind && e.tiles.some(isJoker))!;

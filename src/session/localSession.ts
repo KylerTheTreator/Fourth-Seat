@@ -4,7 +4,7 @@
  *
  * Every change goes through `commit()`: reconcile (screens, timers, requests with the new state), save, publish.
  */
-import { fallbackAction } from '../bots';
+import { fallbackAction, prepareBots } from '../bots';
 import { createRng } from '../core';
 import type { Rng, Seat } from '../core';
 import { applyAction, createGame, legalActions, pendingSeats, redactEvent, tableViewFor, viewFor } from '../engine';
@@ -78,6 +78,7 @@ export class LocalSession implements GameSession {
   private saveFailed = false;
   private saveTimer: unknown = null;
   private removeVisibilityListener: () => void = () => {};
+  private cancelPrepare: () => void = () => {};
 
   constructor(config: SessionConfig, deps: SessionDeps = {}, saved?: SavedSession) {
     this.config = { ...config };
@@ -110,6 +111,8 @@ export class LocalSession implements GameSession {
     this.arrangeScreens();
     this.snapshot = this.localSnapshot();
     this.watchVisibility();
+    // Bots also stand in for guests who drop out, so only a table of local humans never needs them.
+    if (this.config.players.some((p) => p.kind !== 'human')) this.cancelPrepare = prepareBots(this.config.card);
   }
 
   // ───────────────────────────── TableClient
@@ -226,6 +229,7 @@ export class LocalSession implements GameSession {
     this.disposed = true;
     this.stop();
     this.removeVisibilityListener();
+    this.cancelPrepare();
     for (const controller of this.controllers) controller.dispose?.();
     this.emitter.clear();
   };
@@ -272,7 +276,12 @@ export class LocalSession implements GameSession {
   }
 
   private seedBots(): void {
-    this.botRngs = PLAYERS.map((p) => createRng(`${this.seed}:${this.gameNumber}:bot:${p}`));
+    this.botRngs = PLAYERS.map((p) => createRng(this.botKey(p)));
+  }
+
+  /** The same for one bot all through one game, also after a resume. */
+  private botKey(player: PlayerIndex): string {
+    return `${this.seed}:${this.gameNumber}:bot:${player}`;
   }
 
   private makeController(player: PlayerIndex): SeatController {
@@ -283,6 +292,7 @@ export class LocalSession implements GameSession {
       card: this.config.card,
       difficulty: setup.difficulty,
       rng: () => this.botRngs[player],
+      temper: () => this.botKey(player),
       clock: this.clock,
       delayMs: (view) => this.delayFor(view),
     });

@@ -10,11 +10,19 @@ export interface HandProblem {
   message: string;
 }
 
+/** Hands are never changed in place, so each one is checked once. */
+const problemsOf = new WeakMap<CardHand, readonly HandProblem[]>();
+
 /** Player-friendly problems with a hand, worst first. Empty = good to play. */
-export function handProblems(hand: CardHand): HandProblem[] {
-  return validateHand(hand)
-    .map(({ severity, message }) => ({ severity, message }))
-    .sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
+export function handProblems(hand: CardHand): readonly HandProblem[] {
+  let problems = problemsOf.get(hand);
+  if (!problems) {
+    problems = validateHand(hand)
+      .map(({ severity, message }) => ({ severity, message }))
+      .sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
+    problemsOf.set(hand, problems);
+  }
+  return problems;
 }
 
 export const isPlayableHand = (hand: CardHand): boolean => handProblems(hand).every((p) => p.severity !== 'error');

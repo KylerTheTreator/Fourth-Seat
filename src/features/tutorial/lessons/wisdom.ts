@@ -13,19 +13,19 @@ export const scoring: Lesson = {
   minutes: 3,
   steps: [
     {
-      text: 'Win on a discard: the thrower pays double, the others pay the card value. Draw it yourself (a **self-pick**): everyone pays double.',
+      text: 'Win on a discard: the discarder pays double, the others pay the card value. Draw it yourself (a **self-pick**): everyone pays double.',
       show: [
-        { type: 'pay', caption: '25-point hand, on a discard', rows: [{ who: 'Thrower', amount: '50' }, { who: 'Others', amount: '25 each' }] },
+        { type: 'pay', caption: '25-point hand, on a discard', rows: [{ who: 'Discarder', amount: '50' }, { who: 'Others', amount: '25 each' }] },
         { type: 'pay', caption: '25-point hand, self-picked', rows: [{ who: 'Everyone', amount: '50 each' }] },
       ],
     },
     {
-      text: 'Win with **no Jokers** and every payment doubles again. Singles & Pairs hands don’t get this, since they never use Jokers.',
+      text: 'Win with **no Jokers** and every payment doubles again. Hands made only of single tiles and pairs don’t get this, since they can never use Jokers.',
       show: [{ type: 'pay', caption: '25 points, self-picked, no Jokers', rows: [{ who: 'Everyone', amount: '100 each', note: '×2 ×2' }] }],
     },
     {
       text: 'Scores add up across the games you play at one table.',
-      show: [{ type: 'pay', caption: 'After three games', rows: [{ who: 'You', amount: '+75', note: '100 − 25 + 0' }, { who: 'East', amount: '−100' }, { who: 'West', amount: '+50' }, { who: 'North', amount: '−25' }] }],
+      show: [{ type: 'pay', caption: 'After three games', rows: [{ who: 'You', amount: '+75', note: '100 − 25 + 0' }, { who: 'East', amount: '−100' }, { who: 'West', amount: '+75' }, { who: 'North', amount: '−50' }] }],
     },
     {
       text: 'Now watch **West**. Three 5 Dots…',
@@ -54,12 +54,12 @@ export const scoring: Lesson = {
       },
     },
     { text: 'Right! West’s hand is **dead**: no more drawing, calling or winning. West still pays the winner.', glow: { anchors: ['seat-2'] } },
-    { text: 'A hand also dies if the tiles it needs are all gone. Before you call, check you can still finish.' },
+    { text: 'Once you have shown groups, your hand also dies if the tiles needed to finish are all gone. Before you call, check you can still finish.' },
     {
       text: 'The Joker in West’s earlier, proper group (the 5s) can still be swapped for. The one in the bad group (the 2s) can’t.',
       glow: { exposed: { seat: WEST, tiles: '5D J 2C' }, anchors: ['exposures-2'] },
     },
-    { text: 'Here the Mahjong button only appears when you truly have it. Some strict tables kill your hand for a false call!' },
+    { text: 'In the standard game the Mahjong button only appears when you truly have it. With the **Strict Mahjong** house rule, a false call kills your hand!' },
   ],
   check: [
     { ask: 'A 30-point hand, self-picked, no Jokers. Each opponent pays…', options: ['60', '120', '30'], answer: 1, why: '30, doubled for the self-pick, doubled again for no Jokers.' },
@@ -73,7 +73,7 @@ const EARLY_RACK = 'F F 5B 5C 5C 1D 1D 3D 3D 5D 5D J 8C N';
 export const strategy: Lesson = {
   id: 'strategy',
   title: 'Play it smart',
-  goal: 'Stay flexible, commit late, and throw safe tiles.',
+  goal: 'Stay flexible, commit late, and discard safely.',
   minutes: 4,
   steps: [
     {
@@ -97,7 +97,7 @@ export const strategy: Lesson = {
     },
     { text: '**Exposing commits you.** Call late, and only when it truly helps.' },
     {
-      text: 'Now defence, late in another game. North showed Norths and Red Dragons: probably **Breezes**.',
+      text: 'Now defence, late in another game. The player North showed three North winds and four Red Dragons: probably **Breezes**.',
       scene: {
         start: { turn: SOUTH, after: 'draw' },
         racks: { [SOUTH]: '4D S E W F F 2B 2B 6C 6C 9B 9B 1C 3D' },
@@ -109,7 +109,7 @@ export const strategy: Lesson = {
       show: [{ type: 'card', hands: [T4] }],
     },
     {
-      text: 'Which of the glowing tiles is **safest** to throw?',
+      text: 'Which of the glowing tiles is **safest** to discard?',
       glow: { tiles: '4D S E W' },
       gate: discard('4D', (k) =>
         k === 'S' || k === 'E' || k === 'W' ? `North may well need that ${kindName(k)}!` : 'Choose one of the four glowing tiles.'),
@@ -125,7 +125,7 @@ export const strategy: Lesson = {
   ],
   check: [
     { ask: 'Best time to expose a group?', options: ['Straight away, always', 'When you’re sure of your hand'], answer: 1, why: 'Every exposed group shows your plan and closes off other hands.' },
-    { ask: 'A tile with three copies already discarded is usually…', options: ['safer to throw', 'very dangerous'], answer: 0, why: 'With only one copy left, hardly anyone can be collecting it.' },
+    { ask: 'A tile with three copies already discarded is usually…', options: ['safer to discard', 'very dangerous'], answer: 0, why: 'With only one copy left, hardly anyone can be collecting it.' },
     { ask: 'Your plan needs a pair whose tiles are all discarded. You should…', options: ['switch plans', 'wait'], answer: 0, why: 'Jokers can’t fill a pair, so that hand can’t be finished.' },
   ],
 };

@@ -124,7 +124,7 @@ players' devices may see it too, and game messages may pass through PeerJS's rel
 
 ## Installing it on a phone
 
-- **iPhone / iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
+- **iPhone / iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**. Install first, then add cards: the Home Screen app does not share cards or saved games with Safari.
 - **Android:** open the link in Chrome, open the menu, tap **Install app** (or **Add to Home screen**).
 
 Open it once while online; after that it works without a connection. Saved games, cards and stats stay on that device.
