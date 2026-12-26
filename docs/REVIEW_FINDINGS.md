@@ -95,3 +95,11 @@ All with throwaway tests in happy-dom or plain vitest; random, so not proof.
 - Storage: every `amj.*` key damaged at random, 15 routes, 1,800 rounds. No error screen.
 - Card editor, 2,250 random edits: whatever was stored loaded again, listed cards always validated, and share codes and
   text kept every hand.
+
+## Batch 4: regression pass (main with bots v3, d0fa40b)
+
+- Whole suite: 1059 passed, 27 skipped, 1 failed (finding 6, with the Integrator).
+- Read against the session contract: double-tap guards, `autoDraw`, the host's leave question, the idle-guest move. Nothing
+  found that leaves a player stuck or shows a rack to the wrong person in pass-and-play. Log lines and toasts still use
+  public information only, and no lesson step waits on a guarded button.
+- Not wired yet: nothing outside `src/bots` calls `prepareBots` or passes `temper`. Bots work without both.
