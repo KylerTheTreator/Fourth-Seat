@@ -13,7 +13,7 @@ const JOKERLESS_HOPE = 0.35;
 const MAX_MISSING = 14;
 const MAX_LIVE = 16;
 /** Plans weaker than this share of the best one are not looked at again within a decision. */
-const NEGLIGIBLE = 1e-3;
+const NEGLIGIBLE = 5e-3;
 
 /**
  * ODDS[(x * (MAX_LIVE + 1) + live) * (MAX_MISSING + 1) + n]: chance of getting n of `live` copies before the end, when
@@ -62,7 +62,9 @@ export class Evaluator {
     const { live, unseen, draws, view, swappable } = knowledge;
     this.live = live;
     this.focus = options.focus ?? profile.focus;
-    const turns = Math.max(0.4, draws * profile.horizon + (options.extraDraws ?? 0));
+    const late = 1 - Math.min(1, view.wallCount / 99);
+    const horizon = profile.horizon + (profile.lateHorizon - profile.horizon) * late;
+    const turns = Math.max(0.4, draws * horizon + (options.extraDraws ?? 0));
     const drawRate = turns / unseen;
     const claimRate = 3 * DISCARD_SHARE * drawRate;
     this.odds = oddsTable(drawRate, claimRate);
@@ -170,26 +172,46 @@ export class Evaluator {
 
   /** Worth of a rack: all plans together, the best ones counting most. */
   score(have: Uint8Array, shortlist: Uint32Array): number {
-    const { focus } = this;
     let sum = 0;
-    for (let i = 0; i < shortlist.length; i++) {
-      const w = this.weigh(shortlist[i], have);
-      if (w > 0) sum += focus === 2 ? w * w : focus === 1 ? w : w ** focus;
-    }
-    return focus === 2 ? Math.sqrt(sum) : sum ** (1 / focus);
+    for (let i = 0; i < shortlist.length; i++) sum += this.raise(this.weigh(shortlist[i], have));
+    return this.lower(sum);
   }
 
   /** Score of the rack without one tile of each kind (by kind index); NaN for kinds not held. */
   withoutEach(have: Uint8Array, shortlist: Uint32Array): Float64Array {
-    const scores = new Float64Array(KIND_COUNT).fill(NaN);
+    const { start, kind, low, high } = this.plans;
     const rack = have.slice();
-    for (let k = 0; k < KIND_COUNT; k++) {
-      if (have[k] === 0) continue;
-      rack[k]--;
-      scores[k] = this.score(rack, shortlist);
-      rack[k]++;
+    let sum = 0;
+    /** What the sum loses without the tile. Only plans that use the tile need another look. */
+    const loss = new Float64Array(KIND_COUNT);
+    for (let i = 0; i < shortlist.length; i++) {
+      const p = shortlist[i];
+      const w = this.raise(this.weigh(p, have));
+      if (w === 0) continue;
+      sum += w;
+      for (let e = start[p], end = start[p + 1]; e < end; e++) {
+        const k = kind[e];
+        if (have[k] === 0 || have[k] > low[e] + high[e]) continue;
+        rack[k]--;
+        loss[k] += w - this.raise(this.weigh(p, rack));
+        rack[k]++;
+      }
+      if (have[JOKER] > 0) {
+        rack[JOKER]--;
+        loss[JOKER] += w - this.raise(this.weigh(p, rack));
+        rack[JOKER]++;
+      }
     }
-    return scores;
+    return loss.map((l, k) => (have[k] === 0 ? NaN : this.lower(Math.max(0, sum - l))));
+  }
+
+  private raise(w: number): number {
+    const { focus } = this;
+    return w === 0 ? 0 : focus === 2 ? w * w : focus === 1 ? w : w ** focus;
+  }
+
+  private lower(sum: number): number {
+    return this.focus === 2 ? Math.sqrt(sum) : sum ** (1 / this.focus);
   }
 }
 
