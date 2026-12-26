@@ -350,6 +350,7 @@ export const FIXTURES = {
   // Ends
   won: () => build({ ...finished('claimed'), wall: 41 }),
   'won-drawn': () => build({ ...finished('drawn'), wall: 41 }),
+  'won-guest': () => build({ ...finished('bot'), wall: 41, snapshot: { canStartNextGame: false } }),
   lost: () => build({ ...finished('bot'), wall: 41 }),
   'wall-game': () => build({ ...finished('wall'), wall: 0 }),
 
@@ -368,6 +369,7 @@ export const FIXTURE_NAMES = Object.keys(FIXTURES) as FixtureName[];
 export function recapEvents(snapshot: TableSnapshot): GameEvent[] {
   const { discards, seats } = snapshot.table;
   const recent = discards.slice(-3).map((d, i): GameEvent => ({ seq: 100 + i, type: 'discarded', seat: d.by, tile: d.tile }));
-  const seat = ([0, 1, 2, 3] as const).find((s) => s !== snapshot.view?.seat && seats[s].exposures.length > 0) ?? 0;
+  const seat = ([0, 1, 2, 3] as const).find((s) => s !== snapshot.view?.seat && seats[s].exposures.length > 0);
+  if (seat === undefined) return recent;
   return [...recent.slice(0, 1), { seq: 200, type: 'exposed', seat, exposure: seats[seat].exposures[0] }, ...recent.slice(1)];
 }

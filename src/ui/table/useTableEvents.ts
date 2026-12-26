@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { TileId } from '../../core';
+import type { PassDirection, TileId } from '../../core';
 import type { Claim, GameEvent } from '../../engine/types';
 import type { TableClient, TableUpdate } from '../../session/types';
 import { playSound, vibrate } from '../feedback';
@@ -23,6 +23,8 @@ export interface TableEvents {
   dismissRecap: () => void;
   /** Tiles the viewer got in the last Charleston or courtesy pass. */
   received: ReadonlySet<TileId>;
+  /** The last completed pass, for the animation. */
+  passed: { seq: number; direction: PassDirection } | null;
   /** Remember what the viewer claimed, to explain it if they lose the tile. */
   noteClaim: (claim: Claim) => void;
 }
@@ -52,6 +54,7 @@ export function useTableEvents(client: TableClient): TableEvents {
   const [log, setLog] = useState<readonly LogLine[]>([]);
   const [recap, setRecap] = useState<readonly LogLine[]>([]);
   const [received, setReceived] = useState(NONE);
+  const [passed, setPassed] = useState<TableEvents['passed']>(null);
   const claimed = useRef<Claim | null>(null);
 
   useEffect(
@@ -77,12 +80,17 @@ export function useTableEvents(client: TableClient): TableEvents {
 
         for (const event of events) {
           if (event.type === 'charlestonPassed' || event.type === 'courtesyPassed') {
+            setPassed({ seq: event.seq, direction: event.type === 'charlestonPassed' ? event.direction : 'across' });
             setReceived(new Set(seat !== null ? (event.received[seat] ?? []) : []));
           } else if (event.type === 'discarded' || event.type === 'dealt') setReceived(NONE);
         }
 
         if (isRecap) {
-          setRecap(lines.filter((line) => line.major || lines.length <= RECAP_LINES).slice(-RECAP_LINES));
+          // Several lines get a card above the rack. One line fits in a toast, unless the table shows it anyway.
+          const told = lines.filter((line) => line.major || lines.length <= RECAP_LINES).slice(-RECAP_LINES);
+          setRecap(told.length > 1 ? told : []);
+          const only = told.length === 1 && events.find((event) => event.seq === told[0].seq);
+          if (only && isToastWorthy(only)) toast(told[0].text, { durationMs: 4000 });
           return;
         }
         if (snapshot.view === null) setRecap([]);
@@ -90,9 +98,10 @@ export function useTableEvents(client: TableClient): TableEvents {
         for (const event of events) {
           const lost = claimed.current && snapshot.view && describeLostClaim(claimed.current, snapshot.view.seat, event, names);
           if (lost) toast(lost, { tone: 'warn', durationMs: 5000 });
-          else if (isToastWorthy(event)) {
+          // During a handoff the next player gets a recap instead.
+          else if (isToastWorthy(event) && !snapshot.handoff) {
             const text = describeEvent(event, names);
-            const mine = 'seat' in event && event.seat === snapshot.view?.seat && event.type !== 'handDead';
+            const mine = 'seat' in event && event.seat === snapshot.view?.seat;
             if (text && !mine) toast(text, { tone: event.type === 'handDead' ? 'warn' : 'info' });
           }
           if (event.type === 'exposed' || event.type === 'drew' || event.type === 'gameOver') claimed.current = null;
@@ -114,6 +123,7 @@ export function useTableEvents(client: TableClient): TableEvents {
     recap,
     dismissRecap: () => setRecap([]),
     received,
+    passed,
     noteClaim: (claim) => {
       claimed.current = claim;
     },

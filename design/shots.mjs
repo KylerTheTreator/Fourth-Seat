@@ -12,6 +12,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   for (const query of queries) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(scale), hasTouch: true });
+    page.setDefaultNavigationTimeout(90000);
     page.on('pageerror', (e) => console.log('ERROR', query, e.message));
     page.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', query, m.text()));
     await page.goto(`${base}/design/gallery.html?state=${query}`);

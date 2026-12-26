@@ -32,7 +32,7 @@ export function CallPrompt({ call }: { call: CallState }) {
       </div>
       {options.length > 0 ? (
         <>
-          <div className="tbl-options" role="radiogroup" aria-label="Group to expose">
+          <div className="tbl-options" data-anchor="call-options" role="radiogroup" aria-label="Group to expose">
             {options.map((option) => (
               <button
                 key={option.size}
@@ -51,12 +51,14 @@ export function CallPrompt({ call }: { call: CallState }) {
               </button>
             ))}
           </div>
-          <p className="tbl-prompt-note">
-            {current && !current.fitsCard
+          <p className={call.risk ? 'tbl-prompt-note is-warn' : 'tbl-prompt-note'}>
+            {call.risk === 'no-hand'
               ? 'Careful: this group fits no hand on the card'
-              : current
-                ? 'Tap your tiles to change what goes down'
-                : 'Tap matching tiles or jokers to make a group'}
+              : call.risk === 'jokers'
+                ? `Careful: this needs ${current!.jokers === 1 ? 'a joker' : `${current!.jokers} jokers`}, or your hand is dead`
+                : current
+                  ? 'Tap your tiles to change what goes down'
+                  : 'Tap matching tiles or jokers to make a group'}
           </p>
         </>
       ) : (

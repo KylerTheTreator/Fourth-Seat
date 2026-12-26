@@ -69,6 +69,15 @@ export function optionForTiles(options: readonly ExposureOption[], tiles: readon
   return tiles.every((id) => kindOf(id) === option.kind || kindOf(id) === 'J') ? option : null;
 }
 
+/**
+ * Would this exposure kill the caller's hand (R10.5)? 'no-hand': whatever the mix. 'jokers': only because it uses fewer
+ * jokers than `option.jokers`. The engine works both out; this only compares.
+ */
+export function claimRisk(option: ExposureOption, tiles: readonly TileId[]): 'no-hand' | 'jokers' | null {
+  if (!option.fitsCard) return 'no-hand';
+  return tiles.filter((id) => kindOf(id) === 'J').length < option.jokers ? 'jokers' : null;
+}
+
 /** Rack tiles that may join an exposure of the current discard. */
 export function claimableTiles(options: readonly ExposureOption[], rack: readonly TileId[]): TileId[] {
   if (options.length === 0) return [];

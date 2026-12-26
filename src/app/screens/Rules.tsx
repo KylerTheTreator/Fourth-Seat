@@ -1,24 +1,48 @@
 /** Plain-language summary of docs/RULES.md. Keep the two in step. */
 import type { ReactNode } from 'react';
+import type { TileKind } from '../../core';
 import { href } from '../../shared';
+import { Icon, Tile } from '../../ui';
+import { LinkRow } from '../components/parts';
 import { Screen } from '../components/Screen';
 import './Rules.css';
 
 function Topic({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details className="app-card app-rules" open={open}>
-      <summary>{title}</summary>
-      {children}
+    <details className="app-panel app-fold" open={open}>
+      <summary>
+        <span className="ui-row-text">
+          <b>{title}</b>
+        </span>
+        <Icon name="chevron" className="ui-row-go" />
+      </summary>
+      <div className="app-prose">{children}</div>
     </details>
+  );
+}
+
+/** Examples beside the words that name them. */
+function Tiles({ kinds }: { kinds: TileKind[] }) {
+  return (
+    <span className="app-tiles" aria-hidden="true">
+      {kinds.map((kind) => (
+        <Tile key={kind} kind={kind} size="sm" />
+      ))}
+    </span>
   );
 }
 
 export function Rules() {
   return (
     <Screen title="Rules">
-      <p>
-        New to the game? The <a href={href({ name: 'tutorial' })}>tutorial</a> teaches it by playing.
-      </p>
+      <div className="app-panel">
+        <LinkRow
+          icon="play"
+          title="New to the game?"
+          hint="The tutorial teaches it by playing"
+          href={href({ name: 'tutorial' })}
+        />
+      </div>
 
       <Topic title="The goal" open>
         <p>
@@ -28,22 +52,27 @@ export function Rules() {
       </Topic>
 
       <Topic title="The tiles">
-        <p>152 tiles:</p>
-        <ul>
+        <p>152 tiles in the set:</p>
+        <ul className="app-tileset">
           <li>
+            <Tiles kinds={['1B', '5B', '3C', '7C', '2D', '8D']} />
             <strong>Bams, Craks, Dots</strong>: numbers 1–9, four of each.
           </li>
           <li>
+            <Tiles kinds={['N', 'E', 'W', 'S']} />
             <strong>Winds</strong> (North, East, West, South): four of each.
           </li>
           <li>
+            <Tiles kinds={['GD', 'RD', 'WD']} />
             <strong>Dragons</strong>: Green, Red and White (“Soap”), four of each. Green goes with Bams, Red with Craks,
             Soap with Dots. Soap is also the <strong>zero</strong> in year hands.
           </li>
           <li>
+            <Tiles kinds={['F']} />
             <strong>8 Flowers</strong>, all alike.
           </li>
           <li>
+            <Tiles kinds={['J']} />
             <strong>8 Jokers</strong>.
           </li>
         </ul>
@@ -81,7 +110,7 @@ export function Rules() {
           <span className="app-compass-across">Across</span>
           <span className="app-compass-left">Left</span>
           <span className="app-compass-arrows" aria-hidden="true">
-            ↻
+            ↺
           </span>
           <span className="app-compass-right">Right</span>
           <span className="app-compass-you">You</span>

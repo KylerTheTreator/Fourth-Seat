@@ -1,7 +1,7 @@
 /**
  * Dev gallery, served by `npm run dev` at /design/gallery.html. Without parameters: an index of every state.
  *   ?state=turn        one fixture        ?state=kit    the UI kit
- *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &bots=real)
+ *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &house for every house rule)
  *   &theme=dark &legible &labels=off &motion=off &coach &open=menu|settings|rules|log|card|swap (opens that sheet)
  */
 import { StrictMode, useEffect, useState } from 'react';
@@ -60,7 +60,7 @@ function Demo({ state }: { state: FixtureName | 'live' }) {
           people: Number(params.get('people') ?? 1),
           speed: (params.get('speed') as 'fast' | null) ?? 'normal',
           seed: params.get('seed') ?? 'gallery',
-          realBots: params.get('bots') === 'real',
+          rules: params.has('house') ? { blanks: 4, hotWall: true, atomic: true, mahjongMode: 'strict', deadHandMode: 'manual' } : undefined,
         })
       : createMockClient(FIXTURES[state]()),
   );

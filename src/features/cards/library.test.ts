@@ -33,6 +33,7 @@ describe('libraryReducer', () => {
     expect(copy.name).toBe('Mine copy (2)');
     expect(copy.hands).toEqual(user.hands);
     expect(copy.hands).not.toBe(user.hands);
+    expect(copyCard(BUNDLED_CARDS[0], []).author).toBeUndefined();
     expect(uniqueName('  ', [])).toBe('Untitled card');
   });
 });

@@ -20,7 +20,9 @@ export function listNames(names: readonly string[]): string {
 
 /** "Your" / "Ruth's". */
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);
-/** The same inside a sentence. */
+/** A name inside a sentence. */
+const who = (name: string): string => (name === 'You' ? 'you' : name);
+/** "your" / "Ruth's", inside a sentence. */
 const whose = (name: string): string => (name === 'You' ? 'your' : `${name}’s`);
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -40,7 +42,7 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
     case 'drew':
       return null;
     case 'blindRefused':
-      return `Everyone passed blind, so ${names[event.seat] === 'You' ? 'you' : names[event.seat]} must pass three own tiles`;
+      return `Everyone passed blind, so ${who(names[event.seat])} must pass three own tiles`;
     case 'charlestonPassed': {
       const blind = event.blind.reduce((sum, n) => sum + n, 0);
       return `Everyone passed three tiles ${event.direction}${blind ? `, ${blind} of them blind` : ''}`;
@@ -49,12 +51,14 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
       return `${listNames(event.by.map((seat) => names[seat]))} stopped the Charleston`;
     case 'charlestonContinued':
       return 'Everyone agreed to a second Charleston';
-    case 'courtesyPassed':
-      return `Courtesy pass: ${event.counts[0]} between ${names[0]} and ${names[2]}, ${event.counts[1]} between ${names[1]} and ${names[3]}`;
+    case 'courtesyPassed': {
+      const pair = (a: Seat, b: Seat) => `${who(names[a])} and ${who(names[b])} traded ${event.counts[a] || 'nothing'}`;
+      return `Courtesy pass: ${pair(0, 2)}, ${pair(1, 3)}`;
+    }
     case 'discarded':
       return `${names[event.seat]} discarded ${tileName(event.tile)}`;
     case 'exposed':
-      return `${names[event.seat]} called ${kindName(event.exposure.kind)} from ${names[event.exposure.from] === 'You' ? 'you' : names[event.exposure.from]} for a ${lower(GROUP_NAMES[event.exposure.tiles.length] ?? 'group')}`;
+      return `${names[event.seat]} called ${kindName(event.exposure.kind)} from ${who(names[event.exposure.from])} for a ${lower(GROUP_NAMES[event.exposure.tiles.length] ?? 'group')}`;
     case 'jokerExchanged':
       return `${names[event.seat]} swapped ${tileName(event.tile)} for a joker in ${event.seat === event.owner ? 'an own group' : `${whose(names[event.owner])} group`}`;
     case 'blankExchanged':
@@ -64,7 +68,7 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
     case 'challenged':
       return event.upheld
         ? `${names[event.seat]} called ${whose(names[event.target])} hand dead`
-        : `${names[event.seat]} challenged ${names[event.target] === 'You' ? 'you' : names[event.target]}, but the hand is fine`;
+        : `${names[event.seat]} challenged ${who(names[event.target])}, but the hand is fine`;
     case 'gameOver':
       return event.result.type === 'mahjong' ? `Mahjong! ${names[event.result.winner]} won` : 'Wall game: nobody won';
   }
