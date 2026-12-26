@@ -1,15 +1,24 @@
 /** Pure edits to a whole card: hands and sections. */
-import type { Card, CardHand } from '../../card';
-import { randomId } from './library';
+import type { Card, CardHand, CardSection } from '../../card';
+import { toDraft } from './handDraft';
+import { randomId } from './ids';
 import { LIMITS } from './shape';
 
-export const emptyHand = (section: string, like?: CardHand): CardHand => ({
-  id: randomId('h-'),
-  section,
-  groups: [],
-  value: like?.value ?? 25,
-  concealed: like?.concealed ?? false,
-});
+/** A blank hand. Points and X/C carry over from `like` (the hand before it), else they are the usual ones. */
+export function emptyHand(section: CardSection, like?: CardHand): CardHand {
+  const pairs = /single|pair/i.test(section.name);
+  return {
+    id: randomId('h-'),
+    section: section.id,
+    groups: [],
+    value: like?.value ?? (pairs ? 50 : 25),
+    concealed: like?.concealed ?? pairs,
+  };
+}
+
+/** Whether a blank hand should start with "any numbers" on: like the hand before it, or by the kind of section. */
+export const startsWithAnyNumbers = (section: CardSection | undefined, before?: CardHand): boolean =>
+  before ? toDraft(before).anyNumbers : /\blike\b|\bruns?\b|consecutive|quint/i.test(section?.name ?? '');
 
 export const handsIn = (card: Card, section: string): CardHand[] => card.hands.filter((h) => h.section === section);
 
@@ -29,6 +38,13 @@ export function updateHand(card: Card, hand: CardHand): Card {
 
 export function removeHand(card: Card, id: string): Card {
   return { ...card, hands: card.hands.filter((h) => h.id !== id) };
+}
+
+/** Another section for a hand; it goes to the end of it. */
+export function moveToSection(card: Card, id: string, section: string): Card {
+  const hand = card.hands.find((h) => h.id === id);
+  if (!hand || hand.section === section) return card;
+  return addHand(removeHand(card, id), { ...hand, section });
 }
 
 /** A copy right after the original, for "-or-" variants. */

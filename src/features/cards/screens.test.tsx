@@ -6,6 +6,8 @@ import { EXAMPLE_CARD } from '../../card/fixtures';
 import { CardSheet, CardView } from '../../ui';
 import { HandEditor } from './HandEditor';
 import { ShareDialog } from './ShareDialog';
+import { SyntaxHelp } from './SyntaxHelp';
+import { TextSheet } from './TextSheet';
 import { CardEditorScreen, CardLibraryScreen, ImportCardScreen } from './index';
 
 const noop = () => {};
@@ -33,10 +35,15 @@ describe('card view', () => {
 });
 
 describe('screens', () => {
+  it('draws the text editor and its help', () => {
+    const out = text(renderToStaticMarkup(<TextSheet card={EXAMPLE_CARD} draft={null} onDraft={noop} onApply={noop} onClose={noop} />));
+    expect(out).toContain('NEWS');
+    expect(text(renderToStaticMarkup(<SyntaxHelp open onClose={noop} />))).toContain('[any odd]');
+  });
   it('lists the bundled cards', () => {
     const out = text(renderToStaticMarkup(<CardLibraryScreen />));
     expect(out).toContain(BUNDLED_CARDS[0].name);
-    expect(out).toContain('New card');
+    expect(out).toContain('Type in a card');
   });
   it('opens a new card, a bundled copy and a missing card', () => {
     vi.stubGlobal('location', { hash: '' });
@@ -60,6 +67,8 @@ describe('screens', () => {
             onChange={noop}
             onList={noop}
             onNext={noop}
+            onInsert={noop}
+            onSection={noop}
             onDuplicate={noop}
             onMove={noop}
             onDelete={noop}
@@ -72,7 +81,7 @@ describe('screens', () => {
   });
   it('draws import and share', () => {
     vi.stubGlobal('location', { href: 'https://example.test/#/cards' });
-    expect(text(renderToStaticMarkup(<ImportCardScreen code="" />))).toContain('Paste a card link or code');
+    expect(text(renderToStaticMarkup(<ImportCardScreen code="" />))).toContain('Paste a card link');
     expect(text(renderToStaticMarkup(<ShareDialog card={EXAMPLE_CARD} onClose={noop} />))).toContain('Copy link');
     vi.unstubAllGlobals();
   });

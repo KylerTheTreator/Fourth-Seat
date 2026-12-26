@@ -25,6 +25,25 @@ export interface CardViewProps {
   expandable?: boolean;
 }
 
+/** A hand as 14 tiles, one cluster per group; missing ones faded. Nothing for a hand that cannot be built. */
+export function HandTiles({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysis }) {
+  const laid = laidOutHand(hand, analysis);
+  if (!laid.length) return null;
+  return (
+    <div className="cv-tiles" role="group" aria-label={analysis?.possible ? 'Your tiles for this hand' : 'Example tiles'}>
+      {laid.map((group, i) => (
+        <span key={i} className={hand.groups[i]?.joined ? 'cv-tile-group cv-joined' : 'cv-tile-group'}>
+          {group.map((tile, j) => (
+            <span key={j} className={tile.missing ? 'cv-need' : undefined}>
+              <Tile kind={tile.kind} size="xs" flat hint={tile.missing ? 'needed' : undefined} />
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The coloured notation of one hand, e.g. FF 2222 44 6666 88. */
 export function HandNotationLine({ hand }: { hand: CardHand }) {
   return (
@@ -46,26 +65,13 @@ const BLOCKED: Record<NonNullable<HandAnalysis['blockedBy']>, string> = {
 };
 
 function HandDetail({ hand, analysis }: { hand: CardHand; analysis?: HandAnalysis }) {
-  const laid = laidOutHand(hand, analysis);
   const jokers = hand.groups.some((g) => g.size >= 3);
   return (
     <div className="cv-detail">
       {analysis?.blockedBy && <p>{BLOCKED[analysis.blockedBy]}</p>}
-      {laid.length > 0 && (
-        <div className="cv-tiles" aria-label={analysis?.possible ? 'Your tiles for this hand' : 'Example tiles'}>
-          {laid.map((group, i) => (
-            <span key={i} className="cv-tile-group">
-              {group.map((tile, j) => (
-                <span key={j} className={tile.missing ? 'cv-need' : undefined} title={tile.missing ? 'Needed' : undefined}>
-                  <Tile kind={tile.kind} size="xs" />
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
-      )}
+      <HandTiles hand={hand} analysis={analysis} />
       <p>
-        {analysis?.possible ? 'Faded tiles are still needed.' : 'One example; colours stand for suits.'}{' '}
+        {analysis?.possible ? 'Faded tiles are still needed.' : 'One example of this hand.'}{' '}
         {hand.concealed ? 'Concealed: call only for Mahjong.' : 'Exposed: you may call for groups.'}{' '}
         {jokers ? 'Jokers can fill groups of 3 or more.' : 'No jokers.'}
       </p>
