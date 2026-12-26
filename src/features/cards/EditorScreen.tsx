@@ -1,5 +1,5 @@
 /** Whole-card editing: details, sections and the list of hands. One hand at a time opens in HandEditor. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BUNDLED_CARDS, handNote } from '../../card';
 import type { Card, CardHand, CardSection } from '../../card';
 import { href, parseHash } from '../../shared';
@@ -76,7 +76,9 @@ function Editor({ initial }: { initial: Card }) {
   const [typing, setTyping] = useState(false);
   const [textDraft, setTextDraft] = useState<string | null>(null);
   const lastTag = useRef<string | null>(null);
-  const warnings = useMemo(() => cardWarnings(card), [card]);
+  // The whole-card check may lag behind the keys.
+  const settled = useDeferredValue(card);
+  const warnings = useMemo(() => cardWarnings(settled), [settled]);
 
   // Back on the list, stay at the hand that was just edited instead of the top of a long card.
   const [lastHand, setLastHand] = useState<string | null>(handId);
@@ -172,6 +174,7 @@ function Editor({ initial }: { initial: Card }) {
   useEffect(() => {
     const listen = () => onPop.current();
     window.addEventListener('popstate', listen);
+    listen(); // Back may have been pressed while the page was loading.
     return () => window.removeEventListener('popstate', listen);
   }, []);
 

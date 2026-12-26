@@ -172,6 +172,7 @@ try {
   await tap('More points');
   await tap('New hand');
   await page.reload();
+  await page.waitForSelector('.cards-screen');
   check('reload comes back to the open hand', await page.getByRole('heading', { name: 'Hand 3 · 2468' }).isVisible());
   await page.goBack();
   await page.waitForSelector('.cards-section');
