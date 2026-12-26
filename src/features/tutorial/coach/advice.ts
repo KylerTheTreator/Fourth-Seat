@@ -1,10 +1,11 @@
 /** One position in, one piece of advice out. Pure: what happened before is CoachMemory's business (memory.ts). */
 import { analyzeCard, findWinningHands, handText, handsMatchingExposures, winningTiles } from '../../../card';
-import type { Card, HandAnalysis } from '../../../card';
+import type { Card, CardHand, HandAnalysis, WinMatch } from '../../../card';
 import { kindName, kindOf } from '../../../core';
 import type { Seat, TileId, TileKind } from '../../../core';
 import type { ExposureOption, LegalAction, SeatAction, SeatView } from '../../../engine';
-import { asGroup, bestDistance, handById, leastUseful, read, spareTiles } from './read';
+import { ATOMIC_HAND_ID } from '../../../engine';
+import { asGroup, bestDistance, handById, leastUseful, planOf, read, spareTiles } from './read';
 import type { Reading } from './read';
 
 export interface Hint {
@@ -18,6 +19,8 @@ export interface Hint {
 
 export interface Target {
   handId: string;
+  /** The hand with the numbers and winds you are collecting. */
+  plan: CardHand;
   /** 'FFF 22 444 66 8888' */
   name: string;
   away: number;
@@ -54,21 +57,26 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 export function needsText(t: HandAnalysis): string {
   const total = new Map<TileKind, number>();
   for (const n of t.needed) total.set(n.kind, (total.get(n.kind) ?? 0) + n.count);
-  const parts = [...total].map(([kind, n]) => (n === 1 ? a(kind) : `${NUMBER_WORDS[n] ?? n} ${kindName(kind)}${kind === 'F' ? 's' : ''}`));
+  const parts = [...total].map(([kind, n]) => (n === 1 ? a(kind) : `${NUMBER_WORDS[n] ?? n} ${kindName(kind).replace(/(Flower|Dragon|Bam|Crak|Dot|Joker)$/, '$1s')}`));
   return parts.length <= 4 ? list(parts) : `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more`;
 }
 
-const nameOfHand = (card: Card, id: string): string => {
-  const hand = handById(card, id);
-  return hand ? handText(hand) : 'your hand';
+const planFor = (card: Card, t: HandAnalysis): CardHand => planOf(handById(card, t.handId)!, t.variant!.groups);
+/** 'FF 555 666 777 888': as printed, with the player's own numbers and winds. */
+export const nameOfPlan = (card: Card, t: HandAnalysis): string => handText(planFor(card, t));
+export const nameOfWin = (card: Card, win: WinMatch): string => {
+  const hand = handById(card, win.handId);
+  return hand ? handText(planOf(hand, win.groups)) : win.handId === ATOMIC_HAND_ID ? 'Seven pairs' : 'Your hand';
 };
+/** Rack and exposed groups together: 13 between turns, 14 with a tile too many. */
+export const tilesHeld = (r: Reading): number => r.exposures.reduce((n, e) => n + e.size, r.tiles.length);
 export const targetOf = (card: Card, t: HandAnalysis): Target => ({
-  handId: t.handId, name: nameOfHand(card, t.handId), away: t.distance, concealed: t.concealed, value: t.value, needs: needsText(t),
+  handId: t.handId, plan: planFor(card, t), name: nameOfPlan(card, t), away: t.distance, concealed: t.concealed, value: t.value, needs: needsText(t),
 });
 
 /** Which hands of the plan a tile serves, for "Why?". */
 function usesOf(r: Reading, kind: TileKind): string[] {
-  return r.targets.filter((t) => t.keep.includes(kind)).map((t) => nameOfHand(r.card, t.handId));
+  return r.targets.filter((t) => t.keep.includes(kind)).map((t) => nameOfPlan(r.card, t));
 }
 
 // ───────────────────────────── Advice
@@ -110,24 +118,25 @@ export function standing(r: Reading): Hint {
     };
   }
   const { card } = r;
-  const name = nameOfHand(card, first.handId);
-  if (first.distance === 1 && r.tiles.length % 3 !== 2) {
+  const name = nameOfPlan(card, first);
+  if (first.distance === 1 && tilesHeld(r) === 13) {
     const wins = winningTiles(card, r.tiles, r.exposures).filter((k) => k !== 'J');
     if (wins.length > 0) {
       const text = wins.length <= 4 ? list(wins.map(a), 'or') : 'any tile your hand still needs';
-      return { id: 'H4', tone: 'good', text: `One away! Watch for ${text}.`, why: `That completes ${name}, worth ${first.value}. You can claim it from any discard, whoever’s turn it is.` };
+      return { id: 'H4', tone: 'good', text: `One away! Watch for ${text}.`, why: `Your closest hand is ${name}, worth ${first.value}. You can call a winning tile from any discard, whoever’s turn it is.` };
     }
   }
   if (first.distance <= 3 && first.distance > 0) {
     return {
       id: 'H3', tone: 'tip', text: `You are ${first.distance} away from ${name}. You need ${needsText(first)}.`,
-      why: first.concealed ? 'This hand is concealed: only call the tile that wins.' : 'You may call a discard when it completes a group of 3 or more.',
+      why: first.distance === 1 ? 'The tile that completes your hand can be called from any discard, even for a single or a pair.'
+        : first.concealed ? 'This hand is concealed: only call the tile that wins.' : 'You may call a discard when it completes a group of 3 or more.',
     };
   }
   return {
     id: 'H1', tone: 'tip',
     text: second
-      ? `Best bets: ${name} (${first.distance} away), then ${nameOfHand(card, second.handId)} (${second.distance} away).`
+      ? `Best bets: ${name} (${first.distance} away), then ${nameOfPlan(card, second)} (${second.distance} away).`
       : `Best bet: ${name} (${first.distance} away).`,
     why: `For ${name} you still need ${needsText(first)}.`,
   };
@@ -139,7 +148,7 @@ function whyPass(r: Reading, tiles: readonly TileId[]): string {
   const top = r.targets[0];
   if (!top) return 'Nothing on the card is close, so any tile will do.';
   const used = tiles.filter((t) => usesOf(r, kindOf(t)).length > 0);
-  const close = `You are closest to ${nameOfHand(r.card, top.handId)} (${top.distance} away).`;
+  const close = `You are closest to ${nameOfPlan(r.card, top)} (${top.distance} away).`;
   return used.length === 0
     ? `${close} None of your best hands uses these.`
     : `${close} You have no better tiles to spare, though ${tileList(used)} could still help.`;
@@ -153,7 +162,7 @@ function advisePass(r: Reading, legal: Extract<LegalAction, { type: 'pass' }>, d
     return done(
       {
         id: 'CH6', tone: 'tip',
-        text: spare.length === 0 ? 'No spare tiles? Pass 3 blind.' : `Only ${plural(spare.length, 'spare tile')}: ${tileList(spare)}? Pass ${blind} blind.`,
+        text: spare.length === 0 ? 'No spare tiles? Pass 3 blind.' : `Only ${plural(spare.length, 'spare tile')}: ${tileList(spare)}. Pass ${blind} blind.`,
         why: 'On this pass you may send on incoming tiles without looking, so you keep the ones you need.',
       },
       { type: 'pass', seat, tiles: spare, blind },
@@ -170,18 +179,18 @@ function advisePass(r: Reading, legal: Extract<LegalAction, { type: 'pass' }>, d
 
 function adviseVote(r: Reading, done: Done): Advice {
   const away = r.targets[0]?.distance ?? 14;
-  const name = r.targets[0] ? nameOfHand(r.card, r.targets[0].handId) : '';
+  const name = r.targets[0] ? nameOfPlan(r.card, r.targets[0]) : '';
   const vote = (stop: boolean): SeatAction => ({ type: 'charlestonVote', seat: r.view.seat, stop });
   if (away <= 6) {
     return done(
-      { id: 'CH7', tone: 'good', text: 'Your hand is shaping up. Stopping the Charleston is a good idea.', why: `You are ${away} away from ${name}. Another Charleston would make you give up tiles you want, and help the others.` },
+      { id: 'CH7', tone: 'good', text: 'Your hand is shaping up nicely. Stop here.', why: `You are ${away} away from ${name}. Another Charleston would make you give up tiles you want, and help the others.` },
       vote(true),
     );
   }
   return done(
     {
       id: 'CH8', tone: 'tip',
-      text: away >= 9 ? 'Still scattered? Continuing gives you more chances.' : 'It’s close, but three more passes could help. Continue.',
+      text: away >= 9 ? 'Still scattered? Go again for more chances.' : 'It’s a close call, but three more passes could help. Go again.',
       why: `You are ${away} away from your best hand. New tiles can only help while you have some to spare.`,
     },
     vote(false),
@@ -193,10 +202,10 @@ function adviseCourtesy(r: Reading, legal: Extract<LegalAction, { type: 'courtes
   const n = spare.length;
   return done(
     n === 0
-      ? { id: 'CH9', tone: 'tip', text: 'Every tile helps you. Ask for 0.', why: 'The courtesy pass is optional. The lower of the two numbers counts.' }
+      ? { id: 'CH9', tone: 'tip', text: 'Every tile helps you. Offer nothing.', why: 'The courtesy pass is optional. You only trade as many tiles as the smaller offer.' }
       : {
-          id: 'CH9', tone: 'tip', text: `You have ${plural(n, 'tile')} you don’t need: ${tileList(spare)}. Ask for ${n}.`,
-          why: 'You and the player across swap the lower of your two numbers, so asking for more costs nothing.',
+          id: 'CH9', tone: 'tip', text: `You have ${plural(n, 'tile')} you don’t need: ${tileList(spare)}. Offer ${n}.`,
+          why: 'You trade as many tiles as the smaller offer, so offering more costs nothing.',
         },
     { type: 'courtesy', seat: r.view.seat, tiles: spare },
     spare,
@@ -211,7 +220,7 @@ function adviseTurn(r: Reading, allowed: readonly TileId[], nameOf: NameOf, done
   const wins = find(view, 'mahjong')?.matches ?? [];
   if (wins.length > 0) {
     return done(
-      { id: 'K1', tone: 'good', text: `That’s Mahjong! ${nameOfHand(card, wins[0].handId)}, worth ${wins[0].value}.`, why: 'All 14 tiles fit this hand. Declare it before you discard!' },
+      { id: 'K1', tone: 'good', text: `That’s Mahjong! ${nameOfWin(card, wins[0])}, worth ${wins[0].value}.`, why: 'All 14 tiles fit this hand. Declare it before you discard!' },
       { type: 'mahjong', seat },
     );
   }
@@ -224,7 +233,7 @@ function adviseTurn(r: Reading, allowed: readonly TileId[], nameOf: NameOf, done
     return done(
       completes
         ? { id: 'J2', tone: 'good', text: 'Swap for that Joker and you have Mahjong!', why: `Your ${kindName(kind)} takes the Joker’s place in ${whose} group, and the Joker completes your hand.` }
-        : { id: 'J1', tone: 'good', text: `You could swap your ${kindName(kind)} for ${whose} Joker!`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
+        : { id: 'J1', tone: 'good', text: `Don’t discard your ${kindName(kind)}: swap it for ${whose} Joker. Tap the Swap button.`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
       { type: 'exchangeJoker', seat, tile: option.tile, owner: option.owner, exposureId: option.exposureId },
       [option.tile],
     );
@@ -238,12 +247,12 @@ function adviseTurn(r: Reading, allowed: readonly TileId[], nameOf: NameOf, done
   const name = kindName(kind);
   if (defend) {
     return done(
-      { id: 'D6', tone: 'warn', text: `Winning looks tough. Play safe: throw ${article(name)}.`, why: `You are ${away} away with ${view.wallCount} tiles left. ${riskReason(r, kind, nameOf)}` },
+      { id: 'D6', tone: 'warn', text: `Winning looks tough. Play safe: discard ${article(name)}.`, why: `You are ${away} away with ${view.wallCount} tiles left. ${riskReason(r, kind, nameOf)}` },
       action, [tile],
     );
   }
   const uses = usesOf(r, kind);
-  const plan = targets[0] ? ` You are ${away} away from ${nameOfHand(card, targets[0].handId)}.` : '';
+  const plan = targets[0] ? ` You are ${away} away from ${nameOfPlan(card, targets[0])}.` : '';
   return done(
     uses.length === 0
       ? { id: 'D1', tone: 'tip', text: `Suggest discarding ${article(name)}: none of your best hands needs it.`, why: `${riskReason(r, kind, nameOf)}${plan}` }
@@ -260,12 +269,12 @@ export function riskReason(r: Reading, kind: TileKind, nameOf: NameOf): string {
     case 'high':
     case 'medium': {
       const threat = r.threats.find((t) => t.wants.has(kind));
-      return threat ? `Careful: ${nameOf(threat.seat)} might want it.` : `No ${name} has been thrown yet, so someone might be collecting it.`;
+      return threat ? `Careful: ${nameOf(threat.seat)} might want it.` : `No ${name} has been discarded yet, so someone might be collecting it.`;
     }
     case 'safe':
       return r.view.discards.some((d) => kindOf(d.tile) === kind)
-        ? `${name} has been thrown before, so probably nobody wants it.`
-        : `Every ${name} is in sight, so nobody can use it.`;
+        ? `${name} has been discarded before, so probably nobody wants it.`
+        : `You can see every other ${name}, so it is unlikely that anyone is waiting for it.`;
     case 'low':
       return `Nobody has shown any interest in ${name} so far.`;
   }
@@ -298,6 +307,9 @@ function bestExchange(r: Reading): { option: ExchangeOption; wins: boolean } | n
 
 // ───────────────────────────── Calling
 
+/** As on the buttons of the call panel. */
+const GROUPS: Record<number, string> = { 3: 'Pung', 4: 'Kong', 5: 'Quint', 6: 'Sextet' };
+
 function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>, done: Done): Advice {
   const { view, card, targets } = r;
   const { seat } = view;
@@ -306,7 +318,7 @@ function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>,
   const wins = legal.mahjong ?? [];
   if (wins.length > 0) {
     return done(
-      { id: 'K1', tone: 'good', text: `That’s Mahjong! ${nameOfHand(card, wins[0].handId)}, worth ${wins[0].value}.`, why: `This ${kindName(kind)} completes your hand. Mahjong beats every other call.` },
+      { id: 'K1', tone: 'good', text: `That’s Mahjong! ${nameOfWin(card, wins[0])}, worth ${wins[0].value}.`, why: `This ${kindName(kind)} completes your hand. Mahjong beats any call for a group.` },
       { type: 'claim', seat, claim: { type: 'mahjong' } },
     );
   }
@@ -328,10 +340,10 @@ function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>,
   const [best, second] = usable.map(rate).sort((x, y) => x.away - y.away || x.o.jokers - y.o.jokers || y.o.size - x.o.size);
   if (best && best.away < before) {
     const after = analyzeAfter(r, best.o);
-    const hand = after ? nameOfHand(card, after.handId) : 'a hand';
+    const hand = after?.name ?? 'a hand';
     if (best.away >= 5) {
       return done(
-        { id: 'K5', tone: 'tip', text: 'You can call, but exposing early tips your plan. Maybe wait.', why: `It would leave you ${best.away} away from ${hand}, and tied to hands with this group.` },
+        { id: 'K5', tone: 'tip', text: 'You can call, but exposing early gives away your plan. Maybe wait.', why: `It would leave you ${best.away} away from ${hand}, and tied to hands with this group.` },
         pass,
       );
     }
@@ -340,8 +352,8 @@ function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>,
     const savesJoker = best.o.jokers === 0 && second !== undefined && second.away === best.away && second.o.jokers > 0;
     return done(
       savesJoker
-        ? { id: 'K6', tone: 'good', text: `Call it! Use your real ${kindName(kind)}s and keep the Joker.`, why }
-        : { id: 'K2', tone: 'good', text: `Calling this gets you closer to ${hand}.`, why },
+        ? { id: 'K6', tone: 'good', text: `Call a ${GROUPS[best.o.size]}! Use your real ${kindName(kind)}s and keep the Joker.`, why }
+        : { id: 'K2', tone: 'good', text: `Call a ${GROUPS[best.o.size]}: it gets you closer to ${hand}.`, why },
       action, best.o.tiles,
     );
   }
@@ -349,12 +361,12 @@ function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>,
   const concealed = targets.find((t) => t.concealed && t.improves?.includes(kind));
   if (concealed) {
     return done(
-      { id: 'K3', tone: 'warn', text: `Better pass: ${nameOfHand(card, concealed.handId)} must stay concealed.`, why: 'Exposing a group closes off every concealed (C) hand.' },
+      { id: 'K3', tone: 'warn', text: `Better pass: ${nameOfPlan(card, concealed)} must stay concealed.`, why: 'Exposing a group closes off every concealed (C) hand.' },
       pass,
     );
   }
   return done(
-    { id: 'K0', tone: 'tip', text: `Let this ${kindName(kind)} go: calling it doesn’t get you closer.`, why: targets[0] ? `You are ${before} away from ${nameOfHand(card, targets[0].handId)}. Exposing would only show your plan.` : 'Exposing would only show your plan.' },
+    { id: 'K0', tone: 'tip', text: `Let this ${kindName(kind)} go: calling it doesn’t get you closer.`, why: targets[0] ? `You are ${before} away from ${nameOfPlan(card, targets[0])}. Exposing would only show your plan.` : 'Exposing would only show your plan.' },
     pass,
   );
 }
