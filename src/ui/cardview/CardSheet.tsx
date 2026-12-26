@@ -9,7 +9,9 @@ export interface CardSheetProps extends CardViewProps {
 /** The card as a bottom sheet, for use during play. Render it while open; `onClose` should unmount it. */
 export function CardSheet({ onClose, filterable = true, ...view }: CardSheetProps) {
   const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => close.current?.focus(), []);
+  useEffect(() => {
+    close.current?.focus();
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
