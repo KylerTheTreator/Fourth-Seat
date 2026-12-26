@@ -1,5 +1,5 @@
 /** The in-game coach: one line of advice, "Why?" and the hands you are closest to. The table has the on/off button. */
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { TableSnapshot } from '../../../session';
 import { handNote } from '../../../card';
 import { HandNotationLine } from '../../../ui';
@@ -17,13 +17,17 @@ export interface CoachProps {
 }
 
 export function Coach(props: CoachProps) {
-  return props.snapshot.view === null ? null : <Panel {...props} />;
+  return props.snapshot.view === null ? null : <Panel key={props.snapshot.viewer} {...props} />;
 }
 
 function Panel({ snapshot, onSuggest, selection }: CoachProps) {
   const [open, setOpen] = useState(false);
   // The memory returns the same advice object until something that matters has changed.
-  const advice = useMemo(() => memoryFor(snapshot.viewer ?? 0).advise(snapshot, selection), [snapshot, selection]);
+  // Reading the whole card takes a while: the table draws its move first, the advice follows one render later. Both
+  // values are deferred as one, so an interrupted render never shows the memory an older position.
+  const now = useMemo(() => ({ snapshot, selection }), [snapshot, selection]);
+  const shown = useDeferredValue(now);
+  const advice = useMemo(() => memoryFor(shown.snapshot.viewer ?? 0).advise(shown.snapshot, shown.selection), [shown]);
   const { hint, targets } = advice;
 
   const marked = advice.tiles.join(' ');

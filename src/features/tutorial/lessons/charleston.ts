@@ -27,12 +27,16 @@ export const charleston: Lesson = {
   minutes: 4,
   steps: [
     {
-      text: 'Before play comes the **Charleston**: a tile swap. We’re aiming for **Even Stairs**.',
+      text: 'Time for a real table. You sit **South**. The others are named after their seats too: **West** on your right, **North** across, **East** on your left.',
       scene: deal,
+      glow: { anchors: ['seat-0', 'seat-2', 'seat-3'] },
+    },
+    {
+      text: 'Before play comes the **Charleston**: a tile swap. We’re aiming for **Even Stairs**.',
       show: [{ type: 'card', hands: [T1] }],
     },
     {
-      text: 'Pass 3 tiles **right**. Choose `1 Crak`, `9 Dot` and `East`, then Pass.',
+      text: 'Pass 3 tiles **right**. Choose `1 Crak`, `9 Dot` and the `East wind`, then tap **Pass 3 tiles**.',
       enter: [passTiles(EAST, 'F 4B 8B'), passTiles(WEST, '7B 9B 2C'), passTiles(NORTH, 'E W 9D')],
       glow: { tiles: '1C 9D E', anchors: ['pass'] },
       gate: pass('1C 9D E'),
@@ -45,7 +49,7 @@ export const charleston: Lesson = {
     },
     { text: 'Jokers can **never** be passed. Keep every one!', glow: { tiles: 'J' } },
     {
-      text: 'Now **across**. Send `5 Dot`, `North` and `7 Crak`.',
+      text: 'Now **across**. Send `5 Dot`, the `North wind` and `7 Crak`.',
       enter: [passTiles(EAST, '9C 1D 3D'), passTiles(WEST, '3B 1C 4C'), passTiles(NORTH, '6B 3C 1D')],
       glow: { tiles: '5D N 7C', anchors: ['pass'] },
       gate: pass('5D N 7C'),
@@ -58,9 +62,9 @@ export const charleston: Lesson = {
       gate: { type: 'select', tiles: '3C 1D', hint: 'Choose just the 3 Crak and the 1 Dot.' },
     },
     {
-      text: 'On this pass you may go **blind**: send one incoming tile onward without looking. Choose **1** blind tile.',
+      text: 'On this pass you may go **blind**: send one incoming tile onward without looking. Choose **1** under your two tiles.',
       glow: { tiles: '3C 1D', anchors: ['blind'] },
-      gate: { type: 'select', tiles: '3C 1D', blind: 1, buttons: ['blind'], hint: 'First choose 1 blind tile.' },
+      gate: { type: 'select', tiles: '3C 1D', blind: 1, buttons: ['blind'], hint: 'You need the 3 Crak, the 1 Dot and 1 blind tile. If a tile jumped back to your rack, tap it again.' },
     },
     { text: 'Two of yours plus one mystery tile makes three. **Pass!**', glow: { anchors: ['pass'] }, gate: pass('3C 1D', 1) },
     { text: 'A Flower and a 7 Dot came to you. You never see the tile you sent blind.', glow: { received: true } },

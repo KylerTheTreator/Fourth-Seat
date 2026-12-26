@@ -136,7 +136,7 @@ describe('advice', () => {
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 5C W' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
     });
-    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'You could swap your 5 Crak for North’s Joker!' });
+    expect(coach(t)).toMatchObject({ id: 'J1', tiles: ['5C'], text: 'Don’t discard your 5 Crak: swap it for North’s Joker. Tap the Joker button.' });
     const win = table({
       start: { turn: SOUTH, after: 'draw' },
       racks: { [SOUTH]: 'F F 2B 2B 4B 4B 4B 6B 6B 5C' }, exposures: { [SOUTH]: ['8B 8B 8B 8B'], [NORTH]: ['5C 5C J'] },
@@ -211,6 +211,19 @@ describe('memory', () => {
     expect(say('F')).toBe('CH4');
     expect(say('5D 5D')).toBe('CH3');
     expect(say('N 7C')).toBe('CH1');
+  });
+
+  it('never warns against its own suggestion', () => {
+    for (const rig of [
+      { start: 'charleston', racks: { [SOUTH]: 'F F 2B 2B 4B 4B 8B 8B 6B 6B 7C J J' } },
+      { start: { turn: SOUTH, after: 'draw' }, racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 8B 8B 8B E W S' }, exposures: { [NORTH]: ['N N N', 'RD RD RD RD'] } },
+    ] satisfies Rig[]) {
+      const memory = new CoachMemory();
+      const snapshot = table(rig).getSnapshot();
+      const { hint, tiles } = memory.advise(snapshot);
+      expect(tiles.length).toBeGreaterThan(0);
+      for (let n = 1; n <= tiles.length; n++) expect(memory.advise(snapshot, { tiles: tiles.slice(0, n), blind: 0 }).hint).toBe(hint);
+    }
   });
 
   it('reports the result', () => {

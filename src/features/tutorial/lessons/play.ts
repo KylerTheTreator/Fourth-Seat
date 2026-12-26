@@ -22,7 +22,7 @@ export const turns: Lesson = {
       glow: { anchors: ['last-discard'] },
     },
     {
-      text: 'Your turn: you **draw** a tile. It’s a South wind.',
+      text: 'Your turn: you **draw** a tile. The app does that for you. It’s a South wind.',
       enter: [closeWindow, draw(LEARNER)],
       glow: { tiles: 'S' },
     },
@@ -36,6 +36,11 @@ export const turns: Lesson = {
       text: 'Every discard stays face up. Watch them: they show what’s gone for good.',
       enter: [draw(WEST), toss(WEST, '9C'), closeWindow],
       glow: { anchors: ['discards'] },
+    },
+    {
+      text: 'Not sure what you need? The **Card** button opens the card at any time. Tap **Card**, look, then close it.',
+      glow: { anchors: ['card'] },
+      gate: { type: 'anchor', anchor: 'card' },
     },
     {
       text: '**Drag** tiles along your rack to arrange them, or let **Sort** do it. Tap Sort now.',
@@ -67,7 +72,7 @@ export const calling: Lesson = {
       leave: [draw(WEST), toss(WEST, '8B')],
     },
     {
-      text: 'West discarded an **8 Bam**, and you hold three, so you may **call** it. Choose **Kong**, a group of four.',
+      text: 'West discarded an **8 Bam**, and you hold three, so you may **call** it. A **Pung** is three alike, a **Kong** four, a **Quint** five (with a Joker). Choose **Kong**.',
       glow: { anchors: ['call-options', 'last-discard'] },
       gate: { type: 'select', tiles: '8B 8B 8B', buttons: ['call-options'], hint: 'First choose Kong: your three 8s and West’s make four.' },
     },
@@ -78,7 +83,7 @@ export const calling: Lesson = {
     },
     { text: 'The group is now **exposed** for everyone to see, and it’s locked in.', glow: { anchors: ['exposures-1'] } },
     {
-      text: 'After calling you don’t draw; you just discard. Tap the **South** twice.',
+      text: 'After calling you don’t draw; you just discard. Discard the **South wind**.',
       glow: { tiles: 'S' },
       gate: discard('S', (k) => (k === 'J' ? 'Keep the Joker! Discard the South.' : `You need that ${kindName(k)}. Discard the South.`)),
     },
@@ -90,6 +95,7 @@ export const calling: Lesson = {
     { text: 'To call for a group you need at least two tiles from your rack to go with the discard: matching tiles or Jokers.' },
     { text: 'If two players want a tile, Mahjong wins. Otherwise the next in turn gets it.' },
     { text: 'In a real game a countdown shows how long you have to call. When it runs out, you pass. You can change the time in **Settings**.' },
+    { text: 'The call panel opens whenever you **could** call. Often you shouldn’t: if the group doesn’t help your hand, tap **Pass**.' },
   ],
   check: [
     { ask: 'West discards a tile that would make you a pair, but you wouldn’t win yet. Can you call it?', options: ['Yes', 'No'], answer: 1, why: 'You can call for a group of 3 or more, or for Mahjong. Never just for a pair.' },
@@ -105,7 +111,7 @@ export const jokers: Lesson = {
   minutes: 3,
   steps: [
     {
-      text: 'A Joker stands in for any tile in a group of **3 or more**. Never in a single or a pair.',
+      text: 'A new game, and Even Stairs again, this time without a Joker. A Joker stands in for any tile in a group of **3 or more**, never in a single or a pair.',
       scene: {
         start: { draw: SOUTH },
         racks: { [SOUTH]: 'F F 2B 2B 4B 4B 6B 6B 5C' },
@@ -128,14 +134,14 @@ export const jokers: Lesson = {
     },
     { text: 'Your turn. You drew a West wind.', enter: [draw(LEARNER)], glow: { tiles: 'W' } },
     {
-      text: 'You hold a real **5 Crak**. Tap North’s group and **swap** it for the Joker.',
+      text: 'You hold a real **5 Crak**. Tap North’s group, then tap **Give 5 Crak, take joker**.',
       glow: { tiles: '5C', exposed: { seat: NORTH, tiles: 'J' }, anchors: ['exposures-3'] },
       gate: exchange('5C', NORTH),
     },
     { text: 'The Joker is yours! The swap works on anyone’s exposed group, including your own.', glow: { tiles: 'J' } },
     { text: 'Swap on your own turn, after drawing or calling, as often as you can.' },
     {
-      text: 'Now discard the **West**.',
+      text: 'Now discard the **West wind**.',
       glow: { tiles: 'W' },
       gate: discard('W', (k) => (k === 'J' ? 'You only just got that Joker! Discard the West.' : `You need that ${kindName(k)}. Discard the West.`)),
     },

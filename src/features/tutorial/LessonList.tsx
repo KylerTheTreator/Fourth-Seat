@@ -2,7 +2,7 @@
 import { href } from '../../shared';
 import { Icon } from '../../ui';
 import { LESSONS } from './lessons';
-import { markDone, useProgress } from './progress';
+import { markDone, saveStep, useProgress } from './progress';
 
 export function LessonList() {
   const { done, resume } = useProgress();
@@ -34,11 +34,18 @@ export function LessonList() {
                 <span className="tut-name">{lesson.title}</span>
                 <span className="tut-goal">{lesson.goal}</span>
               </a>
-              {!ticked && (
-                <button type="button" className="tut-skip" onClick={() => markDone(lesson.id)} aria-label={`Skip ${lesson.title}`}>
-                  Skip
-                </button>
-              )}
+              <span className="tut-side">
+                {resume?.lesson === lesson.id && (
+                  <button type="button" className="tut-skip" onClick={() => saveStep(lesson.id, 0)} aria-label={`Restart ${lesson.title}`}>
+                    Restart
+                  </button>
+                )}
+                {!ticked && (
+                  <button type="button" className="tut-skip" onClick={() => markDone(lesson.id)} aria-label={`Skip ${lesson.title}`}>
+                    Skip
+                  </button>
+                )}
+              </span>
             </li>
           );
         })}

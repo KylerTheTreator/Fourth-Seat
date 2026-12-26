@@ -37,13 +37,16 @@ export class CoachMemory {
   private last: { snapshot: TableSnapshot; reading: Reading; advice: Advice } | null = null;
   private lastPosition = '';
   private lastNews: Hint | null = null;
+  /** How far away the player was when that news came up. */
+  private newsAway = 14;
   private game = 0;
   private seen = 0;
 
   /** The one thing to say now. Call it for every snapshot in which the player's rack is showing. */
   advise(snapshot: TableSnapshot, selection?: Selection): Advice {
     const base = this.position(snapshot);
-    const warning = selection && this.last ? selectionHint(this.last.reading, selection, nameOf(snapshot)) : null;
+    // Never warn against the coach's own suggestion: "Why?" already names the risk.
+    const warning = selection && this.last && !follows(selection.tiles, base.tiles) ? selectionHint(this.last.reading, selection, nameOf(snapshot)) : null;
     return warning ? { ...base, hint: warning } : base;
   }
 
@@ -109,11 +112,14 @@ export class CoachMemory {
     const waiting = advice.action === null || advice.action.type === 'draw';
     if (news && (waiting || INTERRUPTS.has(news.id))) {
       this.lastNews = news;
+      this.newsAway = now.away;
       return { ...advice, hint: news };
     }
     // Keep news for while the others play, unless you are waiting for one tile: that matters more.
-    if (waiting && this.lastNews && advice.hint.id !== 'H4') return { ...advice, hint: this.lastNews };
+    const stale = this.lastNews && COUNTS_AWAY.has(this.lastNews.id) && now.away !== this.newsAway;
+    if (waiting && this.lastNews && !stale && advice.hint.id !== 'H4') return { ...advice, hint: this.lastNews };
     this.lastNews = news;
+    this.newsAway = now.away;
     return advice;
   }
 
@@ -155,7 +161,7 @@ export class CoachMemory {
       if (heads) return heads;
     }
     if (view.wallCount <= 16 && !now.charleston) {
-      const late = once('E1', () => ({ id: 'E1', tone: 'warn', text: `Only ${view.wallCount} tiles left. Think safety.`, why: 'If you are not close, discard what was discarded before. A wall game costs you nothing.' }));
+      const late = once('E1', () => ({ id: 'E1', tone: 'warn', text: 'The wall is almost empty. Think safety.', why: 'If you are not close, discard what was discarded before. A wall game costs you nothing.' }));
       if (late) return late;
     }
     if (top?.concealed && top.distance <= 4 && !now.charleston) {
@@ -175,6 +181,18 @@ export class CoachMemory {
 const URGENT = new Set(['K1', 'K2', 'K4', 'K6', 'J1', 'J2']);
 /** News worth showing in place of a discard or call suggestion. */
 const INTERRUPTS = new Set(['H6']);
+/** Lifted tiles are (part of) what was suggested. Kinds and numbers count, not which copy. */
+function follows(lifted: readonly TileId[], suggested: readonly TileId[]): boolean {
+  const left = suggested.map(kindOf);
+  return lifted.every((t) => {
+    const at = left.indexOf(kindOf(t));
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  });
+}
+
+/** News that says how far away you are: wrong as soon as that changes. */
+const COUNTS_AWAY = new Set(['H2', 'H5']);
 const DEATHS = {
   exposures: 'your exposed groups fit no hand on the card',
   unavailable: 'the tiles you still need are all gone',

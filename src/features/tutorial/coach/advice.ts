@@ -233,7 +233,7 @@ function adviseTurn(r: Reading, allowed: readonly TileId[], nameOf: NameOf, done
     return done(
       completes
         ? { id: 'J2', tone: 'good', text: 'Swap for that Joker and you have Mahjong!', why: `Your ${kindName(kind)} takes the Joker’s place in ${whose} group, and the Joker completes your hand.` }
-        : { id: 'J1', tone: 'good', text: `You could swap your ${kindName(kind)} for ${whose} Joker!`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
+        : { id: 'J1', tone: 'good', text: `Don’t discard your ${kindName(kind)}: swap it for ${whose} Joker. Tap the ${view.rules.blanks > 0 ? 'Swap' : 'Joker'} button.`, why: 'A Joker can be any tile in a group of 3 or more, so it is worth more to you than the real tile.' },
       { type: 'exchangeJoker', seat, tile: option.tile, owner: option.owner, exposureId: option.exposureId },
       [option.tile],
     );
@@ -307,6 +307,9 @@ function bestExchange(r: Reading): { option: ExchangeOption; wins: boolean } | n
 
 // ───────────────────────────── Calling
 
+/** As on the buttons of the call panel. */
+const GROUPS: Record<number, string> = { 3: 'Pung', 4: 'Kong', 5: 'Quint', 6: 'Sextet' };
+
 function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>, done: Done): Advice {
   const { view, card, targets } = r;
   const { seat } = view;
@@ -349,8 +352,8 @@ function adviseClaim(r: Reading, legal: Extract<LegalAction, { type: 'claim' }>,
     const savesJoker = best.o.jokers === 0 && second !== undefined && second.away === best.away && second.o.jokers > 0;
     return done(
       savesJoker
-        ? { id: 'K6', tone: 'good', text: `Call it! Use your real ${kindName(kind)}s and keep the Joker.`, why }
-        : { id: 'K2', tone: 'good', text: `Calling this gets you closer to ${hand}.`, why },
+        ? { id: 'K6', tone: 'good', text: `Call a ${GROUPS[best.o.size]}! Use your real ${kindName(kind)}s and keep the Joker.`, why }
+        : { id: 'K2', tone: 'good', text: `Call a ${GROUPS[best.o.size]}: it gets you closer to ${hand}.`, why },
       action, best.o.tiles,
     );
   }

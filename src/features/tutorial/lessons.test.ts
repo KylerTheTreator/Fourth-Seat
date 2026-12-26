@@ -215,7 +215,7 @@ describe('the lessons tell the truth', () => {
 
 describe('gating', () => {
   it('lets only taught tiles and buttons through', () => {
-    const run = make('charleston', 1);
+    const run = make('charleston', 2);
     const { table } = run.getState();
     const tile = (k: TileKind) => table!.view.rack.find((t) => kindOf(t) === k)!;
     expect(run.tap({ tile: tile('1C'), where: 'rack' })).toBe(true);

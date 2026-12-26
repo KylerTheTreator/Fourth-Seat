@@ -248,6 +248,7 @@ function Bubble({ runner, state, compact = false, onShowMe = () => runner.showMe
         <span className="tut-count">
           {stepIndex + 1} of {total}
         </span>
+        {compact && <IconButton icon="list" label="All lessons" onClick={toList} />}
         {gate.type === 'next' ? (
           <Button variant="primary" onClick={() => runner.next()} disabled={busy}>
             {gate.label ?? 'Next'}
@@ -333,7 +334,7 @@ function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
         <Icon name="check" />
       </span>
       <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
-      <p>{next ? `Next up: ${next.title}` : 'You know everything you need for a real game. The Coach will be there to help.'}</p>
+      <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots${getSettings().coach ? ', and the Coach will help you' : ''}.`}</p>
       {next ? (
         <Button variant="primary" block onClick={() => navigate({ name: 'tutorial', lessonId: next.id })}>
           Next lesson

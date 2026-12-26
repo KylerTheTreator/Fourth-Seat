@@ -25,6 +25,7 @@ body:has(.tut-page) {
 .tut-ticked .tut-num .ui-icon { stroke-width: 3.5; }
 .tut-name { font-weight: 650; }
 .tut-goal { color: var(--text-2); font-size: var(--text-sm); line-height: 1.3; }
+.tut-side { display: grid; }
 .tut-skip { min-width: var(--touch); min-height: var(--touch); padding: 0 var(--s-2); border: 0; background: none; color: var(--text-2); font-size: var(--text-sm); font-weight: 650; cursor: pointer; }
 
 /* ── Lesson frame ── */
@@ -59,7 +60,7 @@ body:has(.tut-page) {
 /* The bubble tells what happened; the table's own messages would cover it. */
 .tut-stage .ui-toaster { display: none; }
 /* A lesson has no next game; the menu is the way out. */
-.tut-stage .tbl-res-acts { visibility: hidden; }
+.tut-stage .tbl-res-acts { display: none; }
 .tut-spotlight { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 75; }
 .tut-shade { fill: rgb(0 0 0 / 0.42); }
 .tut-ring { fill: none; stroke: var(--on-felt); stroke-width: 2; stroke-opacity: 0.8; }

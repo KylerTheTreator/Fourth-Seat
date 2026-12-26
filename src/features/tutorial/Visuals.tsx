@@ -1,7 +1,7 @@
 /** The drawings beside a step's text: tiles, groups, the practice card, payments. */
 import { analyzeCard } from '../../card';
 import type { TileKind } from '../../core';
-import { updateSettings, useSettings } from '../../shared';
+import { STORAGE_KEYS, loadJson, saveJson, updateSettings, useSettings } from '../../shared';
 import { Button, CardView, Icon, Tile, Toggle } from '../../ui';
 import { TUTORIAL_CARD } from './card';
 import type { Glow, Visual } from './lessons';
@@ -34,11 +34,18 @@ function Groups({ groups }: { groups: string }) {
   );
 }
 
+/** The new-game screen remembers its own last choice, so change that one too. */
+function setCoach(coach: boolean): void {
+  updateSettings({ coach });
+  const stored = loadJson(STORAGE_KEYS.newGame);
+  if (stored && typeof stored === 'object') saveJson(STORAGE_KEYS.newGame, { ...stored, coach });
+}
+
 function CoachSwitch() {
   const { coach } = useSettings();
   return (
     <div className="tut-slip">
-      <Toggle label="Coach hints" hint="Tips while you play. Change it any time in Settings" checked={coach} onChange={(on) => updateSettings({ coach: on })} />
+      <Toggle label="Coach hints" hint="Tips while you play. Change it any time in Settings" checked={coach} onChange={setCoach} />
     </div>
   );
 }
@@ -88,7 +95,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
     case 'legend':
       return (
         <dl className="tut-legend tut-slip">
-          {[['F', 'Flower'], ['D', 'Dragon. In a suit’s colour: the one that matches that suit. In black: see the note'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X', 'may show groups'], ['C', 'concealed: call only to win']].map(([sign, means]) => (
+          {[['F', 'Flower'], ['D', 'Dragon. In a suit’s colour: the one that matches that suit. In black: see the note'], ['N E W S', 'the winds'], ['0', 'Soap'], ['X', 'you may also collect discards'], ['C', 'concealed: a discard only to win']].map(([sign, means]) => (
             <div key={sign}>
               <dt>{sign}</dt>
               <dd>{means}</dd>

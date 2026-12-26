@@ -20,7 +20,7 @@ export const scoring: Lesson = {
       ],
     },
     {
-      text: 'Win with **no Jokers** and every payment doubles again. Singles & Pairs hands don’t get this, since they never use Jokers.',
+      text: 'Win with **no Jokers** and every payment doubles again. Hands made only of single tiles and pairs don’t get this, since they can never use Jokers.',
       show: [{ type: 'pay', caption: '25 points, self-picked, no Jokers', rows: [{ who: 'Everyone', amount: '100 each', note: '×2 ×2' }] }],
     },
     {
@@ -97,7 +97,7 @@ export const strategy: Lesson = {
     },
     { text: '**Exposing commits you.** Call late, and only when it truly helps.' },
     {
-      text: 'Now defence, late in another game. North showed Norths and Red Dragons: probably **Breezes**.',
+      text: 'Now defence, late in another game. The player North showed three North winds and four Red Dragons: probably **Breezes**.',
       scene: {
         start: { turn: SOUTH, after: 'draw' },
         racks: { [SOUTH]: '4D S E W F F 2B 2B 6C 6C 9B 9B 1C 3D' },
