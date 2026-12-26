@@ -20,8 +20,21 @@ import './sheets.css';
 const WINDS: Record<string, string> = { E: 'East', S: 'South', W: 'West', N: 'North' };
 
 function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => void }) {
-  const { snapshot, openSheet } = useTable();
+  const { snapshot, openSheet, ask } = useTable();
   const saved = snapshot.players.every((player) => player.kind !== 'remote');
+  // Only the host's own player is 'human' in an online game; the table lives on the host's device.
+  const hosting = !saved && snapshot.players[snapshot.perspective].kind === 'human';
+  const leave = () => {
+    if (!hosting) return onExit();
+    ask({
+      title: 'End the game for everyone?',
+      body: 'You are the host. If you leave, the table closes for all players and the game cannot be continued.',
+      confirmLabel: 'End the game',
+      cancelLabel: 'Stay',
+      tone: 'mahjong',
+      onConfirm: onExit,
+    });
+  };
   return (
     <Sheet
       open
@@ -41,9 +54,11 @@ function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => voi
       <ListRow
         icon="exit"
         title="Leave the table"
-        hint={saved ? 'Your game is kept, so you can come back to it' : 'The others play on without you'}
+        hint={
+          saved ? 'Your game is kept, so you can come back to it' : hosting ? 'You are the host: this ends the game for everyone' : 'The others play on without you'
+        }
         danger
-        onClick={onExit}
+        onClick={leave}
       />
     </Sheet>
   );
@@ -63,7 +78,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
             value={snapshot.speed}
             onChange={client.setSpeed}
             options={[
-              { value: 'slow', label: 'Relaxed' },
+              { value: 'slow', label: 'Slow' },
               { value: 'normal', label: 'Normal' },
               { value: 'fast', label: 'Fast' },
               { value: 'instant', label: 'Instant' },
@@ -78,17 +93,17 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           value={settings.theme}
           onChange={(theme) => updateSettings({ theme })}
           options={[
-            { value: 'system', label: 'Automatic' },
+            { value: 'system', label: 'System' },
             { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
           ]}
         />
       </div>
-      <Toggle label="Large print tiles" hint="Bigger, bolder numbers and letters" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
-      <Toggle label="Corner marks" hint="The small number or letter on each tile" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
+      <Toggle label="Large tiles" hint="Bigger tiles with bold numbers" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
+      <Toggle label="Corner labels" hint="Small numbers and letters on tiles" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
       <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
       <Toggle label="Vibration" checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
-      <Toggle label="Less motion" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
+      <Toggle label="Turn off animation" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
     </Sheet>
   );
 }
@@ -241,7 +256,7 @@ function SwapSheet({ onClose }: { onClose: () => void }) {
   const blanks = legalOf(snapshot.view, 'exchangeBlank');
   const none = owners.length === 0 && !blanks?.blanks.length;
   return (
-    <Sheet open onClose={onClose} title="Swap for a joker">
+    <Sheet open onClose={onClose} title={owners.length === 0 && blanks?.blanks.length ? 'Swap a blank' : 'Swap for a joker'}>
       {none && (
         <p>
           On your turn, if an exposed group holds a joker and you have the real tile, you can trade the two. Right now there is

@@ -126,6 +126,8 @@ export interface TableSnapshot {
   paused: boolean;
   /** Whether nextGame() may be called on this device (always for local games, host only online). */
   canStartNextGame: boolean;
+  /** The session draws for the players: 'draw' is legal for a moment, but nobody has to tap anything. */
+  autoDraw?: boolean;
 }
 
 /**

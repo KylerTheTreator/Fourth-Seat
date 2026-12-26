@@ -1,7 +1,7 @@
 import { Avatar, Button } from '../kit';
 import type { Handoff as HandoffInfo, TableSnapshot } from '../../session/types';
 import { Tile } from '../Tile';
-import { useTable } from './context';
+import { useSettled, useTable } from './context';
 import './handoff.css';
 
 const REASONS: Record<HandoffInfo['reason'], string> = {
@@ -22,6 +22,8 @@ function Cover({ snapshot, player: index, lead, reason, button, onReveal }: {
   onReveal: () => void;
 }) {
   const player = snapshot.players[index];
+  // This button lands where 'Pass 3 tiles' was: a double tap there must not open the next player's rack.
+  const settled = useSettled(`${index}${reason}`);
   return (
     <main className="tbl tbl-handoff ui-felt">
       <div className="tbl-handoff-tiles" aria-hidden="true">
@@ -35,7 +37,7 @@ function Cover({ snapshot, player: index, lead, reason, button, onReveal }: {
         <h1>{player.name}</h1>
         <p className="tbl-handoff-why">{reason}</p>
       </div>
-      <Button variant="primary" icon="eye" block onClick={onReveal}>
+      <Button variant="primary" icon="eye" block onClick={() => settled() && onReveal()}>
         {button}
       </Button>
     </main>

@@ -1,7 +1,7 @@
 /* The game table. Portrait first; landscape rearranges the same markup. */
 .tbl-screen { position: relative; }
 .tbl {
-  position: relative; height: 100dvh; min-height: 0; overflow: hidden; -webkit-user-select: none; user-select: none; overscroll-behavior: none;
+  position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; -webkit-user-select: none; user-select: none; overscroll-behavior: none;
 }
 .tbl :where(p, h1, h2, ol, ul) { margin: 0; padding: 0; }
 .tbl :where(ol, ul) { list-style: none; }
