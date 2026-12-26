@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { BUNDLED_CARDS } from '../../card';
 import type { Card } from '../../card';
 import { navigate } from '../../shared';
-import { CardSheet } from '../../ui';
+import { Button, CardSheet, Icon, ListRow, Sheet } from '../../ui';
 import { ImportCardScreen } from './ImportScreen';
 import { ShareDialog } from './ShareDialog';
-import { ScreenHeader, Toast, plural } from './parts';
+import { Field, Hint, Notice, Page, Toast, goBack, plural } from './parts';
 import { copyCard, dispatchLibrary, getDefaultCardId, isBundledId, libraryUnsaved, uniqueName, useLibrary } from './library';
 import { LIMITS } from './shape';
-import { isPlayableHand } from './validation';
+import { isPlayableHand, unplayableReason } from './validation';
 
 interface Deleted {
   card: Card;
@@ -16,162 +16,168 @@ interface Deleted {
   wasDefault: boolean;
   at: number;
 }
+type Dialog = { type: 'menu' | 'view' | 'share'; id: string } | { type: 'rename'; id: string; name: string } | null;
 
 export function CardLibraryScreen() {
   const library = useLibrary();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [viewing, setViewing] = useState<Card | null>(null);
-  const [sharing, setSharing] = useState<Card | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
   const [importing, setImporting] = useState(false);
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [deleted, setDeleted] = useState<Deleted | null>(null);
 
   if (importing) return <ImportCardScreen code="" onClose={() => setImporting(false)} />;
 
-  const cards = [...BUNDLED_CARDS, ...library.cards];
+  // Your own cards first: that is what people come here for.
+  const cards = [...library.cards, ...BUNDLED_CARDS];
   const names = cards.map((c) => c.name);
   const defaultId = getDefaultCardId();
+  const chosen = dialog && cards.find((c) => c.id === dialog.id);
+  const close = () => setDialog(null);
+  const edit = (id: string) => navigate({ name: 'cardEditor', cardId: id });
 
   const remove = (card: Card) => {
     const index = library.cards.findIndex((c) => c.id === card.id);
     setDeleted({ card, index, wasDefault: library.defaultCardId === card.id, at: Date.now() });
     dispatchLibrary({ type: 'delete', id: card.id });
+    close();
+  };
+  const duplicate = (card: Card) => {
+    const copy = copyCard(card, names);
+    dispatchLibrary({ type: 'save', card: copy });
+    return copy;
   };
 
-  const rename = () => {
-    const card = library.cards.find((c) => c.id === renaming?.id);
-    if (card && renaming) {
-      const taken = names.filter((n) => n !== card.name);
-      dispatchLibrary({ type: 'save', card: { ...card, name: uniqueName(renaming.name, taken) } });
-    }
-    setRenaming(null);
+  const menu = (card: Card) => {
+    const bundled = isBundledId(card.id);
+    const reason = unplayableReason(card);
+    return (
+      <Sheet open onClose={close} title={card.name || 'Untitled card'} subtitle={plural(card.hands.length, 'hand')}>
+        <ListRow icon="eye" title="Look at the card" onClick={() => setDialog({ type: 'view', id: card.id })} />
+        {bundled ? (
+          <ListRow icon="edit" title="Make a copy to edit" onClick={() => edit(duplicate(card).id)} />
+        ) : (
+          <ListRow icon="edit" title="Edit hands" onClick={() => edit(card.id)} />
+        )}
+        <ListRow
+          icon="check"
+          title="Use in new games"
+          hint={card.id === defaultId ? 'Already your card' : (reason ?? undefined)}
+          disabled={card.id === defaultId || !!reason}
+          onClick={() => {
+            dispatchLibrary({ type: 'setDefault', id: card.id });
+            close();
+          }}
+        />
+        <ListRow icon="share" title="Share" onClick={() => setDialog({ type: 'share', id: card.id })} />
+        {!bundled && (
+          <>
+            <ListRow
+              icon="card"
+              title="Duplicate"
+              onClick={() => {
+                duplicate(card);
+                close();
+              }}
+            />
+            <ListRow icon="list" title="Rename" onClick={() => setDialog({ type: 'rename', id: card.id, name: card.name })} />
+            <ListRow icon="trash" title="Delete" danger trailing="" onClick={() => remove(card)} />
+          </>
+        )}
+      </Sheet>
+    );
+  };
+
+  const rename = (card: Card, name: string) => {
+    dispatchLibrary({ type: 'save', card: { ...card, name: uniqueName(name, names.filter((n) => n !== card.name)) } });
+    close();
   };
 
   return (
-    <main className="cards-screen">
-      <ScreenHeader back="Home" onBack={() => navigate({ name: 'home' })} title="Cards" />
-      <div className="cards-row">
-        <button
-          type="button"
-          className="cards-btn cards-btn-main cards-grow"
-          onClick={() => navigate({ name: 'cardEditor', cardId: 'new' })}
-        >
-          + New card
-        </button>
-        <button type="button" className="cards-btn cards-grow" onClick={() => setImporting(true)}>
-          Import
-        </button>
-      </div>
+    <Page
+      title="My cards"
+      onBack={() => goBack({ name: 'home' })}
+      footer={
+        <>
+          <Button icon="down" onClick={() => setImporting(true)}>
+            Import
+          </Button>
+          <Button variant="primary" icon="plus" onClick={() => edit('new')}>
+            Type in a card
+          </Button>
+        </>
+      }
+    >
       {libraryUnsaved() && (
-        <p className="cards-warning" role="alert">
-          Could not save on this device (storage full or blocked). Share your cards to keep them.
-        </p>
+        <Notice>Could not save on this device (storage full or blocked). Share your cards to keep them.</Notice>
       )}
-      {library.unreadable.length > 0 && (
-        <p className="cards-warning">{plural(library.unreadable.length, 'saved card')} could not be read.</p>
-      )}
+      {library.unreadable.length > 0 && <Notice>{plural(library.unreadable.length, 'saved card')} could not be read.</Notice>}
 
+      {library.cards.length === 0 && (
+        <Hint>
+          Have this year’s card? Type it in once, or import it from a friend who did, and play every game with it.
+        </Hint>
+      )}
       <ul className="cards-list">
         {cards.map((card) => {
           const bundled = isBundledId(card.id);
           const unfinished = bundled ? 0 : card.hands.filter((h) => !isPlayableHand(h)).length;
-          const open = openId === card.id;
+          const reason = card.hands.length ? unplayableReason(card) : null;
+          const details = [plural(card.hands.length, 'hand')];
+          if (unfinished) details.push(`${unfinished} unfinished`);
+          if (bundled) details.push('comes with the app');
+          else if (card.author) details.push(`by ${card.author}`);
           return (
-            <li key={card.id} className="cards-item">
-              <button
-                type="button"
-                className="cards-item-main"
-                aria-expanded={open}
-                onClick={() => setOpenId(open ? null : card.id)}
-              >
-                <span className="cards-item-name">{card.name || 'Untitled card'}</span>
-                {card.id === defaultId && <span className="cards-badge">Default</span>}
-                <span className="cards-item-meta">
-                  {bundled ? 'Built in · ' : ''}
-                  {plural(card.hands.length, 'hand')}
-                  {unfinished > 0 && ` · ${unfinished} unfinished (left out of games)`}
-                  {card.description && ` · ${card.description}`}
-                </span>
-              </button>
-              {open && renaming?.id === card.id && (
-                <form
-                  className="cards-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    rename();
-                  }}
-                >
-                  <input
-                    className="cards-input cards-grow"
-                    aria-label="Card name"
-                    autoFocus
-                    maxLength={LIMITS.name}
-                    value={renaming.name}
-                    onChange={(e) => setRenaming({ id: card.id, name: e.target.value })}
-                  />
-                  <button type="submit" className="cards-btn cards-btn-main">
-                    Save
-                  </button>
-                </form>
-              )}
-              {open && (
-                <div className="cards-actions">
-                  <button type="button" className="cards-btn" onClick={() => setViewing(card)}>
-                    View
-                  </button>
-                  <button
-                    type="button"
-                    className="cards-btn"
-                    onClick={() => navigate({ name: 'cardEditor', cardId: card.id })}
-                  >
-                    {bundled ? 'Copy & edit' : 'Edit'}
-                  </button>
-                  <button
-                    type="button"
-                    className="cards-btn"
-                    disabled={card.id === defaultId || (!bundled && card.hands.length === unfinished)}
-                    onClick={() => dispatchLibrary({ type: 'setDefault', id: card.id })}
-                  >
-                    Use by default
-                  </button>
-                  <button type="button" className="cards-btn" onClick={() => setSharing(card)}>
-                    Share
-                  </button>
-                  <button
-                    type="button"
-                    className="cards-btn"
-                    onClick={() => dispatchLibrary({ type: 'save', card: copyCard(card, names) })}
-                  >
-                    Duplicate
-                  </button>
-                  {!bundled && (
-                    <>
-                      <button
-                        type="button"
-                        className="cards-btn"
-                        onClick={() => setRenaming({ id: card.id, name: card.name })}
-                      >
-                        Rename
-                      </button>
-                      <button type="button" className="cards-btn cards-btn-danger" onClick={() => remove(card)}>
-                        Delete
-                      </button>
-                    </>
+            <li key={card.id}>
+              <button type="button" className="cards-slab" onClick={() => setDialog({ type: 'menu', id: card.id })}>
+                <span className="cards-slab-text">
+                  <b className="cards-name">{card.name || 'Untitled card'}</b>
+                  <small>{details.join(' · ')}</small>
+                  {reason && <span className="cards-problem">Not used in games yet. {reason}</span>}
+                  {card.id === defaultId && (
+                    <span className="cards-badge">
+                      <Icon name="check" /> Used in new games
+                    </span>
                   )}
-                </div>
-              )}
+                </span>
+                <Icon name="chevron" />
+              </button>
             </li>
           );
         })}
       </ul>
-      {library.cards.length === 0 && (
-        <p className="cards-hint">
-          Have this year’s official card? Tap “New card” and type it in, or import one a friend typed.
-        </p>
-      )}
 
-      {viewing && <CardSheet card={viewing} onClose={() => setViewing(null)} />}
-      {sharing && <ShareDialog card={sharing} onClose={() => setSharing(null)} />}
+      {chosen && dialog?.type === 'menu' && menu(chosen)}
+      {chosen && dialog?.type === 'view' && <CardSheet card={chosen} onClose={close} />}
+      {chosen && dialog?.type === 'share' && <ShareDialog card={chosen} onClose={close} />}
+      {chosen && dialog?.type === 'rename' && (
+        <Sheet
+          open
+          variant="dialog"
+          onClose={close}
+          title="Rename card"
+          footer={
+            <>
+              <Button onClick={close}>Cancel</Button>
+              <Button variant="primary" onClick={() => rename(chosen, dialog.name)}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              rename(chosen, dialog.name);
+            }}
+          >
+            <Field
+              label="Card name"
+              maxLength={LIMITS.name}
+              value={dialog.name}
+              onChange={(e) => setDialog({ ...dialog, name: e.target.value })}
+            />
+          </form>
+        </Sheet>
+      )}
       {deleted && (
         <Toast
           id={deleted.at}
@@ -181,6 +187,6 @@ export function CardLibraryScreen() {
           onClose={() => setDeleted(null)}
         />
       )}
-    </main>
+    </Page>
   );
 }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { validateCard } from '../../card';
+import type { CardHand } from '../../card';
 import { EVENS_HAND, EXAMPLE_CARD } from '../../card/fixtures';
 import { newCard } from './library';
-import { cardWarnings, handProblems, playableCard } from './validation';
+import { cardWarnings, handProblems, playableCard, unplayableReason } from './validation';
 
 describe('validation', () => {
   it('explains a short hand and accepts a good one', () => {
@@ -20,5 +21,21 @@ describe('validation', () => {
     draft.sections[1].name = ' ';
     expect(validateCard(playableCard(draft)).ok).toBe(true);
     expect(playableCard(newCard('Empty'))).toBeNull();
+  });
+  it('refuses a card over the whole-card limit and says why', () => {
+    const huge: CardHand = {
+      ...EVENS_HAND,
+      groups: [
+        { size: 2, tile: { t: 'number', suit: 'a', n: { v: 'x' } } },
+        { size: 2, tile: { t: 'number', suit: 'b', n: { v: 'y' } } },
+        ...(['any1', 'any2', 'any3'] as const).map((wind) => ({ size: 2, tile: { t: 'wind', wind } }) as const),
+        ...(['any1', 'any2'] as const).map((dragon) => ({ size: 2, tile: { t: 'dragon', dragon } }) as const),
+      ],
+    };
+    const card = { ...EXAMPLE_CARD, hands: Array.from({ length: 60 }, (_, i) => ({ ...huge, id: `h${i}` })) };
+    expect(playableCard({ ...card, hands: [huge] })).not.toBeNull();
+    expect(playableCard(card)).toBeNull();
+    expect(unplayableReason(card)).toMatch(/too many hands/);
+    expect(unplayableReason(EXAMPLE_CARD)).toBeNull();
   });
 });
