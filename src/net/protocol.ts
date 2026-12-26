@@ -43,13 +43,13 @@ export const makeToken = (): string =>
 /** No control or text-direction characters, bounded length; '' if nothing is left. */
 export function cleanName(input: unknown): string {
   if (typeof input !== 'string') return '';
-  return input
+  const tidy = input
     .slice(0, 200)
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, NAME_LIMIT)
     .trim();
+  // By code point, so an emoji is never cut in half.
+  return [...tidy].slice(0, NAME_LIMIT).join('').trim();
 }
 
 // ───────────────────────────── Guest messages (parsed by the host)
@@ -211,7 +211,7 @@ function parseLobby(v: unknown): LobbyState | null {
 
 /** Enough checking that a garbled update cannot crash the table. The card, if sent, is validated in full. */
 function parseUpdate(v: unknown): TableUpdate | null {
-  if (!isObj(v) || !Array.isArray(v.events) || !isObj(v.snapshot)) return null;
+  if (!isObj(v) || !Array.isArray(v.events) || !v.events.every(isObj) || !isObj(v.snapshot)) return null;
   const s = v.snapshot;
   const view = s.view;
   if (

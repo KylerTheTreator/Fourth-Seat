@@ -2,13 +2,15 @@ import { useState } from 'react';
 import type { TileId } from '../../core';
 import type { ExposureOption } from '../../engine/types';
 import { useTable } from './context';
-import { claimableTiles, legalOf, optionForTiles } from './legal';
+import { claimRisk, claimableTiles, legalOf, optionForTiles } from './legal';
 
 export interface CallState {
   tile: TileId;
   options: ExposureOption[];
   /** The option the picked tiles amount to; null = not a legal group. */
   current: ExposureOption | null;
+  /** Why the picked group would kill the hand, if it would. */
+  risk: ReturnType<typeof claimRisk>;
   picked: ReadonlySet<TileId>;
   claimable: ReadonlySet<TileId>;
   canMahjong: boolean;
@@ -34,6 +36,7 @@ export function useCall(): CallState | null {
   const options = legal?.exposures ?? [];
   const tiles = choice?.tile === tile ? choice.tiles : (options[0]?.tiles ?? []);
   const current = optionForTiles(options, tiles);
+  const risk = current && claimRisk(current, tiles);
   const strict = view.rules.mahjongMode === 'strict';
   const canWin = !!legal?.mahjong?.length;
   const claim = (body: { type: 'mahjong' } | { type: 'expose'; tiles: TileId[] }) =>
@@ -51,6 +54,7 @@ export function useCall(): CallState | null {
     tile,
     options,
     current,
+    risk,
     picked: new Set(tiles),
     claimable: new Set(claimableTiles(options, view.rack)),
     canMahjong: legal?.mahjong != null,
@@ -59,11 +63,14 @@ export function useCall(): CallState | null {
     call: () => {
       if (!current) return;
       const send = () => claim({ type: 'expose', tiles: [...tiles] });
-      if (current.fitsCard) send();
+      if (!risk) send();
       else {
         question({
           title: 'Call anyway?',
-          body: 'No hand on this card uses that group with what you have already exposed. Calling it makes your hand dead.',
+          body:
+            risk === 'no-hand'
+              ? 'No hand on this card uses that group with what you have already exposed. Calling it makes your hand dead.'
+              : `With these tiles your hand is dead: you need the real ones elsewhere. Use at least ${current.jokers} ${current.jokers === 1 ? 'joker' : 'jokers'} in this group.`,
           confirmLabel: 'Call anyway',
           cancelLabel: 'Go back',
           tone: 'mahjong',

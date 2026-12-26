@@ -13,6 +13,7 @@ import type { CoachToggle } from './Hud';
 import { legalOf, playerAt, windOf } from './legal';
 import { Rack } from './Rack';
 import type { RackControl } from './useRack';
+import type { TableEvents } from './useTableEvents';
 import './table.css';
 import './charleston.css';
 
@@ -88,10 +89,11 @@ export interface CharlestonProps {
   coachSlot: ReactNode;
   /** Tiles that arrived with the last pass; they carry a dot. */
   received: ReadonlySet<TileId>;
+  passed: TableEvents['passed'];
 }
 
 /** Everything before the first discard: the passes, the vote on a second Charleston and the courtesy pass. */
-export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps) {
+export function Charleston({ rack, coach, coachSlot, received, passed }: CharlestonProps) {
   const { client, snapshot, names, me, passAndPlay, act, suggested } = useTable();
   const view = snapshot.view!;
   const phase = view.phase;
@@ -184,7 +186,9 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
         )}
         {pass && pass.maxBlind > 0 && !done && (
           <div className="tbl-blind" data-anchor="blind">
-            <p>Pass on tiles from {giver} without looking</p>
+            <p>
+              Pass on <span className="tbl-blind-from">tiles from {giver}</span> unseen
+            </p>
             <SegmentedControl<Blind>
               label="Blind tiles"
               value={blind}
@@ -194,6 +198,13 @@ export function Charleston({ rack, coach, coachSlot, received }: CharlestonProps
           </div>
         )}
       </Plan>
+      {passed && (
+        <div key={passed.seq} className={`tbl-fly to-${passed.direction}`} aria-hidden="true">
+          <Tile kind={null} />
+          <Tile kind={null} />
+          <Tile kind={null} />
+        </div>
+      )}
       {coachSlot}
       <div className="tbl-dock">
         <Rack
