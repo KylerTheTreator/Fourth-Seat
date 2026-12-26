@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { STORAGE_KEYS, href, loadJson, removeKey } from '../../shared';
+import { STORAGE_KEYS, href, loadStats, removeKey } from '../../shared';
+import type { SessionTally } from '../../shared';
 import { Screen } from '../components/Screen';
-import { parseStats } from '../stats';
-import type { SessionTally } from '../stats';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 export function Stats() {
-  const [stats, setStats] = useState(() => parseStats(loadJson(STORAGE_KEYS.stats)));
+  const [stats, setStats] = useState(loadStats);
   const clear = () => {
     if (!window.confirm('Clear all stats and history?')) return;
     removeKey(STORAGE_KEYS.stats);
-    setStats(parseStats(null));
+    setStats(loadStats());
   };
 
   if (stats.gamesPlayed === 0) {

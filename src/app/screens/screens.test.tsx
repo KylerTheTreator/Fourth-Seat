@@ -1,10 +1,9 @@
 /** Server-renders each shell screen: catches render-time crashes without a browser. */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { href } from '../../shared';
+import { emptyStats, href, recordResult } from '../../shared';
 import type { Route } from '../../shared';
 import { App } from '../App';
-import { emptyStats, recordResult } from '../stats';
 
 const store = new Map<string, string>();
 const location = { hash: '' };

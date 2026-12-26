@@ -9,8 +9,7 @@ import { handNotation } from '../card';
 import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
 import type { SavedSession, SessionConfig, TableClient } from '../session/types';
-import { STORAGE_KEYS, loadJson, saveJson } from '../shared';
-import { parseStats, recordResult } from './stats';
+import { saveResult } from '../shared';
 
 export interface ActiveGame {
   client: TableClient;
@@ -60,9 +59,8 @@ function trackStats(client: TableClient, sessionId: string, recorded: number): v
   client.subscribe(() => {
     const { history, players, card } = client.getSnapshot();
     if (history.length <= recorded) return;
-    let stats = parseStats(loadJson(STORAGE_KEYS.stats));
     for (const record of history.slice(recorded)) {
-      stats = recordResult(stats, {
+      saveResult({
         sessionId,
         record,
         players: players.map((p) => ({ name: p.name, human: p.kind !== 'bot' })),
@@ -72,7 +70,6 @@ function trackStats(client: TableClient, sessionId: string, recorded: number): v
       });
     }
     recorded = history.length;
-    saveJson(STORAGE_KEYS.stats, stats);
   });
 }
 

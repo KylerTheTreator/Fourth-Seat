@@ -1,5 +1,19 @@
-/** Results history kept on this device (amj.stats.v1). Pure; the shell loads and saves it. */
-import type { GameRecord } from '../session/types';
+/**
+ * Results history kept on this device (amj.stats.v1). Owner: App team.
+ * `saveResult` is safe to call more than once for the same game: each (sessionId, gameNumber) counts once.
+ * The app shell already records every finished game, so other modules need not.
+ */
+import { STORAGE_KEYS, loadJson, saveJson } from './storage';
+
+/** The parts of a session's GameRecord that are kept. Arrays by player chair. */
+export interface FinishedGame {
+  gameNumber: number;
+  /** Winning chair; null = wall game. */
+  winner: number | null;
+  handId: string | null;
+  value: number;
+  deltas: readonly number[];
+}
 
 export const MAX_SESSIONS = 20;
 
@@ -24,6 +38,8 @@ export interface SessionTally {
   at: number;
   cardName: string;
   games: number;
+  /** Highest game number counted. */
+  lastGame: number;
   names: string[];
   human: boolean[];
   totals: number[];
@@ -44,8 +60,9 @@ export interface Stats {
 }
 
 export interface GameResult {
+  /** The session's base seed, so that a restored game keeps its id. */
   sessionId: string;
-  record: GameRecord;
+  record: FinishedGame;
   /** By player chair. */
   players: { name: string; human: boolean }[];
   cardName: string;
@@ -66,6 +83,8 @@ export const emptyStats = (): Stats => ({
 
 export function recordResult(stats: Stats, result: GameResult): Stats {
   const { record, players } = result;
+  const previous = stats.sessions.find((s) => s.id === result.sessionId);
+  if (previous && record.gameNumber <= previous.lastGame) return stats;
   const winner = record.winner === null ? undefined : players[record.winner];
 
   const people = { ...stats.people };
@@ -90,12 +109,12 @@ export function recordResult(stats: Stats, result: GameResult): Stats {
     };
   }
 
-  const previous = stats.sessions.find((s) => s.id === result.sessionId);
   const tally: SessionTally = {
     id: result.sessionId,
     at: result.at,
     cardName: result.cardName,
     games: (previous?.games ?? 0) + 1,
+    lastGame: record.gameNumber,
     names: players.map((p) => p.name),
     human: players.map((p) => p.human),
     totals: players.map((_, i) => (previous?.totals[i] ?? 0) + (record.deltas[i] ?? 0)),
@@ -146,10 +165,20 @@ export function parseStats(stored: unknown): Stats {
         at: num(s.at),
         cardName: str(s.cardName),
         games: num(s.games),
+        lastGame: num(s.lastGame),
         names: list(s.names).map(str),
         human: list(s.human).map((h) => h === true),
         totals: list(s.totals).map(num),
       }))
       .slice(0, MAX_SESSIONS),
   };
+}
+
+export const loadStats = (): Stats => parseStats(loadJson(STORAGE_KEYS.stats));
+
+/** Add one finished game to the stored stats. */
+export function saveResult(result: GameResult): void {
+  const before = loadStats();
+  const after = recordResult(before, result);
+  if (after !== before) saveJson(STORAGE_KEYS.stats, after);
 }

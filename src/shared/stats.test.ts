@@ -33,6 +33,11 @@ describe('recordResult', () => {
     const odd = { ...result(), players: [{ name: 'constructor', human: true }, ...players.slice(1)] };
     expect(recordResult(emptyStats(), odd).people['constructor']).toEqual({ games: 1, wins: 1, points: 100 });
   });
+  it('counts each game once however often it is reported', () => {
+    const once = recordResult(emptyStats(), result());
+    expect(recordResult(once, result())).toBe(once);
+    expect(recordResult(once, result({}, 's2')).gamesPlayed).toBe(2);
+  });
   it('keeps the newest sessions only', () => {
     let stats = emptyStats();
     for (let i = 0; i < MAX_SESSIONS + 3; i++) stats = recordResult(stats, result({}, `s${i}`));
