@@ -72,6 +72,7 @@ Use `src/shared/storage.ts`; never call `localStorage` directly. Treat loaded da
 | `amj.newGame.v1` | Last new-game choices | App |
 | `amj.tutorial.v1` | Finished lessons | Tutorial |
 | `amj.net.v1` | Name, reconnect token | Multiplayer |
+| `amj.hints.v1` | Who has used hints in the saved game | App |
 
 ## File ownership
 

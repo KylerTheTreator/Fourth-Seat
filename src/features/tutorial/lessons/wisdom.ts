@@ -117,7 +117,7 @@ export const strategy: Lesson = {
     { text: 'Right. Breezes uses no numbers, so a 4 Dot can’t help North.', enter: [closeWindow], show: [{ type: 'card', hands: [T4] }] },
     { text: 'If you can’t win, make sure nobody else does. A wall game costs you nothing!' },
     {
-      text: 'You’re ready. The **Coach** can give you tips during real games. Leave it on until you feel at home.',
+      text: 'You’re ready. In a real game the **Coach** can give you tips: tap the light bulb, or turn on **Hints** before you deal.',
       board: true,
       show: [{ type: 'coach' }],
       gate: { type: 'next', label: 'Finish' },

@@ -9,7 +9,7 @@ const HOT_WALL = 20;
 /** Coach toggle: null = this table has no coach (lessons). */
 export interface CoachToggle {
   open: boolean;
-  toggle: () => void;
+  toggle: () => void | Promise<void>;
 }
 
 export function MenuButton() {
@@ -26,7 +26,7 @@ export function CoachButton({ coach }: { coach: CoachToggle | null }): ReactNode
       label="Coach"
       aria-pressed={coach.open}
       className={coach.open ? 'is-on' : undefined}
-      onClick={coach.toggle}
+      onClick={() => void coach.toggle()}
     />
   );
 }

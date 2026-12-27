@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import { SEATS, kindOf, sortTiles, tileName } from '../../core';
 import { describeHand, handNotation, handNote } from '../../card';
@@ -6,6 +7,7 @@ import { ATOMIC_HAND_ID } from '../../engine';
 import type { GameResult } from '../../engine/types';
 import { Button } from '../kit';
 import { Tile } from '../Tile';
+import { AssistedContext } from './assisted';
 import { useSettled, useTable } from './context';
 import { possessive } from './describe';
 import { MenuButton } from './Hud';
@@ -73,6 +75,7 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
   const hand = win && snapshot.card.hands.find((h) => h.id === win.match.handId);
   const section = win && snapshot.card.sections.find((s) => s.id === win.match.section);
   const rows = scoreRows(snapshot, result);
+  const assisted = useContext(AssistedContext);
 
   let heading: ReactNode;
   let detail: string;
@@ -124,6 +127,7 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
                   <th scope="row">
                     {names[row.seat]}
                     {row.note && <small>{row.note}</small>}
+                    {assisted.includes(snapshot.playerAtSeat[row.seat]) && <small>with hints</small>}
                   </th>
                   <td className={row.delta > 0 ? 'is-plus' : undefined}>{signed(row.delta)}</td>
                   <td>{signed(row.total)}</td>

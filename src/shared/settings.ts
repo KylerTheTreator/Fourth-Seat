@@ -19,8 +19,6 @@ export interface Settings {
   botSpeed: 'slow' | 'normal' | 'fast' | 'instant';
   /** Time to answer a call window; null = wait for me. R6.19 */
   callTimerMs: number | null;
-  /** In-game hints available. */
-  coach: boolean;
   playerName: string;
 }
 
@@ -35,7 +33,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   botDifficulty: 'beginner',
   botSpeed: 'normal',
   callTimerMs: 5000,
-  coach: true,
   playerName: 'You',
 };
 

@@ -10,6 +10,7 @@ import { Segmented, Toggle } from '../components/controls';
 import { Section, SelectField, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
 import { newSeed, resumeSummary, startGame } from '../game';
+import { HINTS_QUESTION } from '../hints';
 import { DIFFICULTY_OPTIONS, SPEED_OPTIONS } from '../labels';
 import {
   BOT_NAMES, MAX_HUMANS, MIN_HUMANS, NAME_LIMIT, botCount, buildSessionConfig, newGameReducer, parseChoices, pickCard,
@@ -25,6 +26,8 @@ export function NewGame({ mode }: { mode: GameMode }) {
   const [initial] = useState(() => parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings()));
   const [choices, dispatch] = useReducer(newGameReducer, initial);
   const [error, setError] = useState('');
+  // Not remembered: hints are asked for in each game.
+  const [hints, setHints] = useState(false);
   const [ask, question] = useConfirm();
   // Saved only once touched, so that untouched screens keep following the defaults in Settings.
   useEffect(() => {
@@ -43,7 +46,7 @@ export function NewGame({ mode }: { mode: GameMode }) {
     if (!card) return setError('Add a card first.');
     if (resumeSummary() && !(await ask(LOSE_GAME))) return;
     saveJson(STORAGE_KEYS.newGame, choices);
-    const result = startGame(buildSessionConfig({ mode, choices, card, settings, seed: newSeed() }), choices.coach);
+    const result = startGame(buildSessionConfig({ mode, choices, card, settings, seed: newSeed() }), hints);
     if (result.ok) replaceRoute({ name: 'table' });
     else setError(result.message);
   };
@@ -107,10 +110,12 @@ export function NewGame({ mode }: { mode: GameMode }) {
           )}
         </div>
         <Toggle
-          label="Coach"
-          hint="Hints on which hands you are close to"
-          checked={choices.coach}
-          onChange={(value) => dispatch({ type: 'coach', value })}
+          label="Hints"
+          hint="Coach and card help, for this game"
+          checked={hints}
+          onChange={async (on) => {
+            if (!on || (await ask(HINTS_QUESTION))) setHints(on);
+          }}
         />
       </Section>
 

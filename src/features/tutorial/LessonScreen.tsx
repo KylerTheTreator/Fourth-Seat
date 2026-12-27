@@ -4,6 +4,8 @@ import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { kindOf } from '../../core';
 import { getSettings, navigate } from '../../shared';
 import { Button, Icon, IconButton, TableScreen } from '../../ui';
+import { HintsContext } from '../../ui/hintsContract';
+import type { HintsControl } from '../../ui/hintsContract';
 import type { Lesson } from './lessons';
 import { LESSONS } from './lessons';
 import { getProgress, markDone, saveStep } from './progress';
@@ -145,6 +147,9 @@ function TableStage({ runner, state }: StageProps) {
     stopShowing.current = demonstrate(stage.current!, runner);
   };
   const spot = useSpotlight(stage, step.glow, table);
+  // A lesson is guidance already: the card shows its marks, and there is nothing to ask.
+  const [cardMarks, setCardMarks] = useState(true);
+  const hints = useMemo<HintsControl>(() => ({ allowed: true, request: async () => true, cardMarks, setCardMarks }), [cardMarks]);
 
   // Taps are judged before the table sees them: a refused one never reaches it.
   const onPointerDown = (event: PointerEvent) => {
@@ -162,7 +167,9 @@ function TableStage({ runner, state }: StageProps) {
   return (
     <>
       <div ref={stage} className="tut-stage" onPointerDownCapture={onPointerDown} onClickCapture={onClick}>
-        <TableScreen key={tableKey} client={table!} onExit={toList} onSelectionChange={(s) => runner.selectionChanged(s.tiles, s.blind)} />
+        <HintsContext.Provider value={hints}>
+          <TableScreen key={tableKey} client={table!} onExit={toList} onSelectionChange={(s) => runner.selectionChanged(s.tiles, s.blind)} />
+        </HintsContext.Provider>
       </div>
       <Spotlight boxes={spot.lit} act={gate.type !== 'next' && !state.busy} />
       <Floating spot={spot}>
@@ -346,7 +353,7 @@ function Done({ lesson, onAgain }: { lesson: Lesson; onAgain: () => void }) {
           <Icon name="check" />
         </span>
         <h1>{next ? 'Lesson done!' : 'You’re ready to play!'}</h1>
-        <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots${getSettings().coach ? ', and the Coach will help you' : ''}.`}</p>
+        <p>{next ? `Next up: ${next.title}` : `You know the basics. Start with Beginner bots.`}</p>
       </section>
       <div className="app-dock">
         <div>
