@@ -2,7 +2,7 @@
  * Judging somebody else's move with the Expert's eyes, for the review after a game. Same evaluator, same view, no
  * extra knowledge: a move is only as good or bad as it looked when it was made.
  */
-import { isJoker, kindOf } from '../core';
+import { createRng, isJoker, kindOf } from '../core';
 import type { Rng, TileId } from '../core';
 import type { Card } from '../card/types';
 import type { LegalAction, PhaseView, SeatAction, SeatView } from '../engine/types';
@@ -21,6 +21,10 @@ export interface Verdict {
   loss: number;
   /** The same for the best alternative to `best`: large = there was only one good move. */
   nextBest: number;
+  /** What a choice made at random would have given away on average: how much there was to get wrong. */
+  typical: number;
+  /** Share of all choices that were about as good as the best one: near 1 = it made no difference. */
+  open: number;
   /**
    * What the loss came from. hopes: the own hand · risk: what the tile may give to others · win: a Mahjong not
    * declared · swap: a joker exchange not made · false: a Mahjong that was none.
@@ -30,11 +34,21 @@ export interface Verdict {
 
 type Legal<T extends LegalAction['type']> = Extract<LegalAction, { type: T }>;
 
-/**
- * Below this worth there is little left to lose, so differences count for less: nobody blunders in a hopeless hand.
- * On the evaluator's scale, where 1 is a certain 25-point hand.
+/*
+ * Two scales, both on the evaluator's own, where 1 is a certain 25-point hand.
+ *
+ * What a move does to the own hand is measured against that hand alone. Worth falls about tenfold for every two tiles
+ * further away: 0.1 at four away, 0.004 at seven. A fixed yardstick would hide every mistake made early in the game or
+ * with a poor hand. Only a hand with no real chance left has nothing to lose.
  */
+const HOPELESS = 2e-4;
+/** What a tile may give to others is paid in points, however good or bad the own hand is. */
 const LITTLE = 0.06;
+/** Two moves this close are about as good as each other. */
+const ABOUT = 0.05;
+/** Losing a Joker is always a mistake; less of one when even the Expert would have let it go to play safe. */
+const JOKER_LOST = 0.2;
+const JOKER_LET_GO = 0.1;
 /** What a pass is worth: the chance that the tile coming back is a better one. The Expert's limits per tile. */
 const PER_PASSED = PROFILES.expert.blindAt / 3;
 const PER_OFFERED = PROFILES.expert.courtesyAt / 3;
@@ -56,7 +70,15 @@ const NO_LUCK: Rng = {
 const find = <T extends LegalAction['type']>(view: SeatView, type: T) =>
   view.legal.find((l): l is Legal<T> => l.type === type);
 const clamp = (x: number): number => (x > 0 ? Math.min(1, x) : 0);
-const share = (best: number, other: number): number => clamp((best - other) / Math.max(best, LITTLE));
+const share = (best: number, other: number): number => clamp((best - other) / Math.max(best, HOPELESS));
+const mean = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+/** What the losses of all choices say about the decision as a whole. */
+const spread = (losses: readonly number[]): Pick<Verdict, 'typical' | 'open'> => ({
+  typical: mean(losses),
+  open: mean(losses.map((l) => (l <= ABOUT ? 1 : 0))),
+});
+/** A win on offer: there is one right answer, and everybody can find it by looking. */
+const WIN = { nextBest: 1, typical: 0.5, open: 0.5 };
 
 /**
  * Judge `action`, made by `view.seat` when it saw `view`. null = nothing to judge: there was no real choice, or it is
@@ -105,23 +127,33 @@ function costOf(mind: Mind, passesLeft: number): (tiles: readonly TileId[]) => n
   };
 }
 
-/** Rate a set of tiles by what it costs, less what the tiles that come back are worth. */
-function judgeGifts(best: SeatAction & { tiles: TileId[] }, mine: readonly TileId[], cost: (tiles: readonly TileId[]) => number, perTile: number): Verdict {
+/** How many random choices stand for all of them. */
+const SAMPLES = 16;
+
+/** Rate a set of tiles by what it costs, less what the tiles that come back are worth. `sizes`: how many may go. */
+function judgeGifts(
+  best: SeatAction & { tiles: TileId[] }, mine: readonly TileId[], legal: readonly TileId[], sizes: readonly number[],
+  cost: (tiles: readonly TileId[]) => number, perTile: number,
+): Verdict {
   const price = (tiles: readonly TileId[]): number => cost(tiles) - perTile * tiles.length;
-  const loss = clamp(PASS_WEIGHT * (price(mine) - price(best.tiles)));
-  return { best, loss, nextBest: 0, because: loss > 0 ? 'hopes' : 'none' };
+  const low = price(best.tiles);
+  const lossOf = (tiles: readonly TileId[]): number => clamp(PASS_WEIGHT * (price(tiles) - low));
+  const loss = lossOf(mine);
+  const rng = createRng(`review:${legal.join()}`);
+  const others = Array.from({ length: SAMPLES }, (_, i) => lossOf(rng.shuffle(legal).slice(0, sizes[i % sizes.length])));
+  return { best, loss, nextBest: 0, ...spread(others), because: loss > 0 ? 'hopes' : 'none' };
 }
 
 function judgePass(mind: Mind, legal: Legal<'pass'>, tiles: readonly TileId[]): Verdict {
   const phase = mind.view.phase as Extract<PhaseView, { type: 'charleston' }>;
   const passesLeft = 3 - PASS_ORDER[phase.round].indexOf(phase.direction);
   const best = choosePass(mind, legal) as Extract<SeatAction, { type: 'pass' }>;
-  return judgeGifts(best, tiles, costOf(mind, passesLeft), PER_PASSED);
+  return judgeGifts(best, tiles, legal.tiles, legal.maxBlind > 0 ? [3, 2, 1, 0] : [3], costOf(mind, passesLeft), PER_PASSED);
 }
 
 function judgeCourtesy(mind: Mind, legal: Legal<'courtesy'>, tiles: readonly TileId[]): Verdict {
   const best = chooseCourtesy(mind, legal) as Extract<SeatAction, { type: 'courtesy' }>;
-  return judgeGifts(best, tiles, costOf(mind, 0), PER_OFFERED);
+  return judgeGifts(best, tiles, legal.tiles, [3, 2, 1, 0], costOf(mind, 0), PER_OFFERED);
 }
 
 function judgeVote(mind: Mind, stop: boolean): Verdict {
@@ -131,7 +163,7 @@ function judgeVote(mind: Mind, stop: boolean): Verdict {
   const shouldStop = third > profile.stopAt;
   const doubt = Math.min(VOTE_MOST, VOTE_WEIGHT * Math.abs(third - profile.stopAt));
   const loss = shouldStop === stop ? 0 : doubt;
-  return { best: { type: 'charlestonVote', seat: view.seat, stop: shouldStop }, loss, nextBest: doubt, because: loss > 0 ? 'hopes' : 'none' };
+  return { best: { type: 'charlestonVote', seat: view.seat, stop: shouldStop }, loss, nextBest: doubt, ...spread([0, doubt]), because: loss > 0 ? 'hopes' : 'none' };
 }
 
 // ───────────────────────────── Calling
@@ -142,7 +174,7 @@ function judgeClaim(mind: Mind, legal: Legal<'claim'>, action: Extract<SeatActio
   const answer = (c: typeof claim): SeatAction => ({ type: 'claim', seat: view.seat, claim: c });
   if (legal.mahjong && legal.mahjong.length > 0) {
     const won = claim.type === 'mahjong';
-    return { best: answer({ type: 'mahjong' }), loss: won ? 0 : 1, nextBest: 1, because: won ? 'none' : 'win' };
+    return { best: answer({ type: 'mahjong' }), loss: won ? 0 : 1, ...WIN, because: won ? 'none' : 'win' };
   }
   const options = legal.exposures.filter((o) => o.fitsCard);
   if (claim.type === 'pass' && options.length === 0) return null;
@@ -159,13 +191,16 @@ function judgeClaim(mind: Mind, legal: Legal<'claim'>, action: Extract<SeatActio
     return called.withoutEach(rack, called.shortlist(rack)).reduce((top, s) => (s > top ? s : top), 0);
   };
   const best = chooseClaim(mind, { ...legal, mahjong: null }) as Extract<SeatAction, { type: 'claim' }>;
-  if (claim.type === 'mahjong') return { best, loss: 1, nextBest: 0, because: 'false' };
+  if (claim.type === 'mahjong') return { best, loss: 1, nextBest: 0, typical: 0.5, open: 0.5, because: 'false' };
   const calls = options.map((o) => call(o.tiles));
   const top = Math.max(pass, ...calls);
   const mine = claim.type === 'pass' ? pass : call(claim.tiles);
-  const loss = share(top, mine);
+  // A group that fits no hand kills the hand, and with it whatever it was still worth.
+  const kills = claim.type === 'expose' && mine === 0;
+  const loss = kills ? 1 : share(top, mine);
   const others = best.claim.type === 'pass' ? Math.max(0, ...calls) : pass;
-  return { best, loss, nextBest: share(top, others), because: loss > 0 ? 'hopes' : 'none' };
+  const losses = [share(top, pass), ...legal.exposures.map((o) => (o.fitsCard ? share(top, calls[options.indexOf(o)]) : 1))];
+  return { best, loss, nextBest: share(top, others), ...spread(losses), because: loss > 0 ? 'hopes' : 'none' };
 }
 
 // ───────────────────────────── Own turn
@@ -178,10 +213,10 @@ function judgeTurn(mind: Mind, action: TurnAction): Verdict {
   const wins = find(view, 'mahjong')?.matches ?? [];
   if (wins.length > 0) {
     const won = action.type === 'mahjong';
-    return { best: { type: 'mahjong', seat: view.seat }, loss: won ? 0 : 1, nextBest: 1, because: won ? 'none' : 'win' };
+    return { best: { type: 'mahjong', seat: view.seat }, loss: won ? 0 : 1, ...WIN, because: won ? 'none' : 'win' };
   }
   const best = chooseTurn(mind);
-  if (action.type === 'mahjong') return { best, loss: 1, nextBest: 0, because: 'false' };
+  if (action.type === 'mahjong') return { best, loss: 1, nextBest: 0, typical: 0.5, open: 0.5, because: 'false' };
 
   const evaluator = mind.evaluator();
   const shortlist = evaluator.shortlist(have);
@@ -201,7 +236,7 @@ function judgeTurn(mind: Mind, action: TurnAction): Verdict {
     const top = Math.max(now, bestSwap);
     const loss = mine === Infinity ? 0 : bestSwap === Infinity ? 1 : share(top, mine);
     const nextBest = mine === Infinity ? 1 : share(top, now);
-    return { best, loss, nextBest, because: bestSwap === Infinity && loss > 0 ? 'win' : loss > 0 ? 'hopes' : 'none' };
+    return { best, loss, nextBest, ...spread([share(top, now), ...swaps.map((s) => (s === Infinity ? 0 : share(top, s)))]), because: bestSwap === Infinity && loss > 0 ? 'win' : loss > 0 ? 'hopes' : 'none' };
   }
   if (action.type === 'exchangeBlank') {
     // Not worth a judgement of its own: fetching a tile that helps is fine, anything else wastes the blank.
@@ -210,28 +245,39 @@ function judgeTurn(mind: Mind, action: TurnAction): Verdict {
     rack[kindAt(action.discard)]++;
     const wide = evaluator.shortlist(rack);
     const good = evaluator.completes(rack) || evaluator.score(rack, wide) > now;
-    return { best: good ? action : best, loss: good ? 0 : 0.1, nextBest: 0, because: good ? 'none' : 'hopes' };
+    return { best: good ? action : best, loss: good ? 0 : 0.1, nextBest: 0, typical: 0.05, open: 0.5, because: good ? 'none' : 'hopes' };
   }
 
-  if (bestSwap === Infinity || best.type === 'exchangeBlank' && winsWithBlank(mind, best)) return { best, loss: 1, nextBest: 1, because: 'win' };
-  const { worth, risk, top } = weighDiscards(mind, evaluator, shortlist);
+  if (bestSwap === Infinity || best.type === 'exchangeBlank' && winsWithBlank(mind, best)) return { best, loss: 1, ...WIN, because: 'win' };
+  const { hopes, worth, risk, top } = weighDiscards(mind, evaluator, shortlist);
   const ranked = [...new Set(find(view, 'discard')!.tiles.map(kindAt))].sort((a, b) => worth[b] - worth[a]);
   // Now and then the Expert throws a wild tile for safety. That is no advice to give, so compare with the next tile.
   const first = ranked.find((k) => k !== JOKER && k !== BLANK) ?? ranked[0];
   const k = kindAt(action.tile);
-  const scale = Math.max(top, LITTLE);
-  const loss = clamp((worth[first] - worth[k]) / scale);
-  const second = ranked.find((k) => k !== first);
-  const nextBest = second === undefined ? 0 : clamp((worth[first] - worth[second]) / scale);
+  const gave = (x: number): number => Math.max(0, hopes[first] - hopes[x]) / Math.max(top, HOPELESS);
+  const risked = (x: number): number => Math.max(0, risk[x] - risk[first]) / Math.max(top, LITTLE);
+  const lossOf = (x: number): number => {
+    if (x === first) return 0;
+    const wild = x !== JOKER ? 0 : ranked[0] === JOKER ? JOKER_LET_GO : JOKER_LOST;
+    if (hopes[x] >= hopes[first]) return Math.max(wild, clamp((worth[first] - worth[x]) / Math.max(top, LITTLE)));
+    // Worse for the own hand but safer: what it saved the others counts in its favour.
+    const net = risk[x] < risk[first] ? clamp((worth[first] - worth[x]) / Math.max(top, HOPELESS)) : clamp(gave(x) + risked(x));
+    return Math.max(wild, net);
+  };
+  const loss = lossOf(k);
+  const second = ranked.find((x) => x !== first);
+  const nextBest = second === undefined ? 0 : lossOf(second);
   const unswapped = best.type === 'exchangeJoker' ? share(bestSwap, now) : 0;
   const total = 1 - (1 - loss) * (1 - unswapped);
-  if (unswapped > 0 && unswapped >= loss) return { best, loss: total, nextBest: unswapped, because: 'swap' };
+  const all = spread(find(view, 'discard')!.tiles.map((t) => 1 - (1 - lossOf(kindAt(t))) * (1 - unswapped)));
+  if (unswapped > 0 && unswapped >= loss) return { best, loss: total, nextBest: unswapped, ...all, because: 'swap' };
   const tile = tileOfKind(view.rack, first)!;
   return {
     best: { type: 'discard', seat: view.seat, tile },
     loss: total,
     nextBest,
-    because: loss === 0 ? 'none' : (risk[k] - risk[first]) / scale > loss / 2 ? 'risk' : 'hopes',
+    ...all,
+    because: loss === 0 ? 'none' : risked(k) > gave(k) && k !== JOKER ? 'risk' : 'hopes',
   };
 }
 

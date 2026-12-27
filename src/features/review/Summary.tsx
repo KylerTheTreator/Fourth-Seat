@@ -12,7 +12,8 @@ function verdictOn(accuracy: number): string {
   if (accuracy >= 88) return 'A strong game with few slips.';
   if (accuracy >= 78) return 'A solid game with some moves to improve.';
   if (accuracy >= 65) return 'Good moves and costly ones in turn.';
-  return 'Plenty to learn from here.';
+  if (accuracy >= 45) return 'Plenty to learn from here.';
+  return 'Many of these moves worked against your hand.';
 }
 
 export function Summary({ review, players, onBack, onStep }: { review: Review; players: ReactNode; onBack: () => void; onStep: (move: number) => void }) {
@@ -102,7 +103,7 @@ export function Summary({ review, players, onBack, onStep }: { review: Review; p
             ))}
           </ul>
         </section>
-        <p className="rev-note">Moves are rated by what you could see at the time, not by how the tiles fell. The advice comes from the Expert player’s way of weighing a hand.</p>
+        <p className="rev-note">Moves are rated by what you could see at the time, not by how the tiles fell. “Fine” means that other choices were about as good. The score sets what your moves gave away against what moves at random would have. The advice comes from the Expert player’s way of weighing a hand.</p>
       </main>
       <footer className="rev-dock">
         <Button variant="primary" block onClick={() => onStep(0)}>

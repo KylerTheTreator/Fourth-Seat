@@ -2,6 +2,7 @@
 .rev {
   --rev-best: var(--ok);
   --rev-good: color-mix(in srgb, var(--ok) 50%, var(--surface-2));
+  --rev-fine: var(--surface-3);
   --rev-inaccuracy: color-mix(in srgb, var(--warn) 45%, var(--surface-2));
   --rev-mistake: var(--warn);
   --rev-blunder: var(--danger);
@@ -9,7 +10,7 @@
   --rev-missedWin: var(--mahjong);
   display: flex; flex-direction: column; min-height: calc(100dvh - var(--safe-t)); color: var(--on-felt);
 }
-.rev .is-best { --rev: var(--rev-best); } .rev .is-good { --rev: var(--rev-good); --rev-ink: var(--text); } .rev .is-inaccuracy { --rev: var(--rev-inaccuracy); --rev-ink: var(--text); }
+.rev .is-best { --rev: var(--rev-best); } .rev .is-good { --rev: var(--rev-good); --rev-ink: var(--text); } .rev .is-fine { --rev: var(--rev-fine); --rev-ink: var(--text); } .rev .is-inaccuracy { --rev: var(--rev-inaccuracy); --rev-ink: var(--text); }
 .rev .is-mistake { --rev: var(--rev-mistake); } .rev .is-blunder { --rev: var(--rev-blunder); } .rev .is-missedCall { --rev: var(--rev-missedCall); } .rev .is-missedWin { --rev: var(--rev-missedWin); --rev-ink: var(--on-mahjong); }
 :where(.rev) :is(p, h2, h3, ul, dl, dd) { margin: 0; padding: 0; } :where(.rev) ul { list-style: none; }
 .rev > * { width: 100%; max-width: 36rem; margin-inline: auto; }
@@ -42,7 +43,7 @@
 .rev-strip { display: flex; align-items: flex-end; gap: 2px; height: 44px; touch-action: pan-y; cursor: pointer; border-radius: 4px; }
 .rev-strip i { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; border-radius: 3px; }
 .rev-strip i::before { content: ''; width: 100%; height: var(--tall, 26%); border-radius: 2px; background: var(--rev); }
-.rev-strip .is-good { --tall: 34%; } .rev-strip .is-inaccuracy { --tall: 50%; } .rev-strip .is-mistake, .rev-strip .is-missedCall { --tall: 70%; } .rev-strip .is-blunder, .rev-strip .is-missedWin { --tall: 92%; }
+.rev-strip .is-fine { --tall: 18%; } .rev-strip .is-good { --tall: 34%; } .rev-strip .is-inaccuracy { --tall: 50%; } .rev-strip .is-mistake, .rev-strip .is-missedCall { --tall: 70%; } .rev-strip .is-blunder, .rev-strip .is-missedWin { --tall: 92%; }
 .rev-strip .is-play { margin-left: 7px; }
 .rev-strip .is-now { background: var(--surface-3); box-shadow: 0 0 0 2px var(--text); }
 

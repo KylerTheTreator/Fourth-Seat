@@ -7,7 +7,7 @@ import type { SeatAction } from '../../engine';
 import { explain } from './explain';
 import type { Names } from './explain';
 import { position } from './position';
-import { accuracyOf, rate } from './rate';
+import { accuracyOf, mattered, rate } from './rate';
 import { MAX_REPLAYS, clearReplays, findReplay, hasReplay, listReplays, noteScore, saveReplay } from './records';
 import { runInSlices } from './slices';
 import { botGame } from './testing/botGames';
@@ -17,20 +17,34 @@ const WHO: Names = ['You', 'Ada', 'Ben', 'Cleo'];
 
 describe('ratings', () => {
   it('follow the share of the position given away', () => {
-    expect(rate(0, 'none', false)).toBe('best');
-    expect(rate(0.04, 'hopes', false)).toBe('good');
-    expect(rate(0.1, 'hopes', false)).toBe('inaccuracy');
-    expect(rate(0.3, 'hopes', false)).toBe('mistake');
-    expect(rate(0.6, 'hopes', false)).toBe('blunder');
-    expect(rate(0.3, 'hopes', true)).toBe('missedCall');
-    expect(rate(0.03, 'hopes', true)).toBe('good');
-    expect(rate(1, 'win', true)).toBe('missedWin');
+    expect(rate(0, 'none', false, true)).toBe('best');
+    expect(rate(0.04, 'hopes', false, true)).toBe('good');
+    expect(rate(0.1, 'hopes', false, true)).toBe('inaccuracy');
+    expect(rate(0.3, 'hopes', false, true)).toBe('mistake');
+    expect(rate(0.6, 'hopes', false, true)).toBe('blunder');
+    expect(rate(0.3, 'hopes', true, true)).toBe('missedCall');
+    expect(rate(0.03, 'hopes', true, true)).toBe('good');
+    expect(rate(1, 'win', true, true)).toBe('missedWin');
   });
 
-  it('one blunder among many good moves still shows in the score', () => {
-    const good = Array.from({ length: 30 }, () => ({ loss: 0, weight: 1 }));
+  it('give no star where there was nothing to find, but still name what was given away', () => {
+    expect(rate(0, 'none', false, false)).toBe('fine');
+    expect(rate(0.04, 'hopes', false, false)).toBe('fine');
+    expect(rate(0.3, 'hopes', false, false)).toBe('mistake');
+    expect(mattered({ open: 1, typical: 0 })).toBe(false);
+    expect(mattered({ open: 0.8, typical: 0.2 })).toBe(false);
+    expect(mattered({ open: 0.1, typical: 0.01 })).toBe(false);
+    expect(mattered({ open: 0.1, typical: 0.4 })).toBe(true);
+  });
+
+  it('the score compares with play at random, and one blunder among many good moves shows', () => {
+    const good = Array.from({ length: 30 }, () => ({ loss: 0, typical: 0.2 }));
     expect(accuracyOf(good)).toBeCloseTo(100);
-    expect(accuracyOf([...good, { loss: 1, weight: 1 }])!).toBeLessThan(85);
+    expect(accuracyOf([...good, { loss: 1, typical: 0.3 }])!).toBeLessThan(85);
+    expect(accuracyOf(good.map(({ typical }) => ({ loss: typical, typical })))!).toBeLessThan(35);
+    // Moves that could not go wrong do not lift it.
+    const poor = [{ loss: 0.5, typical: 0.4 }];
+    expect(accuracyOf([...poor, ...Array.from({ length: 50 }, () => ({ loss: 0, typical: 0 }))])).toBeCloseTo(accuracyOf(poor)!);
     expect(accuracyOf([])).toBeNull();
   });
 });
@@ -59,6 +73,30 @@ describe('judging a move', () => {
     expect(north.loss).toBe(0);
     expect(joker.loss).toBeGreaterThan(0.2);
     expect(joker.best).toEqual({ type: 'discard', seat: 0, tile: own('N')[0] });
+  });
+
+  it('a hand far from anything still has something to lose', () => {
+    // Seven or more away its worth is a hundredth of a good hand's. Measured against a good hand, every loss vanished.
+    const { view, own } = turnView({ rack: '1B 1B 3C 5D 7B 9C 2D 4B 6C 8D N E W S' });
+    const losses = view.rack.map((tile) => judge(view, { type: 'discard', seat: 0, tile })!.loss);
+    expect(Math.min(...losses)).toBe(0);
+    expect(Math.max(...losses)).toBeGreaterThan(0.15);
+    expect(judge(view, { type: 'discard', seat: 0, tile: own('N')[0] })!.typical).toBeGreaterThan(0.02);
+  });
+
+  it('a Joker is never thrown for free', () => {
+    for (const rack of ['1B 3C 5D 7B 9C 2D 4B 6C 8D N E W S J', '2B 2B 2B 4B 4B 4B 6B 6B 8B 8B J J J J', '1B 1B 9C 9C 5D 5D N N E E W W J J']) {
+      const { view, own } = turnView({ rack });
+      expect(rate(judge(view, { type: 'discard', seat: 0, tile: own('J')[0] })!.loss, 'hopes', false, true)).toMatch(/inaccuracy|mistake|blunder/);
+    }
+  });
+
+  it('a call that fits no hand on the card throws the hand away', () => {
+    const { view } = claimView({ rack: '1B 1B 1B 2C 2C 2C 3D 3D 3D 4B 4B 4B 5B' }, 1, '1B', [3], false);
+    const legal = view.legal[0];
+    if (legal.type !== 'claim') throw new Error('no claim');
+    const { tiles } = legal.exposures[0];
+    expect(judge(view, { type: 'claim', seat: 0, claim: { type: 'expose', tiles } })).toMatchObject({ loss: 1, best: { claim: { type: 'pass' } } });
   });
 
   it('never advises to throw a wild tile while there is another', () => {

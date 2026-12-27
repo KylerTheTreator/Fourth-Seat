@@ -352,6 +352,26 @@ function explainClaim(p: Position, action: Extract<SeatAction, { type: 'claim' }
 /** 'the one hand with this group' / 'the 3 hands with this group'. */
 const handsLeft = (after: Outlook): string => (after.hands.length === 1 ? 'the one hand with that group' : `the ${after.hands.length} hands with that group`);
 
+/** Why a choice made no real difference. `why` = what there is to say about the move itself. */
+export function explainFine(p: Position, action: SeatAction, verdict: Verdict, why: string): string {
+  switch (action.type) {
+    case 'discard': {
+      const same = Math.round(verdict.open * p.view.rack.length);
+      if (same >= p.view.rack.length - 1) return `No real difference: you were ${place(p, p.now)}, and no single discard could change much.`;
+      return `No real difference: ${few(same)} of your ${few(p.view.rack.length)} tiles were about as easy to spare. You were ${place(p, without(p, [action.tile]))}.`;
+    }
+    case 'pass':
+    case 'courtesy':
+      return `No real difference: you had plenty of tiles that were as easy to spare. You were ${place(p, without(p, action.tiles))}.`;
+    case 'charlestonVote':
+      return `A close call, and either answer was fine. You were ${place(p, p.now)}.`;
+    case 'claim':
+      return action.claim.type === 'expose' ? `${why} Letting it go would have been about as good.` : why;
+    default:
+      return why;
+  }
+}
+
 /** What became of a discard, seen from the end of the game. */
 export function outcomeOf(tile: TileId, end: SeatView, who: Names): string | null {
   const { phase } = end;

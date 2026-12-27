@@ -3,8 +3,9 @@ import type { TileId } from '../../core';
 import type { GameResult, SeatAction, SeatView } from '../../engine';
 import type { Target } from '../tutorial/coach/advice';
 
-export type Rating = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'missedCall' | 'missedWin';
-export const RATINGS: readonly Rating[] = ['best', 'good', 'inaccuracy', 'mistake', 'blunder', 'missedCall', 'missedWin'];
+/** fine = it made no real difference. */
+export type Rating = 'best' | 'good' | 'fine' | 'inaccuracy' | 'mistake' | 'blunder' | 'missedCall' | 'missedWin';
+export const RATINGS: readonly Rating[] = ['best', 'good', 'fine', 'inaccuracy', 'mistake', 'blunder', 'missedCall', 'missedWin'];
 
 /** The part of the game a decision belongs to; each gets its own score in the summary. */
 export type Part = 'charleston' | 'discards' | 'calls';
