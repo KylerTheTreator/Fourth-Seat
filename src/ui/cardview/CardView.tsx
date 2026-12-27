@@ -33,7 +33,7 @@ export interface CardViewProps {
   filterable?: boolean;
   /** Tapping a hand opens its 14 tiles. Default true. */
   expandable?: boolean;
-  /** Gives every hand a pin, and the card a "Pinned" group at the top. */
+  /** Gives every hand a pin, and the card a "Pinned" group at the top, whatever the filter. */
   pins?: CardPins;
   /** Shown between the pinned hands and the card, while no section filter is on. */
   children?: ReactNode;
@@ -266,7 +266,7 @@ export const CardView = memo(function CardView({
           ))}
         </div>
       )}
-      {!active && pins && pinned.length > 0 && (
+      {pins && pinned.length > 0 && (
         <div className="cv-paper cv-pins">
           <div className="cv-pins-head">
             <h3 className="cv-heading">Pinned</h3>
