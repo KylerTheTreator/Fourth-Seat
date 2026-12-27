@@ -43,10 +43,14 @@ export type PaceKind = keyof typeof WEIGHT | 'claim';
 
 /** Bots vary by this much either way, so they do not feel like a metronome. */
 export const JITTER = 0.25;
+/** More often a little quicker than usual than a lot slower, as with people. */
+const SKEW = 1.5;
+/** However hard the choice: a longer pause than this looks as if the app has stopped. Only the slow speed gets here. */
+export const LONGEST_MS = 6000;
 
-/** Delay in ms for one automatic move. Always 0 at 'instant'. */
-export function paceMs(speed: GameSpeed, kind: PaceKind, rng: Rng): number {
-  const jitter = 1 - JITTER + rng.next() * JITTER * 2;
+/** Delay in ms for one automatic move; `effort` = how hard the choice was, 1 = normal. Always 0 at 'instant'. */
+export function paceMs(speed: GameSpeed, kind: PaceKind, rng: Rng, effort = 1): number {
+  const jitter = 1 - JITTER + rng.next() ** SKEW * JITTER * 2;
   const base = kind === 'claim' ? DISCARD_BEAT_MS[speed] : BOT_DELAY_MS[speed] * WEIGHT[kind];
-  return Math.round(base * jitter);
+  return Math.round(Math.min(LONGEST_MS, base * jitter * effort));
 }

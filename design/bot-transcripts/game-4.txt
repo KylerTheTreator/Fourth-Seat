@@ -1,0 +1,112 @@
+Game 4
+======
+
+Card: Practice Card. Four players, called by their seat. Everything here could be seen by anybody at the table.
+Tiles: 1B-9B bams, C cracks, D dots, N E W S winds, RD GD WD dragons, F flower, J joker. (1.5 s) = pause before the move.
+
+CHARLESTON
+Round 1, right: everybody passes three.
+Round 1, across: everybody passes three.
+Round 1, left: everybody passes three.
+Everybody wants a second round.
+Round 2, left: everybody passes three.
+Round 2, across: everybody passes three.
+Round 2, right: everybody passes three.
+Courtesy: East and West swap 2, South and North swap 3.
+
+PLAY (number = tiles left in the wall)
+99  East  throws F  (2.2 s)
+98  South draws, throws W  (0.6 s)
+97  West  draws, throws RD  (0.9 s)
+96  North draws, throws 2C  (1.3 s)
+95  East  draws, throws E  (0.9 s)
+94  South draws, throws 3D  (1.1 s)
+93  West  draws, throws E  (1.2 s)
+92  North draws, throws 3C  (0.7 s)
+91  East  draws, throws 9C  (0.5 s)
+90  South draws, throws 3B  (1.1 s)
+89  West  draws, throws 1C  (0.9 s)
+88  North draws, throws 4C  (0.7 s)
+    West  CALLS it and shows 4C 4C J
+88  West  throws 5D  (2.0 s)
+87  North draws, throws 1B  (1.3 s)
+86  East  draws, throws WD  (0.9 s)
+85  South draws, throws 7D  (0.6 s)
+    West  CALLS it and shows 7D 7D 7D
+85  West  throws 9D  (2.0 s)
+84  North draws, throws E  (0.7 s)
+83  East  draws, throws E  (0.5 s)
+82  South draws, throws 5B  (0.6 s)
+81  West  draws, throws 9B  (0.9 s)
+80  North draws, throws 7B  (0.7 s)
+79  East  draws, throws 6C  (0.9 s)
+78  South draws, throws 2B  (0.6 s)
+77  West  draws, throws WD  (0.9 s)
+76  North draws, throws 2D  (0.7 s)
+75  East  draws, throws WD  (1.1 s)
+74  South draws, throws W  (0.7 s)
+73  West  draws, throws 5D  (1.0 s)
+72  North draws, throws 9D  (1.5 s)
+71  East  draws, throws 3D  (1.1 s)
+70  South draws, throws 7D  (0.7 s)
+69  West  draws, throws 9D  (1.0 s)
+68  North draws, throws WD  (0.8 s)
+67  East  draws, throws 5C  (0.6 s)
+    West  CALLS it and shows 5C 5C 5C
+67  West  throws 4B  (2.0 s)
+66  North draws, throws 3B  (2.8 s)
+65  East  draws, throws 5B  (0.6 s)
+64  South draws, throws 2D  (0.7 s)
+63  West  draws, throws 9D  (1.0 s)
+62  North draws, throws 2B  (2.8 s)
+61  East  draws, throws 6D  (0.6 s)
+    West  CALLS it and shows 6D 6D 6D
+61  West  throws 4B  (2.0 s)
+60  North draws, throws 1D  (4.3 s)
+59  East  draws, throws 8C  (0.6 s)
+58  South draws, throws 2D  (3.6 s)
+57  West  draws, throws 8C  (1.0 s)
+56  North draws, throws 8C  (2.1 s)
+55  East  draws, throws 1C  (0.6 s)
+54  South draws, throws RD  (1.8 s)
+53  West  draws, throws 6B  (1.0 s)
+52  North draws, throws GD  (2.1 s)
+51  East  draws, throws 6C  (0.6 s)
+    South draws, puts 4C into West's group and takes the joker  (1.7 s)
+50  South then throws 1C  (1.8 s)
+49  West  draws, throws 8C  (1.0 s)
+48  North draws, throws 9C  (2.1 s)
+47  East  draws, throws 9C  (0.6 s)
+46  South draws, throws 9C  (1.8 s)
+45  West  draws, throws 8B  (1.0 s)
+44  North draws, throws 3D  (2.1 s)
+43  East  draws, throws RD  (0.6 s)
+42  South draws, throws 1D  (1.8 s)
+41  West  draws, throws 1C  (1.0 s)
+40  North draws, throws 6D  (2.1 s)
+39  East  draws, throws 7C  (0.6 s)
+38  South draws, throws 6C  (1.8 s)
+37  West  draws, throws W  (1.0 s)
+36  North draws, throws 3C  (2.1 s)
+35  East  draws, throws 7B  (1.1 s)
+34  South draws, throws 3C  (1.8 s)
+33  West  draws, throws 3B  (1.0 s)
+32  North draws, throws 3C  (2.1 s)
+31  East  draws, throws 3D  (0.6 s)
+30  South draws, throws 7B  (1.8 s)
+29  West  draws, throws 8D  (1.0 s)
+28  North draws, throws 7C  (2.1 s)
+27  East  draws, throws 2B  (1.1 s)
+26  South draws, throws 7C  (1.8 s)
+25  West  draws, throws 5B  (1.0 s)
+24  North draws, throws 7C  (2.1 s)
+23  East  draws, throws 4D  (0.6 s)
+22  South draws, throws GD  (1.8 s)
+
+MAHJONG by West, self-drawn: FF 111 222 333 444, 25 points, no jokers.
+
+HANDS AT THE END (shown groups in brackets)
+East  1B 2B 3B 4B 5B 6B 7B 8B 9B N S S GD
+South 6B 6B 8B 8B 2C 2C 8D 8D N F J J J
+West  [4C 4C 4C] [7D 7D 7D] [5C 5C 5C] [6D 6D 6D] F F
+North 5C 4D 4D 4D 5D 5D N F F J J J J

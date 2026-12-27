@@ -603,8 +603,9 @@ export class HostRoom {
         card: options.card,
         difficulty: this.difficulty,
         rng: () => rng,
+        temper: () => `${this.seed}:cover:${guest.player}:${session.getSnapshot().gameNumber}`,
         clock: this.clock,
-        delayMs: () => BOT_DELAY_MS[session.getSnapshot().speed],
+        delayMs: (_view, effort) => BOT_DELAY_MS[session.getSnapshot().speed] * effort,
       }),
     );
     session.setConnected(guest.player, false);

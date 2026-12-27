@@ -14,7 +14,7 @@ import { RATINGS } from './types';
 import type { Rating, Review } from './types';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
-const GAMES = Number(env.REVIEW_GAMES ?? 4);
+const GAMES = Number(env.REVIEW_GAMES ?? 12);
 const BOTS = ['expert', 'intermediate', 'beginner'] as const;
 const LEVELS = [...BOTS, 'random'] as const;
 

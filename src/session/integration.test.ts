@@ -11,7 +11,10 @@ import { pilot } from './testing/pilot';
 /** Every decision the real bots make, to catch refused ones (the session would quietly retry) and slow ones. */
 const spy = vi.hoisted(() => ({
   now: performance.now.bind(performance),
-  pending: new Set<unknown>(),
+  /** The last decision per seat, until it is accepted or the game moves on without it. */
+  open: new Map<number, { at: string; action: unknown }>(),
+  /** Answers after which the same seat was asked the same thing again. */
+  refused: [] as unknown[],
   decisions: 0,
   slowestMs: 0,
 }));
@@ -19,13 +22,17 @@ vi.mock('../bots', async (load) => {
   const real = await load<typeof import('../bots')>();
   return {
     ...real,
-    chooseBotAction: (ctx: Parameters<typeof real.chooseBotAction>[0]) => {
+    decideBot: (ctx: Parameters<typeof real.decideBot>[0]) => {
       const start = spy.now();
-      const action = real.chooseBotAction(ctx);
+      const decision = real.decideBot(ctx);
       spy.slowestMs = Math.max(spy.slowestMs, spy.now() - start);
       spy.decisions++;
-      spy.pending.add(action);
-      return action;
+      const { seat, eventCount, phase } = ctx.view;
+      const at = `${eventCount}:${phase.type}`;
+      const before = spy.open.get(seat);
+      if (before?.at === at) spy.refused.push(before.action);
+      spy.open.set(seat, { at, action: decision.action });
+      return decision;
     },
   };
 });
@@ -35,20 +42,23 @@ const level = (name: string, difficulty: BotDifficulty): PlayerSetup => ({ kind:
 const BOTS: SessionConfig['players'] = [
   level('Al', 'beginner'), level('Bo', 'intermediate'), level('Cy', 'expert'), level('Di', 'expert'),
 ];
-const accepted = (action: unknown) => void spy.pending.delete(action);
+const accepted = (action: unknown): void => {
+  for (const [seat, { action: waiting }] of spy.open) if (waiting === action) spy.open.delete(seat);
+};
 let session: GameSession;
 let errors: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   useMemoryStorage();
-  spy.pending.clear();
+  spy.open.clear();
+  spy.refused.length = 0;
   errors = vi.spyOn(console, 'error');
 });
 afterEach(() => {
   session.dispose();
   expect(errors).not.toHaveBeenCalled();
-  expect([...spy.pending], 'bot actions the engine refused').toEqual([]);
+  expect(spy.refused, 'bot actions the engine refused').toEqual([]);
   errors.mockRestore();
   vi.useRealTimers();
 });
@@ -82,6 +92,8 @@ describe('four bots', () => {
       const before = moves;
       await advance(400);
       if (moves === before || i % 7 !== 0) continue;
+      // Moves decided but not made yet, while the bots still seem to think, go with the old session.
+      spy.open.clear();
       const saved = loadSavedSession();
       expect(saved, `save after ${moves} moves`).not.toBeNull();
       session.dispose();
