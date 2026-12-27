@@ -1,8 +1,8 @@
 /** Whole games between bots, as records: the material for calibrating the review. */
 import { BUNDLED_CARDS } from '../../../card';
 import type { Card } from '../../../card';
-import { chooseBotAction } from '../../../bots';
-import type { BotDifficulty } from '../../../bots';
+import { decideBot } from '../../../bots';
+import type { BotContext, BotDifficulty, BotMemory } from '../../../bots';
 import { SEATS, createRng } from '../../../core';
 import type { Rng } from '../../../core';
 import { DEFAULT_RULES, applyAction, createGame, pendingSeats, viewFor } from '../../../engine';
@@ -37,10 +37,13 @@ export function randomAction(view: SeatView, rng: Rng): SeatAction {
   return { type: 'discard', seat, tile: rng.pick(find('discard')!.tiles) };
 }
 
-/** Play one game; chair = seat, so player 0 is East. */
-export function botGame(seed: string, levels: readonly Level[], card: Card = BUNDLED_CARDS[0], rules: HouseRules = DEFAULT_RULES): GameReplay {
+/** Play one game; chair = seat, so player 0 is East. The bots keep their memory from move to move, as they do at the table. */
+export function botGame(
+  seed: string, levels: readonly Level[], card: Card = BUNDLED_CARDS[0], rules: HouseRules = DEFAULT_RULES, style: BotContext['style'] = 'human',
+): GameReplay {
   let state = createGame({ card, rules }, seed);
   const rngs = SEATS.map((s) => createRng(`${seed}:bot${s}`));
+  const memories: (BotMemory | null)[] = SEATS.map(() => null);
   const actions: Action[] = [];
   while (state.phase.type !== 'gameOver') {
     const seat = pendingSeats(state)[0];
@@ -51,7 +54,13 @@ export function botGame(seed: string, levels: readonly Level[], card: Card = BUN
     } else {
       const view = viewFor(state, seat);
       const level = levels[seat];
-      action = level === 'random' ? randomAction(view, rngs[seat]) : chooseBotAction({ view, card, difficulty: level, rng: rngs[seat], temper: `${seed}:bot${seat}` });
+      if (level === 'random') {
+        action = randomAction(view, rngs[seat]);
+      } else {
+        const decision = decideBot({ view, card, difficulty: level, rng: rngs[seat], temper: `${seed}:bot${seat}`, style, memory: memories[seat] });
+        action = decision.action;
+        memories[seat] = decision.memory;
+      }
     }
     const result = applyAction(state, action);
     if (!result.ok) throw new Error(result.error.message);
