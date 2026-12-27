@@ -6,7 +6,7 @@ import joker from '../../assets/tiles/joker.svg';
 import { listCards } from '../../features/cards';
 import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate, useSettings } from '../../shared';
 import type { Route } from '../../shared';
-import { clearNotice, getActiveGame, getNotice, resumeGame, resumeSummary, useActiveGame } from '../game';
+import { clearNotice, continueGame, getNotice, resumeSummary, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
 import '../../ui/theme/tile.css';
 import './Home.css';
@@ -16,6 +16,14 @@ const slab = (route: Route, label: string, note: string) => (
     <b>{label}</b>
     <small>{note}</small>
   </a>
+);
+
+const playIcon = (
+  <span className="app-slab-go" aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+    </svg>
+  </span>
 );
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -36,10 +44,8 @@ export function Home() {
   useEffect(() => clearNotice, []);
 
   const onResume = () => {
-    if (!getActiveGame()) {
-      const result = resumeGame();
-      if (!result.ok) return setError(result.message);
-    }
+    const result = continueGame();
+    if (!result.ok) return setError(result.message);
     navigate({ name: 'table' });
   };
 
@@ -76,25 +82,21 @@ export function Home() {
         </div>
 
         <nav className="app-home-menu" aria-label="Main">
-          <a className="app-slab app-slab-big" href={href({ name: 'newGame' })}>
+          {/* First, and unlike anything else: a game left behind must not be hard to find again. */}
+          {resume && (
+            <button type="button" className="app-slab app-slab-big app-slab-continue" onClick={onResume}>
+              <b>Continue game</b>
+              <small>{resume.line}</small>
+              {playIcon}
+            </button>
+          )}
+          <a className={`app-slab ${resume ? 'app-slab-wide' : 'app-slab-big'}`} href={href({ name: 'newGame' })}>
             <b>Play vs Bots</b>
             <small>
               {skill.charAt(0).toUpperCase() + skill.slice(1)}, {botSpeed} speed
             </small>
-            <span className="app-slab-go" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-              </svg>
-            </span>
+            {!resume && playIcon}
           </a>
-          {resume && (
-            <button type="button" className="app-home-resume" onClick={onResume}>
-              <span>Resume your game →</span>
-              <small>
-                Game {resume.gameNumber} · {resume.names.join(', ')}
-              </small>
-            </button>
-          )}
           {error && (
             <p className="app-error" role="alert">
               {error}

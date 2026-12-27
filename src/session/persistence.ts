@@ -3,9 +3,10 @@ import { validateCard } from '../card';
 import { SEATS } from '../core';
 import type { Seat } from '../core';
 import { pendingSeats, tableViewFor, viewFor } from '../engine';
-import type { HouseRules } from '../engine/types';
+import type { HouseRules, TableView } from '../engine/types';
 import { STORAGE_KEYS, loadJson, removeKey, saveJson } from '../shared';
 import { isGame } from './gameCheck';
+import { PLAYERS, seatOfPlayer } from './match';
 import type { SavedSession } from './types';
 
 export const SAVE_VERSION = 1;
@@ -106,6 +107,11 @@ export function loadSavedSession(): SavedSession | null {
   const saved = parseSavedSession(stored);
   if (!saved) clearSavedSession();
   return saved;
+}
+
+/** What may be told about a saved game without opening it: the public table, and each chair's seat at it. */
+export function savedTable(saved: SavedSession): { table: TableView; seats: Seat[] } {
+  return { table: tableViewFor(saved.game), seats: PLAYERS.map((p) => seatOfPlayer(p, saved.dealer)) };
 }
 
 /** false = the device would not take it (storage full or blocked). */
