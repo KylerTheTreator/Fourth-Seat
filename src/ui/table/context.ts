@@ -44,6 +44,11 @@ export interface TableContextValue {
   suggested: ReadonlySet<TileId>;
   /** The coach is showing hints. */
   coached: boolean;
+  /**
+   * This player has hints switched on (the coach or the card marks). Without them the table gives no advice: nothing
+   * that judges a move, and nothing chosen for the player by what the card says.
+   */
+  advice: boolean;
 }
 
 export const TableContext = createContext<TableContextValue | null>(null);
