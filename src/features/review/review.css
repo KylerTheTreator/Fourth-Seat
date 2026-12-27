@@ -11,7 +11,7 @@
 }
 .rev .is-best { --rev: var(--rev-best); } .rev .is-good { --rev: var(--rev-good); --rev-ink: var(--text); } .rev .is-inaccuracy { --rev: var(--rev-inaccuracy); --rev-ink: var(--text); }
 .rev .is-mistake { --rev: var(--rev-mistake); } .rev .is-blunder { --rev: var(--rev-blunder); } .rev .is-missedCall { --rev: var(--rev-missedCall); } .rev .is-missedWin { --rev: var(--rev-missedWin); --rev-ink: var(--on-mahjong); }
-.rev p, .rev h2, .rev h3, .rev ul, .rev dl, .rev dd { margin: 0; padding: 0; } .rev ul { list-style: none; }
+:where(.rev) :is(p, h2, h3, ul, dl, dd) { margin: 0; padding: 0; } :where(.rev) ul { list-style: none; }
 .rev > * { width: 100%; max-width: 36rem; margin-inline: auto; }
 .rev-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s-3); padding: 0 var(--s-4) var(--s-5); }
 
@@ -53,10 +53,10 @@
 .rev-said { border-top: 5px solid var(--rev); padding-block: 10px 12px; line-height: 1.38; }
 .rev-said > h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 750 var(--text-md) / 1.2 var(--font-ui); }
 .rev-said h2 small { margin-left: auto; font-size: 13px; font-weight: 400; text-align: right; color: var(--text-2); }
-.rev-did { margin-top: 7px !important; font-weight: 650; }
-.rev-better { margin-top: 3px !important; font-weight: 650; } .rev-better span { margin-right: 4px; padding: 2px 7px; border-radius: 6px; font-size: 13px; color: var(--on-brass); background: var(--brass); }
-.rev-why { margin-top: 5px !important; }
-.rev-away { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px !important; padding-top: 7px !important; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.rev-did { margin-top: 7px; font-weight: 650; }
+.rev-better { margin-top: 3px; font-weight: 650; } .rev-better span { margin-right: 4px; padding: 2px 7px; border-radius: 6px; font-size: 13px; color: var(--on-brass); background: var(--brass); }
+.rev-why { margin-top: 5px; }
+.rev-away { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); font-size: var(--text-sm); }
 .rev-rack { display: grid; gap: 10px; }
 .rev-rack-tiles { --tw: min(calc((100vw - 24px - 6 * 5px) / 7), 41px); display: grid; grid-template-columns: repeat(7, var(--tw)); justify-content: center; gap: 13px 5px; padding: 12px 0 9px; border-radius: 12px; background: linear-gradient(var(--wood-hi), var(--wood) 30%, var(--wood-lo)); box-shadow: inset 0 2px 0 var(--brass-lo); }
 .rev-tile { position: relative; display: block; } .rev-tile .rev-mark { position: absolute; right: -5px; bottom: -8px; z-index: 1; width: 21px; height: 21px; font-size: 12px; box-shadow: 0 0 0 2px var(--paper); }
