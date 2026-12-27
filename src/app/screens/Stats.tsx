@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { STORAGE_KEYS, href, loadStats, removeKey } from '../../shared';
+import { clearReplays, listReplays } from '../../features/review/records';
+import type { ReplaySummary } from '../../features/review/records';
+import { STORAGE_KEYS, href, loadStats, navigate, removeKey } from '../../shared';
 import type { SessionTally } from '../../shared';
-import { Avatar, Button, Tile } from '../../ui';
+import { Avatar, Button, ListRow, Tile } from '../../ui';
 import { useConfirm } from '../components/confirm';
 import { LinkButton, Section } from '../components/parts';
 import { Screen } from '../components/Screen';
@@ -11,10 +13,13 @@ const tone = (n: number) => (n > 0 ? 'is-plus' : n < 0 ? 'is-minus' : undefined)
 
 export function Stats() {
   const [stats, setStats] = useState(loadStats);
+  const [replays, setReplays] = useState(listReplays);
   const [ask, question] = useConfirm();
   const clear = async () => {
     if (!(await ask({ title: 'Clear all stats and history?', yes: 'Clear', no: 'Keep them', danger: true }))) return;
     removeKey(STORAGE_KEYS.stats);
+    clearReplays();
+    setReplays([]);
     setStats(loadStats());
   };
 
@@ -57,6 +62,14 @@ export function Stats() {
           <dd>{stats.wallGames}</dd>
         </div>
       </dl>
+
+      {replays.length > 0 && (
+        <Section title="Review a game">
+          {replays.map((replay) => (
+            <ReplayRow key={replay.id} replay={replay} />
+          ))}
+        </Section>
+      )}
 
       <Section title="Players">
         <table className="app-table">
@@ -113,6 +126,18 @@ export function Stats() {
       </Button>
       {question}
     </Screen>
+  );
+}
+
+function ReplayRow({ replay }: { replay: ReplaySummary }) {
+  const when = new Date(replay.finishedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return (
+    <ListRow
+      title={when}
+      hint={`With ${replay.against.join(', ')}`}
+      trailing={replay.score === null ? undefined : <b>{replay.score}/100</b>}
+      onClick={() => navigate({ name: 'review', id: replay.id })}
+    />
   );
 }
 
