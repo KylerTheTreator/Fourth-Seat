@@ -72,8 +72,8 @@ Head to head (300 games, two and two): human Expert 25.8% against classic Expert
 
 **Does the Expert feed winners less than the Intermediate?** Yes, but by little in the mixed table: 11.7% against 12.3% of games (1,000 games),
 and more clearly in other tables (two and two, 500 games: 11.8% against 14.3%; four of a kind, 200 games: 9.6% against 12.3%). Why not by more:
-(1) about 85% of its deal-ins go to winners who had shown no group or one, which nobody at the table can read. To winners with two or more
-groups shown it fed 2.3% of games, against 2.9% for an Intermediate and 7% for a Beginner (600 games). (2) Per discard, two or more tiles away, it is as safe as or
+(1) about 80% of its deal-ins go to winners who had shown no group or one, which nobody at the table can read. To winners with two or more
+groups shown it fed 2.3% of games, against 3.1% for an Intermediate and 7% for a Beginner (600 games, measured during tuning, shortly before the final settings; so are the rates in (2)). (2) Per discard, two or more tiles away, it is as safe as or
 safer than the Intermediate; one tile away it keeps going (3.6 to 4.3% per discard in the middle and late game, against 2.0 to 2.4%), and it is one away more often. Making
 it more careful (`care` 2.2 instead of 1.4) cost wins and changed the mixed figure only within the noise. Even the classic Expert, put at
 this table, dealt in 10.7%. The spread between runs is about 1 point at 1,000 games.
