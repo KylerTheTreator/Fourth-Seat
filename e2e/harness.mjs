@@ -36,17 +36,18 @@ async function takeLock(slots) {
   }
 }
 
-async function previewServer() {
-  const server = await preview({ logLevel: 'silent', preview: { port: 4317 } });
+async function previewServer(report, outDir) {
+  const server = await preview({ logLevel: 'silent', build: { outDir }, preview: { port: 4317 } });
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 
 /**
  * Run `scenario({ newPage, url, report })` with one browser and one server, and close both whatever happens.
  * `report` collects findings; page errors and console errors land there by themselves.
+ * `launch` goes to the browser; `outDir` is the build to serve.
  * `serve` replaces the preview server: it gets `report` and returns `{ url, close }`.
  */
-export async function withBrowser(scenario, { serve = previewServer, launch = {} } = {}) {
+export async function withBrowser(scenario, { serve = previewServer, launch = {}, outDir = 'dist' } = {}) {
   const slots = [process.env.BROWSER_LOCK, process.env.BROWSER_LOCK2].filter(Boolean);
   const lock = slots.length ? await takeLock(slots) : null;
   let server;
@@ -62,7 +63,7 @@ export async function withBrowser(scenario, { serve = previewServer, launch = {}
     const free = Math.round(freemem() / 1048576);
     if (lock && free < MIN_FREE_MB) throw new Error(`Only ${free} MB free; not starting a browser.`);
     mkdirSync(SHOTS, { recursive: true });
-    server = await serve(report);
+    server = await serve(report, outDir);
     const { url } = server;
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true, ...launch });
     const newPage = async (size = 'small', options = {}) => {
