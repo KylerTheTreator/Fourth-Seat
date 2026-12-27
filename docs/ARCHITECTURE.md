@@ -45,6 +45,8 @@ core  <-  card  <-  engine  <-  bots  <-  session  <-  ui, features, net  <-  ap
 
 **Session.** Screens use `TableClient` (snapshot, updates, submit), whatever the mode. Decisions come from a `SeatController` per player: human, bot or remote. Pass-and-play has private, handoff and public screens; `TableSnapshot.view` is `null` on the last two, so nothing private can be drawn. `TableSnapshot.table` is always safe to show.
 
+**Bots.** `decideBot(ctx)` returns `{ action, memory, effort }`. `memory` is plain data: the bot's plan for this game. The seat controller (`createBotController`) keeps it, hands it back with the next decision, commits it only when the move is really given, and drops it with every new deal. It is not saved: after a resume, or when a bot takes over a guest's chair, the bot makes a new plan from the rack and the exposures. `effort` says how hard the choice was (1 = normal); the controller decides first and then waits, and the session scales the pause with it (`paceMs`, at most 6 s, 0 at "instant"). In a call window effort is always 1 and the wait is fixed when the window opens, so timing never tells who holds a tile. The human-like policy lives in `src/bots/human`. `style: 'classic'` selects the old one, for comparisons only. The judge, the coach and the hints use neither: they call the evaluator with `PROFILES.expert`.
+
 **Rendering.** Draw from the snapshot; animate from `onUpdate` events.
 
 ## How this fits docs/RULES.md

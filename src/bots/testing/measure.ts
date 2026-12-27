@@ -185,6 +185,7 @@ export function measure(name: string, chairs: readonly Chair[], games: number, c
 export function ladder(chairs: readonly Chair[], games: number): string {
   const all = new Map<string, Figures>();
   for (const c of chairs) all.set(`${c.style} ${c.difficulty}`, none());
+  const won = new Map<string, [number, number]>();
   let turns = 0;
   for (let g = 0; g < games; g++) {
     const seated = SEATS.map((s) => chairs[(s + g) % 4]);
@@ -192,6 +193,11 @@ export function ladder(chairs: readonly Chair[], games: number): string {
     if (state.phase.type !== 'gameOver') throw new Error('not over');
     const { result } = state.phase;
     turns += state.discards.length;
+    if (result.type === 'mahjong') {
+      const { style, difficulty } = seated[result.winner];
+      const [pairs, hidden] = won.get(`${style} ${difficulty}`) ?? [0, 0];
+      won.set(`${style} ${difficulty}`, [pairs + Number(result.match.singlesAndPairs), hidden + Number(result.match.concealed)]);
+    }
     SEATS.forEach((s) => {
       const f = all.get(`${seated[s].style} ${seated[s].difficulty}`)!;
       f.games++;
@@ -203,7 +209,7 @@ export function ladder(chairs: readonly Chair[], games: number): string {
     });
   }
   const walls = [...all.values()].reduce((n, f) => n + f.walls, 0) / 4;
-  const rows = [...all].map(([name, f]) => `  ${name}: wins ${percent(f.wins, f.games)}, ${(f.points / f.games).toFixed(1)} points, deals in ${percent(f.dealtIn, f.games)}, ${(f.calls / f.games).toFixed(2)} calls`);
+  const rows = [...all].map(([name, f]) => `  ${name}: wins ${percent(f.wins, f.games)}, ${(f.points / f.games).toFixed(1)} points, deals in ${percent(f.dealtIn, f.games)}, ${(f.calls / f.games).toFixed(2)} calls; of its wins ${percent(won.get(name)?.[1] ?? 0, f.wins)} concealed, ${percent(won.get(name)?.[0] ?? 0, f.wins)} singles and pairs`);
   return `ladder ${games} games: no winner ${percent(walls, games)}, ${(turns / games).toFixed(0)} discards\n${rows.join('\n')}`;
 }
 
