@@ -28,7 +28,6 @@ export interface NewGameChoices {
   cardId: string | null;
   /** The library default when `cardId` was picked. Choosing another default in My cards overrides the pick. */
   cardDefault: string | null;
-  coach: boolean;
   rules: HouseRules;
 }
 
@@ -41,7 +40,6 @@ export type NewGameAction =
   | { type: 'perBot'; value: boolean }
   | { type: 'speed'; speed: GameSpeed }
   | { type: 'card'; cardId: string; defaultId: string }
-  | { type: 'coach'; value: boolean }
   | { type: 'rule'; patch: Partial<HouseRules> }
   | { type: 'resetRules' };
 
@@ -53,7 +51,6 @@ export function defaultChoices(settings: Settings): NewGameChoices {
     speed: settings.botSpeed,
     cardId: null,
     cardDefault: null,
-    coach: settings.coach,
     rules: { ...DEFAULT_RULES },
   };
 }
@@ -86,8 +83,6 @@ export function newGameReducer(state: NewGameChoices, action: NewGameAction): Ne
       return { ...state, speed: action.speed };
     case 'card':
       return { ...state, cardId: action.cardId, cardDefault: action.defaultId };
-    case 'coach':
-      return { ...state, coach: action.value };
     case 'rule':
       return { ...state, rules: { ...state.rules, ...action.patch } };
     case 'resetRules':
@@ -127,7 +122,6 @@ export function parseChoices(stored: unknown, settings: Settings): NewGameChoice
   if ((SPEEDS as readonly unknown[]).includes(s.speed)) out.speed = s.speed as GameSpeed;
   if (typeof s.cardId === 'string') out.cardId = s.cardId;
   if (typeof s.cardDefault === 'string') out.cardDefault = s.cardDefault;
-  if (typeof s.coach === 'boolean') out.coach = s.coach;
   out.rules = parseRules(s.rules);
   return out;
 }
@@ -144,7 +138,6 @@ export function applyDefaults(stored: unknown, patch: Partial<Settings>, setting
     choices.perBot = false;
   }
   if (patch.botSpeed) choices.speed = patch.botSpeed;
-  if (patch.coach !== undefined) choices.coach = patch.coach;
   return choices;
 }
 

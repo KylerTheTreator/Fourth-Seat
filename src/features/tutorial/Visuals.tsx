@@ -1,8 +1,7 @@
 /** The drawings beside a step's text: tiles, groups, the practice card, payments. */
 import { analyzeCard } from '../../card';
 import type { TileKind } from '../../core';
-import { STORAGE_KEYS, loadJson, saveJson, updateSettings, useSettings } from '../../shared';
-import { Button, CardView, Icon, Tile, Toggle } from '../../ui';
+import { Button, CardView, Icon, Tile } from '../../ui';
 import { TUTORIAL_CARD } from './card';
 import type { Glow, Visual } from './lessons';
 import { kinds } from './rig';
@@ -34,19 +33,12 @@ function Groups({ groups }: { groups: string }) {
   );
 }
 
-/** The new-game screen remembers its own last choice, so change that one too. */
-function setCoach(coach: boolean): void {
-  updateSettings({ coach });
-  const stored = loadJson(STORAGE_KEYS.newGame);
-  if (stored && typeof stored === 'object') saveJson(STORAGE_KEYS.newGame, { ...stored, coach });
-}
-
-function CoachSwitch() {
-  const { coach } = useSettings();
+function CoachNote() {
   return (
-    <div className="tut-slip">
-      <Toggle label="Coach hints" hint="Tips while you play. Change it any time in Settings" checked={coach} onChange={setCoach} />
-    </div>
+    <p className="tut-slip tut-coach-note">
+      <Icon name="bulb" />
+      <span>Hints are off until you ask for them. A game played with hints will not count toward achievements.</span>
+    </p>
   );
 }
 
@@ -133,7 +125,7 @@ function One({ visual, glow, onTile, onHand }: VisualHandlers & { visual: Visual
         </figure>
       );
     case 'coach':
-      return <CoachSwitch />;
+      return <CoachNote />;
   }
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { STORAGE_KEYS, href, loadStats, removeKey } from '../../shared';
-import type { SessionTally } from '../../shared';
+import { BOT_LEVELS, STORAGE_KEYS, href, loadStats, removeKey } from '../../shared';
+import type { PersonStats, SessionTally, Tally } from '../../shared';
 import { Avatar, Button, Tile } from '../../ui';
 import { useConfirm } from '../components/confirm';
 import { LinkButton, Section } from '../components/parts';
@@ -81,6 +81,8 @@ export function Stats() {
         </table>
       </Section>
 
+      <AgainstBots people={people.map(([, person]) => person)} />
+
       <Section title="Hands you have made">
         {hands.length === 0 ? (
           <p className="app-block app-muted">None yet. Your first Mahjong will show up here.</p>
@@ -95,6 +97,7 @@ export function Stats() {
                 <span>
                   <b>{hand.count === 1 ? 'Once' : `${hand.count} times`}</b>
                   <small>{hand.value} points</small>
+                  {hand.assisted && <small>{hand.count === 1 ? 'with hints' : `${hand.assisted} with hints`}</small>}
                 </span>
               </li>
             ))}
@@ -116,13 +119,51 @@ export function Stats() {
   );
 }
 
+/** Wins when playing alone against three bots, with and without hints. */
+function AgainstBots({ people }: { people: PersonStats[] }) {
+  const rows = BOT_LEVELS.flatMap((level) => {
+    const splits = people.flatMap((person) => person.bots?.[level] ?? []);
+    if (splits.length === 0) return [];
+    const sum = (half: 'clean' | 'assisted'): Tally => ({
+      games: splits.reduce((n, split) => n + split[half].games, 0),
+      wins: splits.reduce((n, split) => n + split[half].wins, 0),
+    });
+    return [{ level, clean: sum('clean'), assisted: sum('assisted') }];
+  });
+  if (rows.length === 0) return null;
+  const cell = ({ games, wins }: Tally) => (games === 0 ? '–' : `${wins} of ${games}`);
+  return (
+    <Section title="Wins against bots" note="Games on your own against three bots, by the easiest bot at the table.">
+      <table className="app-table">
+        <thead>
+          <tr>
+            <th scope="col">Bots</th>
+            <th scope="col">No hints</th>
+            <th scope="col">With hints</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.level}>
+              <th scope="row">{row.level.charAt(0).toUpperCase() + row.level.slice(1)}</th>
+              <td>{cell(row.clean)}</td>
+              <td>{cell(row.assisted)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  );
+}
+
 /** The four chairs side by side, as on a score pad. */
 function Sitting({ session }: { session: SessionTally }) {
   const date = new Date(session.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return (
     <div className="app-sitting">
       <p>
-        <b>{date}</b> {session.games === 1 ? '1 game' : `${session.games} games`}, {session.cardName}
+        <b>{date}</b> {session.games === 1 ? '1 game' : `${session.games} games`}
+        {session.assisted && (session.games === 1 ? ' with hints' : ` (${session.assisted} with hints)`)}, {session.cardName}
       </p>
       <ul className="app-seats">
         {session.names.map((name, i) => (
