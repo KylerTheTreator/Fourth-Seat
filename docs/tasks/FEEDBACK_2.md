@@ -33,3 +33,16 @@ compare your hand to the card."
 - It must stay correct when a call prompt or the player's turn arrives while the card is open, in pass-and-play (never show a rack across a
   handoff), in the tutorial lessons, in landscape (choose the best arrangement, for example card beside or above a single-row rack) and in dark and legible modes.
 - Verify in the gallery and the real app at 360x640, 390x844 and 844x390; save screenshots as design/shots/card-rack-*.png. Run e2e/solo.mjs.
+
+## Job 4: NO-ADVICE (Hints session)
+Owner's words: "when a call was available and hints were turned off but the call didn't fit a hand on the card I got the option to call but
+there was a big 'Careful: this group fits no hand on the card' warning. If playing a call that makes you lose is legal, then there shouldn't
+be a warning against it if hints are off."
+- With hints off the game gives no advice. Remove that warning unless hints are on for this player in this game (use the existing HintsContext;
+  do not ask the "Turn on hints?" question from here).
+- Then audit the whole table UI, the Charleston screens, the call prompt, joker swap and the result flow for anything else that judges or
+  recommends a move while hints are off: warnings, "careful" notes, suggested tiles, pre-selected best options, highlighted "useful" tiles,
+  confirmations that only appear for bad moves. Gate each clear case of advice behind hints the same way.
+- Do NOT change things that are rules or plain mechanics (a button that is disabled because the move is illegal, the call prompt appearing
+  when a call is legal, the countdown). List borderline cases in your report instead of changing them, one line each, so the owner can decide.
+- Tutorial lessons keep their own guidance. Add tests for the gate; run e2e/solo.mjs.
