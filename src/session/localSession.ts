@@ -67,6 +67,8 @@ export class LocalSession implements GameSession {
   private dealer: PlayerIndex;
   private scores: [number, number, number, number];
   private history: GameRecord[];
+  /** Every action of this game; null if it began before actions were kept. */
+  private actions: Action[] | null = [];
   /** Log entries already sent to listeners. */
   private published: number;
   private window: CallWindow | null = null;
@@ -93,6 +95,7 @@ export class LocalSession implements GameSession {
       this.dealer = saved.dealer;
       this.scores = [...saved.scores];
       this.history = [...saved.history];
+      this.actions = saved.actions ? [...saved.actions] : null;
       this.published = saved.game.log.length;
     } else {
       this.gameNumber = 1;
@@ -217,6 +220,7 @@ export class LocalSession implements GameSession {
     this.dealer = nextDealer(this.dealer, phase.result.type === 'wall', this.config.rules.dealerStaysOnWallGame);
     this.gameNumber += 1;
     this.game = this.deal();
+    this.actions = [];
     this.published = 0;
     this.seedBots();
     this.screens.newGame();
@@ -266,6 +270,7 @@ export class LocalSession implements GameSession {
     dealer: this.dealer,
     scores: [...this.scores],
     history: [...this.history],
+    ...(this.actions ? { actions: [...this.actions] } : {}),
     savedAt: this.clock.now(),
   });
 
@@ -384,6 +389,7 @@ export class LocalSession implements GameSession {
     const result = applyAction(this.game, action);
     if (result.ok) {
       this.game = result.state;
+      this.actions?.push(action);
       this.recordIfOver();
       this.deps.onAction?.(action, this.game);
     }
