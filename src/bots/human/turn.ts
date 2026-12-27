@@ -114,8 +114,6 @@ const CLOSE = 0.06;
 const JUNK = 0.02;
 /** How a person rates their own chances by tiles away; it takes a few draws per tile to get there. */
 const CHANCE = [0.9, 0.6, 0.42, 0.28, 0.16, 0.09, 0.04];
-/** Feeding a winner costs about this much of a won game, and breaking up the hand all of it. */
-const FEEDING = 0.45;
 /** Throwing a joker away is the very last thing anybody does. */
 const JOKER_HURTS = 0.3;
 const JOKER_WHEN_DOGGING = 0.08;
@@ -147,7 +145,7 @@ function discard(mind: Mind, tiles: readonly TileId[]): Choice {
     if (k === JOKER) return dogging ? JOKER_WHEN_DOGGING : loss[k] * chance + JOKER_HURTS;
     // What the favourite needs stays while anything else can go.
     const needed = leadLoss[k] > 0.15 ? 0.15 : 0;
-    return (loss[k] + needed) * Math.max(0.05, chance) + fear.danger[k] * FEEDING * (1 + 2 * chance);
+    return (loss[k] + needed) * Math.max(0.05, chance) + fear.danger[k] * level.care * (1 + 2 * chance);
   };
   const ranked = kinds.map((k) => ({ k, cost: cost(k), habit: habit(mind, k, use[k] ?? 0) })).sort((a, b) => a.cost - b.cost);
   const slack = CLOSE * Math.max(0.05, chance);
@@ -182,7 +180,7 @@ function habit({ view, knowledge, persona, level, memory }: Mind, k: number, use
   // Winds, dragons and flowers nobody needs yet will be wanted later: out with them early, or not at all.
   if (k >= HONOURS || k === FLOWER) h += early ? -0.25 : 0.1;
   const thrown = view.discards.filter((d) => d.claimedBy === null && kindAt(d.tile) === k).length;
-  if (!early) h -= 0.15 * Math.min(2, thrown);
+  if (!early) h -= (level.fears <= 1 ? 0.35 : 0.15) * Math.min(2, thrown);
   return h;
 }
 

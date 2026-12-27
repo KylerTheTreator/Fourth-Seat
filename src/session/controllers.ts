@@ -1,6 +1,7 @@
 /** The sources of decisions: a local human, a bot, and (implemented by src/net) a remote human. */
-import { chooseBotAction, fallbackAction } from '../bots';
-import type { BotDifficulty } from '../bots/types';
+import { decideBot, fallbackAction } from '../bots';
+import type { BotMemory } from '../bots';
+import type { BotDifficulty, BotStyle } from '../bots/types';
 import type { Card } from '../card/types';
 import type { Rng } from '../core';
 import type { SeatAction, SeatView } from '../engine/types';
@@ -29,22 +30,31 @@ export function createHumanController(): SeatController {
   };
 }
 
-/** Decide after `delayMs`, on a fresh task so the UI can paint between decisions. */
-function decideLater(
-  clock: Clock,
-  delayMs: number,
-  signal: AbortSignal,
-  decide: () => SeatAction,
-): Promise<SeatAction> {
+interface Answer {
+  action: SeatAction;
+  /** How long it should seem to have taken. */
+  delayMs: number;
+  /** Called when the answer is given, not if it is withdrawn while the player still seems to think. */
+  given?(): void;
+}
+
+/** Decide on a fresh task, so the UI can paint between decisions, then keep the answer back for as long as it says. */
+function decideLater(clock: Clock, signal: AbortSignal, decide: () => Answer): Promise<SeatAction> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error('aborted'));
-    const handle = clock.setTimeout(() => {
+    let handle = clock.setTimeout(() => {
       try {
-        resolve(decide());
+        const { action, delayMs, given } = decide();
+        const answer = (): void => {
+          given?.();
+          resolve(action);
+        };
+        if (delayMs > 0) handle = clock.setTimeout(answer, delayMs);
+        else answer();
       } catch (error) {
         reject(error instanceof Error ? error : new Error(String(error)));
       }
-    }, delayMs);
+    }, 0);
     signal.addEventListener(
       'abort',
       () => {
@@ -64,16 +74,34 @@ export interface BotControllerOptions {
   /** Fixed for one game, different in the next: which hands the bot likes (see BotContext). Never shown to players. */
   temper?: () => string;
   clock: Clock;
-  /** How long this decision should seem to take. */
-  delayMs: (view: SeatView) => number;
+  /** For comparisons only; the app always plays the default. */
+  style?: BotStyle;
+  /**
+   * How long this decision should seem to take. `effort` says how hard it was (BotDecision): 1 = normal. In a call
+   * window it is always 1, whatever the bot says: a longer wait there would tell who holds the tile.
+   */
+  delayMs: (view: SeatView, effort: number) => number;
 }
 
 export function createBotController(options: BotControllerOptions): SeatController {
-  const { card, difficulty, rng, temper, clock, delayMs } = options;
+  const { card, difficulty, rng, temper, style, clock, delayMs } = options;
+  /** What the bot remembers of this game. A new deal has a new temper; the bot itself also sees when a log starts anew. */
+  let memory: BotMemory | null = null;
+  let game: string | undefined;
   return {
     kind: 'bot',
     requestAction: ({ view }: ActionRequest, signal) =>
-      decideLater(clock, delayMs(view), signal, () => chooseBotAction({ view, card, difficulty, rng: rng(), temper: temper?.() })),
+      decideLater(clock, signal, () => {
+        const now = temper?.();
+        if (now !== game) memory = null;
+        game = now;
+        const decision = decideBot({ view, card, difficulty, rng: rng(), temper: now, style, memory });
+        return {
+          action: decision.action,
+          delayMs: delayMs(view, view.phase.type === 'callWindow' ? 1 : decision.effort),
+          given: () => (memory = decision.memory),
+        };
+      }),
   };
 }
 
@@ -82,6 +110,6 @@ export function createFallbackController(clock: Clock, delayMs: (view: SeatView)
   return {
     kind: 'bot',
     requestAction: ({ view }: ActionRequest, signal) =>
-      decideLater(clock, delayMs(view), signal, () => fallbackAction(view)),
+      decideLater(clock, signal, () => ({ action: fallbackAction(view), delayMs: delayMs(view) })),
   };
 }

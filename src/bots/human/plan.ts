@@ -203,15 +203,6 @@ function change(memory: BotMemory, lines: readonly Line[]): void {
   memory.changed = memory.lead !== old;
 }
 
-/** Take up a hand on purpose, for example because a call decided it. */
-export function turnTo(memory: BotMemory, line: Line): void {
-  if (memory.lead === line.id) return;
-  if (memory.lead !== null) memory.dropped.push(memory.lead);
-  setLead(memory, line);
-  memory.backups = memory.backups.filter((id) => id !== line.id);
-  memory.changed = true;
-}
-
 function keepBackups({ level, memory }: Mind, lines: readonly Line[]): void {
   const { stage } = memory;
   if (stage === 'dogging') return;

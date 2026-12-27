@@ -1,10 +1,9 @@
 /** Somebody threw a tile: win on it, call it if it fits the plan and this player's idea of when to call, or let it go. */
 import type { Claim, LegalAction, SeatAction } from '../../engine/types';
 import { kindIndex } from '../../core';
-import { kindAt } from '../know';
+import { kindAt, shape } from '../know';
 import { plansFor } from '../plans';
-import { shape } from '../know';
-import { readLines, turnTo, weigh } from './plan';
+import { readLines, weigh } from './plan';
 import type { Line, Mind } from './plan';
 
 type Option = Extract<LegalAction, { type: 'claim' }>['exposures'][number];
@@ -24,16 +23,16 @@ export function chooseClaim(mind: Mind, legal: Extract<LegalAction, { type: 'cla
   const now = readLines(mind).find((l) => l.id === memory.lead) ?? { away: 14, feel: 14 };
   const waiting = weigh(mind, knowledge.have);
   const before = waiting.evaluator.score(knowledge.have, waiting.shortlist);
-  let best: { option: Option; line: Line; score: number } | undefined;
+  let best: { option: Option; score: number } | undefined;
   for (const option of options) {
     const line = lineAfter(mind, option);
     if (!line || !wouldCall(mind, option, line, now)) continue;
     const score = worthOf(mind, option);
     if (level.callEdge && score < before * level.callEdge[view.wallCount > EARLY ? 0 : 1]) continue;
-    if (!best || score > best.score) best = { option, line, score };
+    if (!best || score > best.score) best = { option, score };
   }
   if (!best) return answer({ type: 'pass' });
-  turnTo(memory, best.line);
+  // Someone else may be served first, so the plan changes only when the group lies on the table (see updatePlan).
   return answer({ type: 'expose', tiles: best.option.tiles });
 }
 

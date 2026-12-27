@@ -39,6 +39,8 @@ export interface Level {
   seesSwaps: boolean;
   /** Fears players from this many exposures on; Infinity = never thinks about it. */
   fears: number;
+  /** Weight of dealing somebody the winning tile, against losing the own hand (= 1). */
+  care: number;
   /** Hands it guesses an exposed player may be making. */
   guesses: number;
   /** Own tiles it can part with: share of the hand's worth lost for passing on, for the vote, for the courtesy pass. */
@@ -55,22 +57,22 @@ export const LEVELS: Record<BotDifficulty, Level> = {
   beginner: {
     sense: { ...PROFILES.beginner, focus: 3, passFocus: 3, taste: 0 },
     hands: { explore: 2, lean: 2, committed: 1 }, watches: false, weighsShape: false,
-    faint: 0.5, attached: 1.2, greed: 0.6, seesCalls: 0.75, unfamiliar: 2.5,
-    margin: 3, stalledMargin: 2, patience: 8, denial: 3, callsFrom: 0, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, guesses: 0,
+    faint: 0.7, attached: 1.2, greed: 0.6, seesCalls: 0.85, unfamiliar: 2.5,
+    margin: 3, stalledMargin: 2, patience: 8, denial: 3, callsFrom: 0, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, care: 0, guesses: 0,
     blindAt: 0.5, stopAt: 0.6, courtesyAt: 0.3, vigilance: 0.2, openFace: 1,
   },
   intermediate: {
     sense: { ...PROFILES.intermediate, taste: 0 },
     hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: true,
     faint: 0.05, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 2, stalledMargin: 1, patience: 6, denial: 0, callsFrom: 7, callGain: 0.8, callEdge: null, seesSwaps: true, fears: 2, guesses: 2,
+    margin: 2, stalledMargin: 1, patience: 6, denial: 0, callsFrom: 7, callGain: 0.8, callEdge: null, seesSwaps: true, fears: 2, care: 0.45, guesses: 2,
     blindAt: 0.3, stopAt: 0.5, courtesyAt: 0.2, vigilance: 0.7, openFace: 1,
   },
   expert: {
     sense: PROFILES.expert,
     hands: { explore: 9, lean: 4, committed: 2 }, watches: true, weighsShape: true,
     faint: 0.02, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 1, stalledMargin: 0.8, patience: 5, denial: 0, callsFrom: 0, callGain: 0.4, callEdge: [1.15, 1], seesSwaps: true, fears: 1, guesses: 3,
+    margin: 1, stalledMargin: 0.8, patience: 5, denial: 0, callsFrom: 0, callGain: 0.4, callEdge: [1.15, 1], seesSwaps: true, fears: 1, care: 1.3, guesses: 3,
     blindAt: 0.25, stopAt: 0.4, courtesyAt: 0.15, vigilance: 0.9, openFace: 0.5,
   },
 };
@@ -100,7 +102,7 @@ export function personaOf(temper: string): Persona {
   const spread = (question: string, by: number): number => by * (2 * fixed(question) - 1);
   return {
     likes: (section) => spread(`likes:${section}`, 0.3),
-    knows: (section) => fixed(`knows:${section}`) < 0.5,
+    knows: (section) => fixed(`knows:${section}`) < 0.4,
     jokersInPairs: fixed('jokers') < 0.5,
     stubborn: spread('stubborn', 0.4),
     appetite: Math.round(spread('appetite', 1.49)),

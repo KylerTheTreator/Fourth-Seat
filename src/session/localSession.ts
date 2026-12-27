@@ -311,7 +311,7 @@ export class LocalSession implements GameSession {
       rng: () => this.botRngs[player],
       temper: () => this.botKey(player),
       clock: this.clock,
-      delayMs: (view) => this.delayFor(view),
+      delayMs: (view, effort) => this.delayFor(view, effort),
     });
   }
 
@@ -375,11 +375,12 @@ export class LocalSession implements GameSession {
     return this.started && !this.paused && !this.disposed;
   }
 
-  private pace(kind: PaceKind): number {
-    return paceMs(this.config.speed, kind, this.paceRng);
+  private pace(kind: PaceKind, effort = 1): number {
+    return paceMs(this.config.speed, kind, this.paceRng, effort);
   }
 
-  private delayFor(view: SeatView): number {
+  /** The wait in a call window is set when it opens, before anybody has decided, so it gives nothing away. */
+  private delayFor(view: SeatView, effort = 1): number {
     switch (view.phase.type) {
       case 'callWindow': {
         const window = this.window;
@@ -389,9 +390,9 @@ export class LocalSession implements GameSession {
       case 'draw':
         return this.pace('draw');
       case 'turn':
-        return this.pace('turn');
+        return this.pace('turn', effort);
       default:
-        return this.pace('charleston');
+        return this.pace('charleston', effort);
     }
   }
 

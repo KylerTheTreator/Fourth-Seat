@@ -19,13 +19,13 @@ vi.mock('../bots', async (load) => {
   const real = await load<typeof import('../bots')>();
   return {
     ...real,
-    chooseBotAction: (ctx: Parameters<typeof real.chooseBotAction>[0]) => {
+    decideBot: (ctx: Parameters<typeof real.decideBot>[0]) => {
       const start = spy.now();
-      const action = real.chooseBotAction(ctx);
+      const decision = real.decideBot(ctx);
       spy.slowestMs = Math.max(spy.slowestMs, spy.now() - start);
       spy.decisions++;
-      spy.pending.add(action);
-      return action;
+      spy.pending.add(decision.action);
+      return decision;
     },
   };
 });
@@ -82,6 +82,9 @@ describe('four bots', () => {
       const before = moves;
       await advance(400);
       if (moves === before || i % 7 !== 0) continue;
+      // Moves decided but not made yet (the bots still seem to think) go with the old session; there is one per seat at most.
+      expect(spy.pending.size).toBeLessThanOrEqual(4);
+      spy.pending.clear();
       const saved = loadSavedSession();
       expect(saved, `save after ${moves} moves`).not.toBeNull();
       session.dispose();

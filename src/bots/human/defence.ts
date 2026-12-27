@@ -19,7 +19,7 @@ const NEARLY_GONE = 3;
 /** Tiles thrown this recently, and let go by everybody, are safe to follow. */
 const RECENT = 6;
 /** From here on a strong player is careful even with those who show nothing. */
-const ENDGAME = 25;
+const MIDDLE = 65;
 
 export const CALM: Fear = { danger: new Float64Array(KIND_COUNT), threat: 0 };
 
@@ -34,15 +34,17 @@ export function lookAround(mind: Mind): Fear {
     // A slower player is still thinking of what lay there a turn ago.
     const late = level.fears >= 2 && persona.alert < 0.5;
     const seen = late ? Math.min(other.exposures.length, Math.max(memory.exposures[seat], other.exposures.length - 1)) : other.exposures.length;
-    const near = seen >= level.fears ? closeness(seen, view.wallCount) : level.fears <= 1 && view.wallCount < ENDGAME ? 0.12 : 0;
+    const near = seen >= level.fears ? closeness(seen, view.wallCount) : level.fears <= 1 && view.wallCount < MIDDLE ? 0.2 * (1 - view.wallCount / 99) : 0;
     if (near === 0) continue;
     threat = Math.max(threat, near);
     const waits = seen > 0 ? guess(mind, seat) : null;
     const passedUp = letGo(mind, seat);
     for (let k = 0; k < NATURAL_KINDS; k++) {
       if (passedUp.has(k)) continue;
-      const wanted = waits ? waits[k] : k === FLOWER ? 0.08 : 0.04;
-      const sight = NEARLY_GONE <= inSight(mind, k) && k !== FLOWER ? 0.3 : 1;
+      const seenOf = inSight(mind, k);
+      // Nothing to go by: a tile nobody has seen yet is the one to worry about.
+      const wanted = waits ? waits[k] : k === FLOWER ? 0.12 : 0.12 - 0.03 * seenOf;
+      const sight = seenOf >= NEARLY_GONE && k !== FLOWER ? 0.3 : 1;
       danger[k] = Math.max(danger[k], near * wanted * sight);
     }
   }
@@ -56,6 +58,7 @@ function closeness(exposures: number, wall: number): number {
   return exposures === 3 ? 0.45 + 0.4 * gone : exposures === 2 ? 0.1 + 0.5 * gone : 0.25 * gone;
 }
 
+/** Copies not hidden from this player, its own among them. */
 const inSight = ({ knowledge }: Mind, k: number): number => (k === FLOWER ? 8 : 4) - knowledge.live[k];
 
 /** Kinds the player did not want lately: its own throws and what it let pass. */
