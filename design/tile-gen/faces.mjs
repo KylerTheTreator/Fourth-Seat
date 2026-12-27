@@ -1,5 +1,6 @@
 import { C, n, brush, path, line, circle, ring, g, petals } from './lib.mjs';
-import { han, letter } from './glyphs.mjs';
+import { han } from './glyphs.mjs';
+import { JOKERS, JOKER_PICK } from './jokers.mjs';
 
 /* ---------- Bams ---------- */
 const stick = (x, y, h, color, rot = 0, w = 4) => {
@@ -103,20 +104,6 @@ const flowers = {
   8: () => path(brush([[22, 78, 2], [24, 60, 2], [22, 44, 1.6]]), C.green) + path(brush([[25, 78, 2], [38, 72, 1.8], [43, 62, 1.4]]), C.green) + leafAt(23, 71, 14, 195) + petals(23, 39, 12, 4, 17.5, 6, C.sky, { shape: 'point' }) + petals(23, 39, 12, 4, 14, 3.4, C.blue, { shape: 'point', rot: 15 }) + circle(23, 39, 5.4, C.gold) + circle(23, 39, 2.6, C.red) + petals(44, 60, 9, 2.4, 11, 5, C.sky, { shape: 'point' }) + circle(44, 60, 3.6, C.gold) + circle(44, 60, 1.7, C.red),
 };
 
-/* ---------- Joker ---------- */
-const joker = () => {
-  let s = path('M30 45C27 33 21 26 12 25.4 5.6 25.2 2.8 31 5 38.4 8.2 34.6 12.4 35 14.4 39.4 16 43 16.4 47 17 50.4Z', C.red)
-    + path('M30 45C33 33 39 26 48 25.4 54.4 25.2 57.2 31 55 38.4 51.8 34.6 47.6 35 45.6 39.4 44 43 43.6 47 43 50.4Z', C.green)
-    + path('M19.4 47C20 36 24 28 30 20.6 36 28 40 36 40.6 47Z', C.blue);
-  s += path('M17.4 48.4C17.4 60.4 22.6 66.4 30 66.4 37.4 66.4 42.6 60.4 42.6 48.4Z', C.face) + line('M17.4 48.4C17.4 60.4 22.6 66.4 30 66.4 37.4 66.4 42.6 60.4 42.6 48.4', C.ink, 1.3);
-  s += path('M15.6 46.2Q30 41 44.4 46.2V50.4Q30 45.4 15.6 50.4Z', C.gold);
-  s += circle(24.6, 53.4, 1.6, C.ink) + circle(35.4, 53.4, 1.6, C.ink) + line('M23.6 58.4Q30 64.4 36.4 58.4', C.red, 1.7) + circle(21.4, 57.6, 1.5, C.blush) + circle(38.6, 57.6, 1.5, C.blush);
-  s += circle(5.4, 39.6, 3.1, C.gold) + circle(54.6, 39.6, 3.1, C.gold) + circle(30, 20.4, 3.1, C.gold);
-  let x = 8.6;
-  for (const ch of 'JOKER') { s += letter(ch, x, 69.6, 0.66, C.ink, 3); x += 9.4; }
-  return s;
-};
-
 /* ---------- Back: butterscotch with an embossed pinwheel of four seats ---------- */
 const back = () => {
   const dk = 'var(--tile-back-ink,#a5590f)', lt = 'var(--tile-back-light,#f3bd62)';
@@ -138,5 +125,5 @@ add('dragon-red', 'Red Dragon', 'R', 'D', C.red, han('zhong', 11, 22, 38, 54, 6,
 add('dragon-green', 'Green Dragon', 'G', 'D', C.green, han('fa', 7, 22.5, 46, 53, 4.6, C.green));
 add('dragon-white', 'White Dragon (Soap)', 'W', 'D', C.blue, soap());
 for (let v = 1; v <= 8; v++) add(`flower-${v}`, 'Flower', 'F', '', C.plum, flowers[v]());
-add('joker', 'Joker', 'J', '', C.red, joker());
+add('joker', 'Joker', 'J', '', C.red, JOKERS.find((j) => j.id === JOKER_PICK).art);
 add('back', 'Face-down tile', '', '', '', back());
