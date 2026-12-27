@@ -1,0 +1,64 @@
+Game 12
+=======
+
+Card: Practice Card. Four players, called by their seat. Everything here could be seen by anybody at the table.
+Tiles: 1B-9B bams, C cracks, D dots, N E W S winds, RD GD WD dragons, F flower, J joker. (1.5 s) = pause before the move.
+
+CHARLESTON
+Round 1, right: everybody passes three.
+Round 1, across: everybody passes three.
+Round 1, left: everybody passes three.
+Everybody wants a second round.
+Round 2, left: everybody passes three.
+Round 2, across: everybody passes three.
+Round 2, right: everybody passes three.
+Courtesy: East and West swap 3, South and North swap 2.
+
+PLAY (number = tiles left in the wall)
+99  East  throws 9B  (1.5 s)
+98  South draws, throws 9C  (1.5 s)
+97  West  draws, throws 4B  (1.5 s)
+96  North draws, throws 4D  (1.5 s)
+95  East  draws, throws WD  (1.5 s)
+94  South draws, throws 9D  (1.5 s)
+93  West  draws, throws 4C  (1.5 s)
+92  North draws, throws 8C  (1.5 s)
+91  East  draws, throws GD  (1.5 s)
+90  South draws, throws N  (1.5 s)
+89  West  draws, throws 8C  (1.5 s)
+88  North draws, throws 1B  (1.5 s)
+87  East  draws, throws WD  (1.5 s)
+86  South draws, throws RD  (1.5 s)
+85  West  draws, throws W  (1.5 s)
+84  North draws, throws 6C  (1.5 s)
+83  East  draws, throws 9C  (1.5 s)
+82  South draws, throws 3B  (1.5 s)
+81  West  draws, throws 6B  (1.5 s)
+    South CALLS it and shows 6B 6B 6B 6B
+81  South throws 8B  (1.5 s)
+80  West  draws, throws 6D  (1.5 s)
+79  North draws, throws 9D  (1.5 s)
+78  East  draws, throws 6D  (1.5 s)
+77  South draws, throws 7C  (1.5 s)
+76  West  draws, throws 3B  (1.5 s)
+75  North draws, throws 4B  (1.5 s)
+74  East  draws, throws 4B  (1.5 s)
+73  South draws, throws 8B  (1.5 s)
+72  West  draws, throws 3C  (1.5 s)
+71  North draws, throws WD  (1.5 s)
+70  East  draws, throws W  (1.5 s)
+69  South draws, throws E  (1.5 s)
+68  West  draws, throws 7C  (1.5 s)
+67  North draws, throws J  (1.5 s)
+66  East  draws, throws 8C  (1.5 s)
+65  South draws, throws 3C  (1.5 s)
+64  West  draws, throws WD  (1.5 s)
+63  North draws, throws 5D  (1.5 s)
+
+MAHJONG by East, on North's 5D: 111 111 111 FFFFF, 30 points.
+
+HANDS AT THE END (shown groups in brackets)
+East  5B 5B 5C 5C 5D 5D 5D F F F F J J J
+South [6B 6B 6B 6B] 2B 2B 2B 2D 2D 4D 4D 8D J
+West  1B 2B 7B 7B 1D 1D 1D 7D 7D 7D F F J
+North 3B 3C 3D 3D N E W S RD RD GD GD J

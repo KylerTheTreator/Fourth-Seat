@@ -1,5 +1,5 @@
 /** What a human-like bot carries from one decision to the next. Plain JSON, one per bot and game. */
-import type { PerSeat, Seat } from '../../core';
+import type { Seat } from '../../core';
 
 /**
  * explore: the Charleston, anything goes · lean: a favourite and something to fall back on · committed: groups shown or
@@ -27,8 +27,6 @@ export interface BotMemory {
   /** Own discards so far, and the kinds of the last few (-1 = one it still had a use for), newest last. */
   turns: number;
   thrown: number[];
-  /** Exposures per seat at its last own turn. */
-  exposures: PerSeat<number>;
   /** Accusations made (manual dead hands), as seat:exposures. Nobody repeats one. */
   accused: string[];
   /** The plan changed since the last own discard. */

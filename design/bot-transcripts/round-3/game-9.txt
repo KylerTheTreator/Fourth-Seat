@@ -1,0 +1,59 @@
+Game 9
+======
+
+Card: Practice Card. Four players, called by their seat. Everything here could be seen by anybody at the table.
+Tiles: 1B-9B bams, C cracks, D dots, N E W S winds, RD GD WD dragons, F flower, J joker. (1.5 s) = pause before the move.
+
+CHARLESTON
+Round 1, right: everybody passes three.
+Round 1, across: everybody passes three.
+Round 1, left: everybody passes three.
+Everybody wants a second round.
+Round 2, left: everybody passes three.
+Round 2, across: everybody passes three.
+Round 2, right: everybody passes three.
+Courtesy: East and West swap 3, South and North swap 2.
+
+PLAY (number = tiles left in the wall)
+99  East  throws 1D  (2.8 s)
+98  South draws, throws 6B  (0.9 s)
+97  West  draws, throws 5D  (1.1 s)
+96  North draws, throws 6B  (1.1 s)
+95  East  draws, throws 6D  (1.2 s)
+94  South draws, throws 7B  (0.5 s)
+93  West  draws, throws 4D  (1.1 s)
+92  North draws, throws 1B  (0.6 s)
+91  East  draws, throws 9B  (1.2 s)
+90  South draws, throws 7B  (0.5 s)
+89  West  draws, throws 7D  (1.1 s)
+88  North draws, throws WD  (1.1 s)
+87  East  draws, throws 4C  (0.7 s)
+86  South draws, throws 5D  (0.5 s)
+85  West  draws, throws 1C  (0.8 s)
+84  North draws, throws W  (0.6 s)
+83  East  draws, throws 3C  (1.2 s)
+82  South draws, throws 7C  (0.5 s)
+81  West  draws, throws GD  (0.8 s)
+80  North draws, throws 7D  (0.6 s)
+79  East  draws, throws 3C  (0.7 s)
+78  South draws, throws 7C  (0.5 s)
+77  West  draws, throws W  (0.8 s)
+76  North draws, throws 5C  (0.6 s)
+75  East  draws, throws 1C  (0.8 s)
+74  South draws, throws 1C  (1.1 s)
+73  West  draws, throws N  (0.9 s)
+72  North draws, throws 5B  (0.7 s)
+71  East  draws, throws 4C  (1.4 s)
+70  South draws, throws 4C  (0.6 s)
+69  West  draws, throws S  (0.9 s)
+68  North draws, throws S  (0.7 s)
+67  East  draws, throws 6C  (0.8 s)
+66  South draws, throws 2D  (0.6 s)
+
+MAHJONG by North, on South's 2D: 111 111 111 FFFFF, 30 points.
+
+HANDS AT THE END (shown groups in brackets)
+East  8B 8B 8B 8C 8D 8D W W GD GD WD J J
+South 9B 9B 9C 9C 9C 1D 9D 9D 9D E S RD RD
+West  3B 3B 4B 4B 4B 5C 6C 6C 3D 7D 7D 8D F
+North 2B 2B 2C 2C 2C 2D 2D F F F F J J J

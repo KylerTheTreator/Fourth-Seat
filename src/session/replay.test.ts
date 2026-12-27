@@ -90,7 +90,7 @@ describe('records of finished games', () => {
   });
 
   it('a call window that ran out counts as a pass', async () => {
-    const session = createSession(config({ speed: 'instant', callTimerMs: 3000 }));
+    const session = createSession(config({ speed: 'instant', callTimerMs: 3000, seed: 'timeout-2' }));
     session.start();
     for (let i = 0; i < 4000 && session.getSnapshot().table.phase.type !== 'gameOver'; i++) {
       const action = viewerAction(session);
