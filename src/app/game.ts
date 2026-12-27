@@ -7,7 +7,8 @@
 import { useSyncExternalStore } from 'react';
 import { handNotation } from '../card';
 import type { Card } from '../card/types';
-import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
+import { saveReplay } from '../features/review/records';
+import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
 import { toast } from '../ui/kit';
@@ -16,6 +17,8 @@ export interface ActiveGame {
   client: TableClient;
   /** Show coach hints at this table. */
   coach: boolean;
+  /** The record of one of its games, for the review; null online, where no records are kept. */
+  replayId(gameNumber: number): string | null;
   /** Deal or continue. Call after the table has mounted; later calls do nothing. */
   start(): void;
   /** Pause while the table is not on screen. */
@@ -70,7 +73,7 @@ function handLabel(card: Card, handId: string): string | null {
 }
 
 /** Record each game that finishes from now on. `recorded` = games already counted. */
-function trackStats(client: TableClient, sessionId: string, recorded: number): void {
+function trackStats(client: TableClient, sessionId: string, recorded: number, session?: GameSession): void {
   client.subscribe(() => {
     const { history, players, card } = client.getSnapshot();
     if (history.length <= recorded) return;
@@ -85,15 +88,18 @@ function trackStats(client: TableClient, sessionId: string, recorded: number): v
       });
     }
     recorded = history.length;
+    const replay = session && replayOf(session.save());
+    if (replay) saveReplay(replay);
   });
 }
 
-function makeActive(client: TableClient, coach: boolean, begin: () => void): ActiveGame {
+function makeActive(client: TableClient, coach: boolean, begin: () => void, seed: string | null = null): ActiveGame {
   let started = false;
   let suspended = false;
   return {
     client,
     coach,
+    replayId: (gameNumber) => seed && `${seed}:${gameNumber}`,
     start() {
       if (started) return;
       begin();
@@ -129,11 +135,11 @@ function attempt(build: () => ActiveGame): StartResult {
 export function startGame(config: SessionConfig & { seed: string }, coach: boolean): StartResult {
   return attempt(() => {
     const session = createSession(config, sessionDeps);
-    trackStats(session, config.seed, 0);
+    trackStats(session, config.seed, 0, session);
     return makeActive(session, coach, () => {
       clearSavedSession();
       session.start();
-    });
+    }, config.seed);
   });
 }
 
@@ -150,8 +156,8 @@ export function resumeGame(coach: boolean): StartResult {
     return { ok: false, message: SAVE_DISCARDED };
   }
   return attempt(() => {
-    trackStats(session, saved.seed, saved.history.length);
-    return makeActive(session, coach, () => session.start());
+    trackStats(session, saved.seed, saved.history.length, session);
+    return makeActive(session, coach, () => session.start(), saved.seed);
   });
 }
 

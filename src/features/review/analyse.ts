@@ -33,6 +33,8 @@ function limitOf(p: Position, action: SeatAction, { because, best }: Verdict): n
     const threat = worstThreat(p, kindOf(action.tile));
     return !threat ? LIMITS.inaccuracy : threat.exposures === 1 ? LIMITS.mistake : 1;
   }
+  // Nothing is lost for good while the tiles still go round.
+  if (action.type === 'pass' || action.type === 'courtesy') return LIMITS.mistake;
   // A call that brings the hand closer may be unwise, but it is no blunder.
   const tile = calledTile(p.view);
   if (tile !== null && action.type === 'claim' && action.claim.type === 'expose' && best.type === 'claim' && best.claim.type === 'pass') {

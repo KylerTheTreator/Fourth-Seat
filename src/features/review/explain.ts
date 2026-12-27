@@ -15,7 +15,12 @@ const GROUPS: Record<number, string> = { 3: 'Pung', 4: 'Kong', 5: 'Quint', 6: 'S
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const few = (n: number): string => COUNT[n] ?? String(n);
 export const nameOf = (tile: TileId): string => kindName(kindOf(tile));
-export const names = (tiles: readonly TileId[]): string => list(tiles.map(nameOf));
+/** 'East and two 8 Dots'. */
+export function names(tiles: readonly TileId[]): string {
+  const counts = new Map<string, number>();
+  for (const t of tiles) counts.set(nameOf(t), (counts.get(nameOf(t)) ?? 0) + 1);
+  return list([...counts].map(([name, n]) => (n === 1 ? name : `${few(n)} ${name}s`)));
+}
 const possessive = (name: string): string => (name === 'You' ? 'your own' : `${name}’s`);
 const legalOf = <T extends LegalAction['type']>(view: SeatView, type: T) =>
   view.legal.find((l): l is Extract<LegalAction, { type: T }> => l.type === type);

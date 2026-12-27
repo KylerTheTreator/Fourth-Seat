@@ -10,6 +10,7 @@ import {
   Loading,
   NewGame,
   Online,
+  ReviewScreen,
   Rules,
   Settings,
   Stats,
@@ -20,7 +21,7 @@ import {
 import { BareFrame, ShellFrame } from './components/Screen';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useActiveGame } from './game';
-import { useRoute } from './router';
+import { goBack, useRoute } from './router';
 import { Home } from './screens/Home';
 import './app.css';
 
@@ -62,6 +63,12 @@ function RouteScreen({ route }: { route: Route }) {
       return <Settings />;
     case 'stats':
       return <Stats />;
+    case 'review':
+      return (
+        <BareFrame>
+          <ReviewScreen id={route.id} onBack={goBack} />
+        </BareFrame>
+      );
     case 'rules':
       return <Rules />;
   }

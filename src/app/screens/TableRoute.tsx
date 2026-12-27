@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { STORAGE_KEYS, getSettings, loadJson, saveJson } from '../../shared';
+import { STORAGE_KEYS, getSettings, loadJson, navigate, saveJson } from '../../shared';
 import { TableScreen } from '../../ui';
 import type { TableScreenProps } from '../../ui';
 import { Coach } from '../components/lazy';
 import { endGame, getActiveGame, resumeGame, setCoach, useActiveGame } from '../game';
 import { applyDefaults, parseChoices } from '../newGame';
+import { hasReplay } from '../../features/review/records';
 import { goBack, replaceRoute } from '../router';
 
 const renderCoach: TableScreenProps['renderCoach'] = (snapshot, onSuggest, selection) => (
@@ -17,6 +18,12 @@ function onCoachChange(coach: boolean): void {
   const choices = applyDefaults(loadJson(STORAGE_KEYS.newGame), { coach }, getSettings());
   if (choices) saveJson(STORAGE_KEYS.newGame, choices);
 }
+
+/** Go over the game that has just ended, if there is a record of it. */
+const reviewFor: TableScreenProps['onReview'] = (gameNumber) => {
+  const id = getActiveGame()?.replayId(gameNumber);
+  return id && hasReplay(id) ? () => navigate({ name: 'review', id }) : undefined;
+};
 
 export function TableRoute() {
   const game = useActiveGame();
@@ -51,6 +58,7 @@ export function TableRoute() {
         endGame();
         goBack();
       }}
+      onReview={reviewFor}
       renderCoach={renderCoach}
       coachOn={game.coach}
       onCoachChange={onCoachChange}

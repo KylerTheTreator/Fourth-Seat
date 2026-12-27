@@ -15,6 +15,8 @@ export type Route =
   | { name: 'settings' }
   /** Results history. */
   | { name: 'stats' }
+  /** Going over a finished game; `id` as in its record (features/review). */
+  | { name: 'review'; id: string }
   /** Rules reference. */
   | { name: 'rules' }
   /** Online lobby; `room` when following an invitation link ('#/join/CODE' is accepted too). */
@@ -42,6 +44,8 @@ export function href(route: Route): string {
       return '#/settings';
     case 'stats':
       return '#/stats';
+    case 'review':
+      return `#/review/${e(route.id)}`;
     case 'rules':
       return '#/rules';
     case 'online':
@@ -73,6 +77,8 @@ export function parseHash(hash: string): Route {
       return { name: 'settings' };
     case 'stats':
       return { name: 'stats' };
+    case 'review':
+      return arg ? { name: 'review', id: arg } : { name: 'stats' };
     case 'rules':
       return { name: 'rules' };
     case 'join':
