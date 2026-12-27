@@ -142,13 +142,28 @@ try {
     await page.locator('[data-anchor="rack"]').waitFor();
     await card(page);
     check('pins survive a reload', pins.length > 0 && (await pinned(page)).join() === pins, pins);
+    // The app's own question, asked once per game; the answer outlives a reload.
+    const marks = page.locator('.tbl-card-hints .ui-switch');
+    await marks.tap();
+    await shot(page, 'app-question-360x640');
+    await page.getByRole('button', { name: 'Turn on hints' }).tap();
+    await page.locator('.cv-away').first().waitFor();
+    await page.getByRole('button', { name: 'Pin the closest' }).tap();
+    await page.waitForTimeout(300);
+    const more = await pinned(page);
+    check('closest pinned after the player\'s own, without a second question', more.length > 2 && more.join().startsWith(pins) && (await page.locator('dialog[open]').count()) === 1, String(more.length));
+    await page.waitForTimeout(600);
+    await page.reload();
+    await page.locator('[data-anchor="rack"]').waitFor();
+    await card(page);
+    check('pins and marks after a reload', (await pinned(page)).join() === more.join() && (await page.locator('.cv-away').count()) > 20);
     await page.goto(`${base}/#/new`);
     await page.getByRole('button', { name: /^(Deal|Start)/ }).first().click();
     const yes = page.locator('dialog[open]').getByRole('button').last();
     await yes.click({ timeout: 2000 }).catch(() => {});
     await page.locator('[data-anchor="rack"]').waitFor();
     await card(page);
-    check('a new game starts without pins', (await pinned(page)).length === 0);
+    check('a new game starts without pins or marks', (await pinned(page)).length === 0 && (await page.locator('.cv-away').count()) === 0);
   }
 } catch (error) {
   check('run', false, error.message.split('\n').slice(0, 4).join(' | '));

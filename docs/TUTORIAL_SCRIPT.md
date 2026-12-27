@@ -252,7 +252,7 @@ End rack: `F F B2 B2 B4 B4 B6 B6 J` + exposure `B8 B8 B8 B8`.
 | 7 | Which tile is safest to throw? | `D4 WS WE WW` | tap `D4` ("North may well need that wind!" otherwise) |
 | 8 | Right. Breezes uses no numbers, so 4 Dot can't help North. | T4 | Next |
 | 9 | If you can't win, make sure nobody else does. A wall game costs you nothing! | — | Next |
-| 10 | You're ready. Turn on the **Coach** for tips during real games. | Coach toggle | tap `Finish` |
+| 10 | You're ready. In a real game the **Coach** can give you tips: tap the light bulb, or turn on **Hints** before you deal. | note: hints are off until asked for | tap `Finish` |
 
 **Check**
 1. Best time to expose a group? Immediately, always / ✅When you're sure of your hand
@@ -265,7 +265,7 @@ End rack: `F F B2 B2 B4 B4 B6 B6 J` + exposure `B8 B8 B8 B8`.
 
 ## C. Behaviour
 
-- Coach is off/on per player; default on for Beginner games, off otherwise. In pass-and-play it appears only on that player's private screen.
+- Coach is off/on per player and off in every new game; the first use in a game asks "Turn on hints?" (that game then does not count toward achievements). In pass-and-play it appears only on that player's private screen.
 - **It uses only what that player can see** (`viewFor`): own rack, exposures, discards, wall count. Never hidden tiles.
 - Show at most **one** hint at a time, the highest priority below (top of a table = highest; Mahjong and dead-hand warnings beat everything). Short line, with a **Why?** expander. Don't repeat the same hint twice in a row.
 - Say "probably", "might" about opponents. Never claim certainty about hidden tiles.

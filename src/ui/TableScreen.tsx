@@ -5,6 +5,7 @@ import type { SeatAction } from '../engine/types';
 import type { TableClient, TableSnapshot } from '../session/types';
 import { useSettings } from '../shared';
 import { playSound, vibrate } from './feedback';
+import { useHints } from './hintsContract';
 import { ConfirmDialog, Icon, Toaster, toast } from './kit';
 import { Board } from './table/Board';
 import { Charleston } from './table/Charleston';
@@ -35,7 +36,10 @@ export interface TableScreenProps {
    * selected right now and the number of blind tiles.
    */
   renderCoach?: (snapshot: TableSnapshot, onSuggest: (tiles: number[]) => void, selection: TableSelection) => ReactNode;
-  /** Is the coach on when the table opens? With a coach to show, the player can always turn it on and off. */
+  /**
+   * Has the player the coach open? A change is followed. It shows only once HintsContext allows hints; turning it on
+   * with the table's button asks first.
+   */
   coachOn?: boolean;
   onCoachChange?: (on: boolean) => void;
   /** Called when the selected rack tiles or the number of blind tiles change (tutorial steps wait for this). */
@@ -65,14 +69,18 @@ function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: ()
 }
 
 /** The whole in-game screen for every mode, including the handoff, public and results screens. */
-export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoachChange, onSelectionChange }: TableScreenProps) {
+export function TableScreen({ client, onExit, renderCoach, coachOn = false, onCoachChange, onSelectionChange }: TableScreenProps) {
   const settings = useSettings();
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   const events = useTableEvents(client);
   const rack = useRack(snapshot);
   const [sheet, setSheet] = useState<TableSheet | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
-  const [coachOpen, setCoachOpen] = useState(coachOn);
+  const hints = useHints();
+  // The player's own switch. The app may change it: in pass-and-play each player has their own.
+  const [coachSwitch, setCoachSwitch] = useState({ given: coachOn, on: coachOn });
+  if (coachSwitch.given !== coachOn) setCoachSwitch({ given: coachOn, on: coachOn });
+  const coachOpen = coachSwitch.on && hints.allowed;
   /** Sideways phone: the moment whose hint is unfolded. */
   const [hintFor, setHintFor] = useState<string | null>(null);
   const [suggested, setSuggested] = useState(NO_TILES);
@@ -180,9 +188,11 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = true, onCoa
   const suggest = useCallback((tiles: number[]) => {
     setSuggested((old) => (tiles.length === old.size && tiles.every((id) => old.has(id)) ? old : new Set(tiles)));
   }, []);
-  const toggleCoach = () => {
-    setCoachOpen(!coachOpen);
-    onCoachChange?.(!coachOpen);
+  const toggleCoach = async () => {
+    const on = !coachOpen;
+    if (on && !(await hints.request())) return;
+    setCoachSwitch((old) => ({ ...old, on }));
+    onCoachChange?.(on);
   };
   const coach: CoachToggle | null = renderCoach ? { open: coachOpen, toggle: toggleCoach } : null;
   const coachNode = coachOpen && view && renderCoach?.(snapshot, suggest, selection);
