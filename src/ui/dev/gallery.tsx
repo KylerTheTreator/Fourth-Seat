@@ -3,7 +3,7 @@
  *   ?state=turn        one fixture        ?state=kit    the UI kit
  *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &house for every house rule)
  *   &theme=dark &legible &labels=off &motion=off &coach[=long] &open=menu|settings|rules|log|card|swap (opens that sheet)
- *   &hints: hints already agreed to; without it the first one asks, with a stand-in for the app's question
+ *   &hints: hints already agreed to (as &coach does); without either, the first one asks, with a stand-in for the app's question
  */
 import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -66,8 +66,9 @@ function openSheetFromUrl(): void {
 
 /** Stand-in for the app's side of the hints contract. */
 function DemoHints({ children }: { children: ReactNode }) {
-  const [allowed, setAllowed] = useState(params.has('hints'));
-  const [cardMarks, setCardMarks] = useState(params.has('hints'));
+  const agreed = params.has('hints') || params.has('coach');
+  const [allowed, setAllowed] = useState(agreed);
+  const [cardMarks, setCardMarks] = useState(agreed);
   const [answer, setAnswer] = useState<((yes: boolean) => void) | null>(null);
   const reply = (yes: boolean) => {
     if (yes) setAllowed(true);
@@ -108,6 +109,7 @@ function Demo({ state }: { state: FixtureName | 'live' }) {
       <TableScreen
         client={client}
         onExit={() => (location.search = '')}
+        coachOn={params.has('coach')}
         renderCoach={params.has('coach') ? (snapshot, onSuggest) => <DemoCoach snapshot={snapshot} onSuggest={onSuggest} /> : undefined}
       />
     </DemoHints>

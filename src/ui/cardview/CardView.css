@@ -157,10 +157,14 @@
   flex: 1;
   padding-block: 8px 4px;
 }
+/* A sheet gives its own h3 a margin; on the card the paddings do that work. */
+.cv-paper .cv-heading {
+  margin: 0;
+}
 .cv-unpin {
   flex: none;
   min-height: var(--cv-tap);
-  padding: 3px 14px 0;
+  padding: 4px 14px 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -306,6 +310,11 @@
 
 :root[data-legible='on'] .cv-notation {
   font-size: 1.35rem;
+}
+/* Next to a pin most hands still fit on one line of a small phone. */
+:root[data-legible='on'] .cv-pinnable .cv-notation {
+  letter-spacing: 0.015em;
+  word-spacing: 0.12em;
 }
 :root[data-legible='on'] :is(.cv-note, .cv-away, .cv-detail) {
   font-size: 0.9375rem;

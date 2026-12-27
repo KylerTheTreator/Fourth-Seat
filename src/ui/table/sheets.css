@@ -11,7 +11,7 @@
 /* The card moves by hand when a pin is added above it (CardView), so the browser must not do it as well. */
 .tbl-card-sheet .ui-sheet-body { padding-inline: 10px; overflow-anchor: none; }
 /* The section buttons stay in reach on a long card. */
-.tbl-card-sheet .cv-filters { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.tbl-card-sheet .cv-filters { position: sticky; top: 0; z-index: 1; margin-inline: -2px; padding-inline: 2px; background: var(--surface); }
 .tbl-card-hints { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 14px; }
 .tbl-card-hints > .ui-row { gap: 8px; min-height: 52px; padding: 4px 10px; border-radius: 14px; background: var(--surface-2); }
 .tbl-card-hints > .ui-btn { min-height: 52px; padding-inline: 10px; white-space: normal; text-align: left; }
