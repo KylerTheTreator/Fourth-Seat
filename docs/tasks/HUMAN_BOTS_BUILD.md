@@ -52,3 +52,44 @@ memory if your context is consolidated.
 - Nothing a person could not see or work out at the table. Mistakes come from what a bot notices, remembers and is committed to.
 - Never read or touch private/. Do not change the rules engine. Do not change src/features/review except the one threshold above.
 - If something in the research turns out wrong or impractical once you are in the code, decide, write why in the log, and continue.
+
+## Phase 5: tuning pass after a blind reading (CEO, 2026-12-27 19:30Z)
+
+Phases 0 to 4 are merged into main locally (not published yet). Two independent readers, acting as experienced players, were given your six
+transcripts with the pauses removed and without the key. Result: both placed 4 of 6 games in the right generation, with low confidence
+(about 55%). Average person-likeness per seat: human games 5.4 and 6.4 out of 10, classic games 4.75 and 5.5. So the new bots read slightly
+more like people on moves alone, but not clearly. What they pointed at, in the HUMAN games, is your work list, in this order:
+
+1. **The strong player does not read an exposure back to the card.** Game 6: West (Expert) threw a flower at wall 12 and again at 8 while
+   North showed a five-dragon group that fits one line on the card, a line that needs flowers; West held safer throws. Both readers called
+   this the most machine-like move. When a shown group (or groups) narrows an opponent to one or two lines, the tiles those lines still
+   need are dangerous for Expert at once and for Intermediate from two exposures, and being one tile from winning does not excuse feeding
+   it late when a safe tile is in the rack. "Strength shows in hand-building, not in table reading" should stop being true of the Expert.
+2. **Calls and jokers lack judgement about timing.** Game 4: West (Expert) called at wall 88 with two tiles and a joker, then showed four
+   groups by wall 61. The research's level table says a strong player calls "when it helps and does not give the hand away early" and
+   delays exposing jokers. Early in the game, a call that spends a joker should need the hand to be close; the Intermediate keeps its
+   "7 in place" bar. (The classic bots did this even earlier; it was the readers' clearest tell for them.)
+3. **Nobody ever stops the Charleston.** In all six games all four seats wanted the second round and passed three every time. People stop
+   when they cannot spare three tiles or already hold a strong hand, use the blind pass for the same reason, and offer fewer than three on
+   the courtesy pass. Make this follow the hand and the bot's level and personality, and add it to the measurement table (share of games
+   stopped, blind passes, courtesy size).
+4. **Jokers held with no use for them.** Game 1: the Beginner finished on a pairs hand holding a joker it could never use. Game 4: South
+   and North sat on three and four jokers "going nowhere". People look at their jokers first when choosing a hand: joker count must pull
+   candidate choice toward lines with groups that can take them, at every level, and away from pairs lines.
+5. **The Beginner has one favourite hand.** In four games of six (both generations) East drifted to the same 60-point one-to-nine pairs
+   line. New players do chase big hands, but not the same one every game: let the deal and the personality pick, and check the spread of
+   lines each level wins with and aims at (add "share of games aimed at the most common line" to the table).
+6. Smaller: game 4, North (Intermediate) threw a tile that improved a real hand and kept a lone wind; look at whether its defence is
+   holding back a tile for no visible reason. Long stretches without any call in the human games: check calls per game against the
+   research's picture of club play once item 2 is in.
+
+Also from the CEO: with four Beginners at one table the human Beginner now wins 20.9% each and only 16% of games have no winner (classic:
+14.7% and 41%). Someone learning the game sits at exactly that table. Keep the Beginner honest but slower to get home, by person-like
+means only (fewer sections seen, harder hands chosen, calls and exchanges it does not know about, later noticing): aim for roughly 25 to
+40% of games with no winner at an all-Beginner table and a Beginner at or under about 10% wins in the mixed table.
+
+Method: same as before. Fix by rule and perception, never dice. Re-measure with your harness, keep the ladder and the review calibration
+green, re-run typecheck, npm test, the SOAK and calibration tests, build, `npm run e2e` and e2e/review.mjs. Write six NEW transcripts from
+three new deals to design/bot-transcripts/round-2/ with a key file, same format. Update the build log. Message the CEO "human tuned" with the
+before/after table for the new measures and anything you could not reach. Do not `git merge main` problems away: main only has your own
+merge plus this brief.
