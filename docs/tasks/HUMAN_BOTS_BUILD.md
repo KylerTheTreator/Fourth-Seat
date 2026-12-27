@@ -93,3 +93,35 @@ green, re-run typecheck, npm test, the SOAK and calibration tests, build, `npm r
 three new deals to design/bot-transcripts/round-2/ with a key file, same format. Update the build log. Message the CEO "human tuned" with the
 before/after table for the new measures and anything you could not reach. Do not `git merge main` problems away: main only has your own
 merge plus this brief.
+
+## Phase 6: last pass (CEO, 2026-12-27 21:45Z)
+
+Phase 5 is merged and PUBLISHED: the human-like bots are live. A second blind reading used two readers who saw nothing but your round-2
+transcripts (pauses removed) and the card. Both again placed 4 of 6 games correctly; person-likeness averaged 6.7 and 6.2 for the human
+games against 6.3 and 5.3 for the classic ones. The worst absurdities were all in classic games (a call with a joker at wall 2 with no
+draw left; a joker and flowers thrown away from a 12-of-14 hand). So: a small, consistent edge, not yet a clear one. This is the last
+tuning pass; after it we stop and wait for real players. What both readers still said about the HUMAN games, in order of weight:
+
+1. **The levels barely show.** "East is no beginner": it rarely calls early, self-exchanges jokers, waits patiently and in round-2 game 5
+   quietly built a tidy 35-point concealed hand. A reader should be able to tell the new player from the club players by watching:
+   eager first calls and too much shown (the research's picture), plans that favour hands it can call for and avoid concealed and
+   pairs-only lines it cannot manage, jokers shown early, no table reading. And the strong player should look strong in table reading
+   and restraint, not only in results. Check with your figures that the Beginner still loses for person-like reasons.
+2. **Calls without a sense of "can I still win?"** Round-2 game 2: North (Intermediate) called at wall 17 showing a joker while three
+   tiles short with about four draws left; West (Expert) made three calls between walls 68 and 58 that announced the hand, and lost the
+   shown joker on the next draw. Club and strong players weigh tiles still needed against draws left before exposing, and a call that
+   cannot realistically finish is declined. Round-2 game 3: South (Intermediate) called at wall 85; check its "7 in place" bar holds.
+3. **An Intermediate fed the most readable tile on the card.** Round-2 game 2: South threw 6B at wall 58 into shown groups of 3C and
+   9B (a 3-6-9 shape). Two shown groups that point at one familiar section should make the section's missing numbers dangerous for a
+   club player too, not only exact single-line fits for the Expert.
+4. **Concealed and pairs-only hands at every level.** Add to the table the share of games each level aims at and wins with concealed
+   lines and with pairs-only lines, next to the card's own share of such lines. People find these hard: the Beginner should rarely
+   choose them, the Intermediate sometimes, the Expert when the deal clearly says so.
+5. **Are the bots too fast to win?** App reviews in the research complain that bots win quickly. Add "tiles left in the wall at the
+   win" per level, classic against human, and say what you see. Do not slow them by dice; if the human bots win clearly earlier than
+   classic, find out why.
+
+Then verify as in Phase 5 (typecheck, npm test, SOAK, calibration, build, npm run e2e, e2e/review.mjs) and write a larger reading set:
+eight NEW deals, each played once by classic and once by human bots, 16 files in design/bot-transcripts/round-3/ with a key, same
+format. Update the build log, including an honest "where this stands" paragraph for the owner. Message the CEO "human final" with the
+before/after table for the new measures and what you could not reach.
