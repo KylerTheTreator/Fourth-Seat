@@ -35,6 +35,7 @@ function fakeSession(setup: SessionConfig, history: GameRecord[] = []) {
     paused: false,
     gameNumber: 1,
     card: setup.card,
+    table: { phase: { type: 'charleston' }, wallCount: 99 },
     players: setup.players.map((p) => ({ name: p.name, kind: p.kind, ...(p.kind === 'bot' && { difficulty: p.difficulty }) })),
   };
   return {
@@ -79,7 +80,7 @@ describe('game wiring', () => {
     game.getActiveGame()!.start();
     expect(fake.start).toHaveBeenCalledTimes(1);
     expect(session.clearSavedSession).toHaveBeenCalledTimes(1);
-    expect(game.resumeSummary()).toEqual({ names: ['You', 'Rose', 'Walt', 'June'], gameNumber: 1 });
+    expect(game.resumeSummary()).toEqual({ line: 'vs 3 bots · in the Charleston' });
   });
 
   it('keeps the save and reports a message when the session cannot be created', () => {
