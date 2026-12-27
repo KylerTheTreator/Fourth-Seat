@@ -8,7 +8,7 @@ import { RATING_NAMES, RatingMark } from './ratings';
 import { Timeline } from './Timeline';
 import type { Review, ReviewMove } from './types';
 
-const weak = (move: ReviewMove): boolean => move.rating !== 'best' && move.rating !== 'good';
+const weak = (move: ReviewMove): boolean => move.rating !== 'best' && move.rating !== 'good' && move.rating !== 'fine';
 
 /** One decision at a time: what the player saw, what they did, and what was better. */
 export function Steps({ review, at, onMove, onSummary }: { review: Review; at: number; onMove: (move: number) => void; onSummary: () => void }) {
