@@ -59,7 +59,7 @@
 .rev-away { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px !important; padding-top: 7px !important; border-top: 1px solid var(--line); font-size: var(--text-sm); }
 .rev-rack { display: grid; gap: 10px; }
 .rev-rack-tiles { --tw: min(calc((100vw - 24px - 6 * 5px) / 7), 41px); display: grid; grid-template-columns: repeat(7, var(--tw)); justify-content: center; gap: 13px 5px; padding: 12px 0 9px; border-radius: 12px; background: linear-gradient(var(--wood-hi), var(--wood) 30%, var(--wood-lo)); box-shadow: inset 0 2px 0 var(--brass-lo); }
-.rev-tile { position: relative; display: block; } .rev-tile .rev-mark { position: absolute; right: -5px; top: -8px; z-index: 1; width: 21px; height: 21px; font-size: 12px; box-shadow: 0 0 0 2px var(--paper); }
+.rev-tile { position: relative; display: block; } .rev-tile .rev-mark { position: absolute; right: -5px; bottom: -8px; z-index: 1; width: 21px; height: 21px; font-size: 12px; box-shadow: 0 0 0 2px var(--paper); }
 .rev-mine { outline: 3px solid var(--ok); outline-offset: 0; } .is-weak .rev-mine { outline-color: var(--danger); }
 .rev-offer { display: flex; align-items: center; gap: var(--s-3); --tw: 38px; font-weight: 650; }
 .rev-legend { display: flex; gap: var(--s-4); font-size: var(--text-sm); color: var(--on-felt); } .rev-legend span:not(.rev-mark) { display: flex; align-items: center; gap: 6px; } .rev-legend .rev-mark { width: 20px; height: 20px; font-size: 11px; }
