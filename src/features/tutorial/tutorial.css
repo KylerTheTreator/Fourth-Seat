@@ -72,6 +72,8 @@ body:has(.tut-screen) { color: var(--on-felt); --focus: var(--brass-hi); }
 .tut-ring-act { stroke: var(--brass-hi); stroke-width: 3; stroke-opacity: 1; animation: tut-pulse 1.4s infinite alternate; }
 @keyframes tut-pulse { to { stroke-opacity: 0.35; } }
 .tut-floating { position: fixed; left: var(--s-3); right: var(--s-3); z-index: 76; display: flex; max-width: 30rem; margin: 0 auto; }
+/* The learner looks at the card, with their own tiles below it as in a real game: the lesson waits until it is closed. */
+.tut-at-table:has(.tbl-card) :is(.tut-spotlight, .tut-floating) { visibility: hidden; }
 .tut-floating .tut-bubble { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 /* Phones on their side: buttons beside the text, so that the bubble is low enough to leave the call panel's heading in view. */

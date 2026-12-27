@@ -38,6 +38,9 @@ export interface TableContextValue {
   act: (action: SeatAction) => Promise<boolean>;
   ask: (question: Question) => void;
   openSheet: (sheet: TableSheet | null) => void;
+  /** The card hangs over the table, above the player's own tiles. Other sheets may open on top of it. */
+  cardOpen: boolean;
+  showCard: (open: boolean) => void;
   /** Tell the host of the table (tutorial) what is selected. */
   reportSelection: (tiles: readonly TileId[], blind: number) => void;
   /** Rack tiles the coach points at. */
