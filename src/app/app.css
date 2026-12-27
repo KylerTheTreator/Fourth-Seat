@@ -221,6 +221,11 @@ a.ui-row {
   color: var(--text);
 }
 
+/* Three answers to one question: one under another. */
+.app-choices .ui-sheet-foot {
+  flex-direction: column;
+}
+
 .app-legend {
   display: flex;
   align-items: center;

@@ -8,11 +8,12 @@ import { useSyncExternalStore } from 'react';
 import { handNotation } from '../card';
 import type { Card } from '../card/types';
 import { saveReplay } from '../features/review/records';
-import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession } from '../session';
+import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession, savedTable } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, getSettings, hasItem, saveResult, subscribeSettings } from '../shared';
 import type { Settings } from '../shared';
 import { toast } from '../ui/kit';
+import { describeGame } from './gameSummary';
 import { timingFor } from './newGame';
 import { createGameHints, loadGameHints } from './hints';
 import type { GameHints } from './hints';
@@ -200,6 +201,11 @@ export function resumeGame(): StartResult {
   });
 }
 
+/** Back to the game in progress, whether it is still in memory or only in storage. */
+export function continueGame(): StartResult {
+  return active ? { ok: true } : resumeGame();
+}
+
 /** An already-connected client, e.g. from the online lobby (which starts it itself). */
 export function adoptClient(client: TableClient): StartResult {
   return attempt(() => {
@@ -247,14 +253,17 @@ function readSaved(): SavedSession | null {
   return saved;
 }
 
-/** For the Resume button; null = nothing to resume. */
-export function resumeSummary(): { names: string[]; gameNumber: number } | null {
+/** The game that can be continued, in one line; null = there is none. */
+export function resumeSummary(): { line: string } | null {
   if (active) {
-    const { players, gameNumber } = active.client.getSnapshot();
-    return { names: players.map((p) => p.name), gameNumber };
+    const { players, table, gameNumber } = active.client.getSnapshot();
+    return { line: describeGame({ players, table, gameNumber }) };
   }
   const saved = readSaved();
-  return saved && { names: saved.config.players.map((p) => p.name), gameNumber: saved.gameNumber };
+  if (!saved) return null;
+  const { table, seats } = savedTable(saved);
+  const players = saved.config.players.map((p, i) => ({ name: p.name, kind: p.kind, seat: seats[i]! }));
+  return { line: describeGame({ players, table, gameNumber: saved.gameNumber }) };
 }
 
 /** Throw away the game in progress, in memory and in storage. */
