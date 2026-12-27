@@ -29,3 +29,23 @@ the bot's temper, so the same position gets the same answer.
 alertness, pace. What a bot overlooks (a joker swap, a new exposure) is fixed per thing, not per turn.
 
 ## Log
+
+**Phases 1 and 2 came together.** The "would never" filter needs a leading hand, so building it on the old policy would have been thrown away.
+The new policy has no dice at all, a plan with memory, junk-first discards, and rule-based calls and swaps.
+
+- "Feel" was fitted once to the Expert's arithmetic (12 games, 9,800 lines, within-position regression, r2 0.75): spreading the missing
+  tiles over several groups is easier (-0.4 per open group), a second missing copy of a pair is harder, concealed costs about half a tile,
+  a last copy half a tile, 25 points of value are worth a third of a tile. These are rules of thumb a player could state.
+- First version: the Beginner was as strong as the others (23% wins), because throwing junk first is already good play. It is now weak for
+  human reasons: locks onto one version of one hand, knows about half the sections, is drawn to value, does not see that pairs and concealed
+  hands are harder, half of them think jokers go into pairs, calls for any hand that takes the group, does not know that some tiles can
+  be called, overlooks older joker swaps, never looks at the table.
+- "Never calls what it just threw" only covers tiles thrown as junk. A needed tile given up for safety may be called later.
+
+| 400 / 300 games, Beginner + 2 Intermediate + Expert | human B / I / E | classic B / I / E |
+|---|---|---|
+| Wins | 13.0 / 23.8 / 33.5% | 8.3 / 21.3 / 34.0% |
+| Deals in | 12.0 / 11.8 / 13.3% | 13.0 / 13.2 / 8.3% |
+| No winner | 6.0% | 15.0% |
+
+Head to head (300 games, two and two): human Expert 25.8% against classic Expert 21.7%; human Intermediate 25.0% against classic 21.5%.

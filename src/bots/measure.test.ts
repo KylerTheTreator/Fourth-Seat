@@ -5,7 +5,8 @@
  * TABLES=mixed,expert... only some tables.
  */
 import { describe, it } from 'vitest';
-import { measure, styled, tableOf } from './testing/measure';
+import type { Chair } from './testing/arena';
+import { ladder, measure, styled, tableOf } from './testing/measure';
 import { transcript } from './testing/transcript';
 import type { BotStyle } from './types';
 
@@ -23,6 +24,15 @@ const WANTED = (env.TABLES?.split(',') ?? Object.keys(TABLES)) as (keyof typeof 
 describe.runIf(env.TRANSCRIPT !== undefined)('transcript', () => {
   // TRANSCRIPT=<seed>, STYLE as above: prints one mixed game per style.
   it.each(STYLES)('%s', (style) => console.log(transcript(`Game ${env.TRANSCRIPT}`, env.TRANSCRIPT!, styled(style, ...TABLES.mixed))));
+});
+
+/** Strength alone, much quicker: LADDER=400 CHAIRS=human:beginner,human:expert,classic:expert,human:intermediate */
+describe.runIf(env.LADDER !== undefined)('ladder', () => {
+  it('counts wins', { timeout: 3_600_000 }, () => {
+    const names = (env.CHAIRS ?? 'human:beginner,human:intermediate,human:expert,human:intermediate').split(',');
+    const chairs = names.map((n) => ({ style: n.split(':')[0], difficulty: n.split(':')[1] }) as Chair);
+    console.log(ladder(chairs, Number(env.LADDER)));
+  });
 });
 
 describe.runIf(GAMES > 0)('measurements', () => {
