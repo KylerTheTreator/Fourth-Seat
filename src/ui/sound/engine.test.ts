@@ -210,15 +210,32 @@ describe('SoundEngine', () => {
   });
 
   it('builds a new context when the old one cannot be saved', async () => {
-    const { engine, phone, played, tap, last } = setUp();
+    const { engine, phone, played, tap, last, wait } = setUp();
     await tap();
     const broken = last();
     broken.interrupt();
     broken.resume = () => Promise.reject(new Error('InvalidStateError'));
-    for (let i = 0; i < 3; i++) await tap();
+    for (let i = 0; i < 3; i++) {
+      await tap();
+      await wait(1500);
+    }
     expect(broken.state).toBe('closed');
     expect(phone.contexts).toHaveLength(2);
     engine.play('clack');
+    expect(played).toEqual(['clack']);
+  });
+
+  it('gives a slow phone time to start instead of starting over', async () => {
+    const { engine, phone, played, tap, last, wait } = setUp();
+    phone.deaf = true;
+    await tap();
+    await tap();
+    phone.deaf = false;
+    phone.needsTap = false;
+    void last().resume();
+    await wait(300);
+    engine.play('clack');
+    expect(phone.contexts).toHaveLength(1);
     expect(played).toEqual(['clack']);
   });
 

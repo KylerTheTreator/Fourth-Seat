@@ -32,6 +32,8 @@ const MAX_LATE = 400;
 const MAX_LATE_LOADING = 1200;
 /** A running clock moves at least once in this time (ms), Bluetooth speakers included. */
 const CLOCK_CHECK = 250;
+/** A tap gets this long (ms) to bring the sound back before it counts as a failure: a slow phone needs a moment. */
+const START_TIME = 1000;
 const MAX_VOICES = 6;
 /** The same sound again within this time (ms) is one sound. */
 const REPEAT_GAP = 45;
@@ -76,7 +78,8 @@ export class SoundEngine<Name extends string> {
   private frozenAt: number | null = null;
   /** Checks in a row that found no running clock although a tap had asked for one. */
   private failures = 0;
-  private tapped = false;
+  /** When a tap asked for sound and the outcome is not known yet. */
+  private tappedAt: number | null = null;
   private levels = { effects: 0, music: 0 };
   private tune: { buffer: AudioBuffer; loopStart: number; loopEnd: number } | null = null;
   private tuneLoading = false;
@@ -118,7 +121,7 @@ export class SoundEngine<Name extends string> {
   /** Call inside every tap: only then may a phone start, restart or replace the audio. */
   gesture(): void {
     if (!this.enabled || this.options.isHidden()) return;
-    this.tapped = true;
+    this.tappedAt ??= this.now();
     if (this.context && (this.failures >= 2 || (this.context.state as string) === 'closed')) this.discard();
     if (!this.context) {
       this.build();
@@ -242,7 +245,7 @@ export class SoundEngine<Name extends string> {
       if (context !== this.context || this.options.isHidden() || !this.enabled) return;
       if (context.state === 'running' && context.currentTime > before) {
         this.failures = 0;
-        this.tapped = false;
+        this.tappedAt = null;
         this.frozenAt = null;
         this.ready();
         return;
@@ -250,8 +253,10 @@ export class SoundEngine<Name extends string> {
       if (context.state === 'running') this.frozenAt = context.currentTime;
       this.silence();
       // Without a tap a phone may rightly refuse; only a tap that did not help counts against the context.
-      if (this.tapped) this.failures++;
-      this.tapped = false;
+      if (this.tappedAt === null) return;
+      if (this.now() - this.tappedAt < START_TIME) return this.watch();
+      this.failures++;
+      this.tappedAt = null;
     }, CLOCK_CHECK);
   }
 
