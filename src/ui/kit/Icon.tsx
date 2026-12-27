@@ -49,6 +49,12 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   edit: <path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13" />,
+  pin: (
+    <>
+      <path d="M8.500 3.500h7l-.7 6.300 3.200 3.400v1.300H6v-1.300l3.200-3.400z" />
+      <path d="M12 14.500V21" />
+    </>
+  ),
   share: <path d="M12 15V4M7.500 8 12 3.500 16.500 8M5 13v7h14v-7" />,
 } satisfies Record<string, ReactNode>;
 

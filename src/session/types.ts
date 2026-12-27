@@ -120,6 +120,11 @@ export interface TableSnapshot {
   card: Card;
   /** 1-based. */
   gameNumber: number;
+  /**
+   * Names this deal: the same after a resume and on every device, different for the next game. For things a device keeps
+   * per game (pinned hands). Says nothing about the seed. Absent in lessons, which are not real games.
+   */
+  gameId?: string;
   /** When the current call window times out; null = no timer. */
   timer: { endsAt: number; durationMs: number } | null;
   speed: GameSpeed;

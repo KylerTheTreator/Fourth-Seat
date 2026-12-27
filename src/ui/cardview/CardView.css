@@ -6,11 +6,13 @@
   --cv-accent: var(--accent, var(--brass-lo, #b45309));
   --cv-tap: var(--tap, var(--touch, 44px));
   --cv-line: var(--line, color-mix(in srgb, var(--text) 16%, transparent));
+  --cv-pin: var(--brass-lo, #a8741c);
   --cv-suit1: var(--paper-green, #15803d);
   --cv-suit2: var(--paper-red, #c81e1e);
   --cv-suit3: var(--paper-blue, #1d4ed8);
 }
 :root[data-theme='dark'] :where(.cv-card, .cv-suits) {
+  --cv-pin: var(--brass, #f0bd4f);
   --cv-suit1: var(--paper-green, #4ade80);
   --cv-suit2: var(--paper-red, #f87171);
   --cv-suit3: var(--paper-blue, #93c5fd);
@@ -99,6 +101,81 @@
 .cv-detail {
   background: var(--surface-2, color-mix(in srgb, var(--text) 5%, var(--surface)));
 }
+
+/* Pins: a column of their own at the right edge, so that a scrolling thumb finds them and the hand stays one button. */
+.cv-pinnable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cv-tap);
+}
+.cv-pinnable > .cv-hand {
+  padding-right: 2px;
+}
+.cv-pinnable > .cv-detail {
+  grid-column: 1 / -1;
+}
+.cv-pin {
+  display: grid;
+  place-items: center;
+  min-width: var(--cv-tap);
+  min-height: var(--cv-tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.cv-pin .ui-icon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.75;
+  transform: rotate(38deg);
+  transition: transform var(--t-quick, 160ms) var(--ease-out, ease-out);
+}
+/* Pinned is a shape as well as a colour: solid, and pushed in straight. */
+.cv-pin[aria-pressed='true'] {
+  color: var(--cv-pin);
+}
+.cv-pin[aria-pressed='true'] .ui-icon {
+  fill: currentColor;
+  transform: none;
+}
+.cv-section .cv-pinned {
+  background: color-mix(in srgb, var(--brass, #f0bd4f) 14%, transparent);
+}
+.cv-open + .cv-pin {
+  background: var(--surface-2);
+}
+.cv-pins {
+  margin-bottom: 12px;
+  box-shadow: 0 0 0 1px var(--brass-lo, #a8741c), inset 0 3px 0 var(--brass, #f0bd4f);
+}
+.cv-pins-head {
+  display: flex;
+  align-items: center;
+}
+.cv-pins-head .cv-heading {
+  flex: 1;
+  padding-block: 8px 4px;
+}
+/* A sheet gives its own h3 a margin; on the card the paddings do that work. */
+.cv-paper .cv-heading {
+  margin: 0;
+}
+.cv-unpin {
+  flex: none;
+  min-height: var(--cv-tap);
+  padding: 4px 14px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .cv-notation {
   font-size: 1.15rem;
   font-weight: 700;
@@ -233,6 +310,11 @@
 
 :root[data-legible='on'] .cv-notation {
   font-size: 1.35rem;
+}
+/* Next to a pin most hands still fit on one line of a small phone. */
+:root[data-legible='on'] .cv-pinnable .cv-notation {
+  letter-spacing: 0.015em;
+  word-spacing: 0.12em;
 }
 :root[data-legible='on'] :is(.cv-note, .cv-away, .cv-detail) {
   font-size: 0.9375rem;
