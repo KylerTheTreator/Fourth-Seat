@@ -7,7 +7,8 @@
 import { useSyncExternalStore } from 'react';
 import { handNotation } from '../card';
 import type { Card } from '../card/types';
-import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
+import { saveReplay } from '../features/review/records';
+import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, getSettings, hasItem, saveResult, subscribeSettings } from '../shared';
 import type { Settings } from '../shared';
@@ -20,6 +21,8 @@ export interface ActiveGame {
   client: TableClient;
   /** Who has used hints in the game being played. */
   hints: GameHints;
+  /** The record of one of its games, for the review; null online, where no records are kept. */
+  replayId(gameNumber: number): string | null;
   /** Deal or continue. Call after the table has mounted; later calls do nothing. */
   start(): void;
   /** Pause while the table is not on screen. */
@@ -79,7 +82,7 @@ function handLabel(card: Card, handId: string): string | null {
 }
 
 /** Record each game that finishes from now on. `recorded` = games already counted. */
-function trackStats(client: TableClient, sessionId: string, recorded: number, hints: GameHints): void {
+function trackStats(client: TableClient, sessionId: string, recorded: number, hints: GameHints, session?: GameSession): void {
   client.subscribe(() => {
     const { history, players, card } = client.getSnapshot();
     if (history.length <= recorded) return;
@@ -99,16 +102,25 @@ function trackStats(client: TableClient, sessionId: string, recorded: number, hi
       });
     }
     recorded = history.length;
+    const replay = session && replayOf(session.save());
+    if (replay) saveReplay(replay);
   });
 }
 
-function makeActive(client: TableClient, hints: GameHints, begin: () => void, retime: ActiveGame['retime']): ActiveGame {
+function makeActive(
+  client: TableClient,
+  hints: GameHints,
+  begin: () => void,
+  retime: ActiveGame['retime'],
+  seed: string | null = null,
+): ActiveGame {
   let started = false;
   let suspended = false;
   return {
     client,
     hints,
     retime,
+    replayId: (gameNumber) => seed && `${seed}:${gameNumber}`,
     start() {
       if (started) return;
       begin();
@@ -153,13 +165,13 @@ export function startGame(config: SessionConfig & { seed: string }, withHints = 
     const session = createSession(config, sessionDeps);
     const humans = ([0, 1, 2, 3] as const).filter((p) => config.players[p].kind === 'human');
     const hints = createGameHints(config.seed, { on: withHints ? humans : [] });
-    trackStats(session, config.seed, 0, hints);
+    trackStats(session, config.seed, 0, hints, session);
     const begin = () => {
       clearSavedSession();
       hints.save();
       session.start();
     };
-    return makeActive(session, hints, begin, followSettings(session));
+    return makeActive(session, hints, begin, followSettings(session), config.seed);
   });
 }
 
@@ -179,12 +191,12 @@ export function resumeGame(): StartResult {
   }
   return attempt(() => {
     const hints = loadGameHints(saved.seed, saved.gameNumber);
-    trackStats(session, saved.seed, saved.history.length, hints);
+    trackStats(session, saved.seed, saved.history.length, hints, session);
     const begin = () => {
       hints.save();
       session.start();
     };
-    return makeActive(session, hints, begin, followSettings(session));
+    return makeActive(session, hints, begin, followSettings(session), saved.seed);
   });
 }
 

@@ -8,18 +8,18 @@ import type { Mind } from './mind';
 import { BLUNDER } from './profiles';
 
 /** A tile to give away and the share of the rack's worth lost once it and the gifts before it are gone (0..1). */
-interface Gift {
+export interface Gift {
   tile: TileId;
   loss: number;
 }
 
 /** Each pass still to come brings new tiles, much like a few extra draws. */
-const DRAWS_PER_PASS = 1.5;
+export const DRAWS_PER_PASS = 1.5;
 const FLOWER = kindIndex('F');
-const PASS_ORDER = { 1: ['right', 'across', 'left'], 2: ['left', 'across', 'right'] };
+export const PASS_ORDER = { 1: ['right', 'across', 'left'], 2: ['left', 'across', 'right'] };
 
 /** The `count` least useful tiles, cheapest first, chosen one after the other so that no pair is given away unnoticed. */
-function gifts(mind: Mind, legal: readonly TileId[], count: number, passesLeft: number): Gift[] {
+export function gifts(mind: Mind, legal: readonly TileId[], count: number, passesLeft: number): Gift[] {
   const { profile, knowledge, rng } = mind;
   const evaluator = mind.evaluator([], { extraDraws: passesLeft * DRAWS_PER_PASS, focus: profile.passFocus });
   const have = knowledge.have.slice();

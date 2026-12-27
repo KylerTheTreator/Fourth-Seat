@@ -97,26 +97,43 @@ function exchangeBlank(mind: Mind, legal: Legal<'exchangeBlank'>, evaluator: Eva
   return { type: 'exchangeBlank', seat: view.seat, blank: legal.blanks[0], discard: choice };
 }
 
-function discard(mind: Mind, tiles: readonly TileId[], evaluator: Evaluator, shortlist: Uint32Array): SeatAction {
-  const { view, knowledge, profile, rng } = mind;
-  const { have } = knowledge;
-  const keepScores = evaluator.withoutEach(have, shortlist);
+/** What it is worth to be rid of one tile of a kind, on the evaluator's scale. */
+export interface DiscardWorth {
+  /** By kind index; NaN for kinds not held. `hopes` = own chances without the tile, `risk` = what it may give away. */
+  hopes: Float64Array;
+  risk: Float64Array;
+  /** hopes - risk, with wild tiles held back. */
+  worth: Float64Array;
+  /** Own chances after the best discard, looking at nothing but the own hand. */
+  top: number;
+}
+
+export function weighDiscards(mind: Mind, evaluator: Evaluator, shortlist: Uint32Array): DiscardWorth {
+  const { view, knowledge, profile } = mind;
+  const keepScores = evaluator.withoutEach(knowledge.have, shortlist);
   const danger = profile.caution > 0 ? assessDanger(mind) : null;
   // Nobody draws after the last discard: who defends then has nothing left to hope for, only something to lose.
   const over = danger !== null && view.wallCount === 0;
   const top = over ? 0 : Math.max(...[...keepScores].filter((s) => !Number.isNaN(s)));
+  const hopes = keepScores.map((s) => (over && !Number.isNaN(s) ? 0 : s));
+  // In points: my own hopes are lost if somebody wins on this tile, and I pay double.
+  const risk = hopes.map((_, k) =>
+    danger ? profile.caution * (danger.wins[k] * top + danger.cost[k] * STAKE * hotStake(view, k) + danger.feeds[k] * FEED) : 0,
+  );
+  const worth = hopes.map((h, k) => {
+    // Wild tiles are never thrown while anything else is as good.
+    const wild = k === JOKER ? 1e-6 + top * 0.02 : k === BLANK ? 1e-6 + top * 0.5 : 0;
+    return h - risk[k] - wild;
+  });
+  return { hopes, risk, worth, top };
+}
+
+function discard(mind: Mind, tiles: readonly TileId[], evaluator: Evaluator, shortlist: Uint32Array): SeatAction {
+  const { view, profile, rng } = mind;
+  const { worth, top } = weighDiscards(mind, evaluator, shortlist);
   const ranked = [...new Set(tiles.map(kindAt))]
-    .map((k) => {
-      let rank = over ? 0 : keepScores[k];
-      if (danger) {
-        // In points: my own hopes are lost if somebody wins on this tile, and I pay double.
-        rank -= profile.caution * (danger.wins[k] * top + danger.cost[k] * STAKE * hotStake(view, k) + danger.feeds[k] * FEED);
-      }
-      // Wild tiles are never thrown while anything else is as good; otherwise equal tiles are a coin toss.
-      if (k === JOKER) rank -= 1e-6 + top * 0.02;
-      if (k === BLANK) rank -= 1e-6 + top * 0.5;
-      return { k, rank: rank + (top * 1e-6 + 1e-9) * rng.next() };
-    })
+    // Equal tiles are a coin toss.
+    .map((k) => ({ k, rank: worth[k] + (top * 1e-6 + 1e-9) * rng.next() }))
     .sort((a, b) => b.rank - a.rank);
   const second = ranked.slice(1).find((r) => r.k !== JOKER && r.k !== BLANK);
   const slips = rng.next() < profile.slip && second !== undefined && second.rank > ranked[0].rank * BLUNDER;

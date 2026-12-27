@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   resumableGame: 'amj.game.v1',
   /** Games played/won etc. (app). */
   stats: 'amj.stats.v1',
+  /** The last finished games, to go over again (features/review). */
+  replays: 'amj.replays.v1',
   /** Last new-game choices (app). */
   newGame: 'amj.newGame.v1',
   /** Finished lessons (features/tutorial). */

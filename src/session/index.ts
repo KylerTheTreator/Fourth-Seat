@@ -8,6 +8,8 @@ export { createBotController, createHumanController } from './controllers';
 export type { BotControllerOptions, RemoteSeatController } from './controllers';
 export { createRemoteClient } from './remoteClient';
 export type { RemoteLink, RemoteTableClient } from './remoteClient';
+export { parseReplay, playBack, replayOf } from './replay';
+export type { GameReplay, ReplayDecision, ReplayStep } from './replay';
 export { clearSavedSession, loadSavedSession } from './persistence';
 export { BOT_DELAY_MS, CALL_WINDOW_MS, DISCARD_BEAT_MS } from './speed';
 export { HOLD_CAP_MS } from './localSession';

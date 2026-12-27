@@ -43,6 +43,8 @@ export const ImportCardScreen = lazy(() =>
 );
 export const TutorialScreen = lazy(() => import('../../features/tutorial').then((m) => ({ default: m.TutorialScreen })));
 
+export const ReviewScreen = lazy(() => import('../../features/review').then((m) => ({ default: m.ReviewScreen })));
+
 const LazyCoach = lazy(() => import('../../features/tutorial').then((m) => ({ default: m.Coach })));
 
 /** A failed hint panel must not take the table down with it. */
