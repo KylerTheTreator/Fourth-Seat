@@ -4,6 +4,7 @@
  */
 import { judgeAction } from '../../bots';
 import type { Verdict } from '../../bots';
+import { expandHand } from '../../card';
 import { isJoker, kindOf, perSeat } from '../../core';
 import type { TileId } from '../../core';
 import type { SeatAction, SeatView } from '../../engine';
@@ -51,6 +52,11 @@ export function* analyse(replay: GameReplay, player: PlayerIndex): Generator<num
   /** The closest hands at each of the player's discards, by id. */
   const aims: string[][] = [];
   let done = 0;
+  // After a reload the card is new to the analyzer: work it out hand by hand, not all at once in the first move.
+  for (const hand of replay.card.hands) {
+    expandHand(hand);
+    yield 0;
+  }
   let turn = 0;
   for (const step of playBack(replay, player)) {
     if (step === null) {

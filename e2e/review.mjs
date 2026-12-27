@@ -69,8 +69,29 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
   // Back at the table the result is still there; after a reload the record is found again.
   await page.getByRole('button', { name: 'Back', exact: true }).first().click();
   const hash = await page.evaluate(() => location.hash);
+  // A slow phone, and a card nobody has worked out yet: the screen must stay alive while the game is gone over.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.addInitScript(() => {
+    window.longest = 0;
+    let last = 0;
+    const tick = (now) => {
+      if (document.querySelector('.rev-progress') && last) window.longest = Math.max(window.longest, now - last);
+      last = document.querySelector('.rev-progress') ? now : 0;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const again = Date.now();
   await page.reload();
+  await page.waitForSelector('.rev-progress', { timeout: 20_000 });
+  await picture(page, 'working');
   await page.waitForSelector('.rev-accuracy', { timeout: 60_000 });
+  const longest = Math.round(await page.evaluate(() => window.longest));
+  console.log(`  four times slower: ${Date.now() - again} ms with the reload, longest pause ${longest} ms`);
+  console.log(`  stored: ${await page.evaluate(() => localStorage.getItem('amj.replays.v1').length)} characters for one game and its card`);
+  if (longest > 700) report(`[review] the screen stood still for ${longest} ms`);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForSelector('.tbl-results', { timeout: 10_000 }).catch(() => report('[review] Back did not lead to the result'));
   await page.goto(`${url}#/stats`);
@@ -80,6 +101,20 @@ const findings = await withBrowser(async ({ newPage, url, report }) => {
   await page.locator('.ui-row', { hasText: 'With' }).first().click();
   await page.waitForSelector('.rev-accuracy', { timeout: 60_000 });
   if ((await page.evaluate(() => location.hash)) !== hash) report('[review] the stats lead to another game');
+
+  // Two people at one phone: each can have their own review. The record is the same but for who sat there.
+  await page.evaluate(() => {
+    const shelf = JSON.parse(localStorage.getItem('amj.replays.v1'));
+    shelf.games[0].players[1] = { kind: 'human', name: 'Rose' };
+    localStorage.setItem('amj.replays.v1', JSON.stringify(shelf));
+  });
+  await page.reload();
+  await page.waitForSelector('.rev-accuracy', { timeout: 60_000 });
+  await page.locator('.rev .ui-seg label', { hasText: 'Rose' }).click();
+  await page.waitForSelector('.rev-accuracy', { timeout: 60_000 });
+  await page.waitForTimeout(200);
+  await check('review of the second player');
+  await picture(page, 'two-players');
 });
 console.log(findings.length ? findings.join('\n') : 'Review: no findings.');
 process.exitCode = failed(findings) ? 1 : 0;
