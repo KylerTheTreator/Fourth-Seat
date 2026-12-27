@@ -8,6 +8,7 @@ Nothing is an oscillator. Tile clacks are wood block and castanet samples layere
 | `effects.mjs` | The effects: notes, layers and loudness targets |
 | `music.mjs` | The optional soundtrack: chords, melody, bass and brushes, bar by bar |
 | `synth.mjs` | FluidSynth from Node (npm `js-synthesizer`, a dev dependency, nothing installed on the machine) |
+| `timing.mjs` | Measures when a note is really heard, so that every voice of the music lands on the beat |
 | `audio.mjs` | Levels, trimming, WAV and MP3 (npm `wasm-media-encoders`, LAME) |
 | `render.mjs` | Runs it all |
 
@@ -36,3 +37,6 @@ The melody and arrangement were written for this game.
 - Pitched sounds are in F major, like the music, so they never clash with it.
 - The music file holds a quarter of a second more on both sides of the loop. The player repeats from `loopStart` to
   `loopEnd`, so the silence that MP3 adds does not matter.
+- "Started on the beat" is not "heard on the beat": some samples take up to 70 ms to speak, and the brush stroke a third
+  of a second. `music.mjs` measures each note first, starts it early by that much, and checks every note of the result
+  (table in `design/sounds-preview/music.md`). It stops rather than write music that is off the beat.
