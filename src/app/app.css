@@ -205,6 +205,22 @@ a.ui-row {
   grid-template-columns: minmax(0, 1fr);
 }
 .app-field > span:first-child,
+/* Plain words under a control. */
+/* It belongs to the control above, so no hairline between them. */
+.app-panel > .app-help {
+  border-top: 0;
+}
+.app-help {
+  margin: -6px 0 0;
+  padding: 0 0 12px;
+  list-style: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.app-help .is-on {
+  color: var(--text);
+}
+
 .app-legend {
   display: flex;
   align-items: center;

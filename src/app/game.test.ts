@@ -11,7 +11,7 @@ const session = vi.hoisted(() => ({
   clearSavedSession: vi.fn(),
   replayOf: vi.fn(() => null),
 }));
-vi.mock('../session', () => session);
+vi.mock('../session', async (original) => ({ ...(await original<object>()), ...session }));
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -95,7 +95,7 @@ describe('game wiring', () => {
   it('records each finished game once, skipping those from before a restore', () => {
     const fake = fakeSession(config, [record(1)]);
     const intact = { options: { card: EXAMPLE_CARD }, phase: { type: 'turn' }, seats: [] };
-    session.loadSavedSession.mockReturnValue({ seed: 'seed-1', history: [record(1)], game: intact } as unknown as SavedSession);
+    session.loadSavedSession.mockReturnValue({ seed: 'seed-1', config, history: [record(1)], game: intact } as unknown as SavedSession);
     session.restoreSession.mockReturnValue(fake);
     expect(game.resumeGame()).toEqual({ ok: true });
     fake.finish(record(2));

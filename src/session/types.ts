@@ -30,7 +30,7 @@ export type PlayerSetup =
   /** A human on another device; its SeatController is passed to createSession. */
   | { kind: 'remote'; name: string; avatar?: string };
 
-/** slow ~1.6 s per bot action, normal ~0.8 s, fast ~0.3 s, instant 0 (exact values belong to the Session team). */
+/** slow ~3.5 s per bot action, normal ~1.5 s, fast ~0.5 s, instant 0 (exact values are in speed.ts). */
 export type GameSpeed = 'slow' | 'normal' | 'fast' | 'instant';
 
 export interface SessionConfig {
@@ -38,7 +38,7 @@ export interface SessionConfig {
   card: Card;
   rules: HouseRules;
   speed: GameSpeed;
-  /** Time to answer a call window before it counts as a pass. 3000 / 5000 (default) / 10000 / null = wait. R6.19 */
+  /** Time to answer a call window before it counts as a pass; null = no countdown, wait for the player. R6.19 */
   callTimerMs: number | null;
   /** Draw automatically for humans. Default true; false = the player taps the wall. */
   autoDraw: boolean;
@@ -212,6 +212,8 @@ export interface GameSession extends TableClient {
   start(): void;
   /** Replace a player's controller in mid-game, e.g. a remote player drops out or reconnects. */
   setController(player: PlayerIndex, controller: SeatController): void;
+  /** Change `callTimerMs` in mid-game. An open call window starts again with the new time, or stops counting. */
+  setCallTimer(callTimerMs: number | null): void;
   setConnected(player: PlayerIndex, connected: boolean): void;
   /** Authoritative snapshot for saving. Contains secrets: local storage only, never send it to a peer. */
   save(): SavedSession;

@@ -39,6 +39,13 @@ describe('shell screens', () => {
     expect(render(route)).toContain(text);
   });
 
+  it('says in plain words what each speed does', () => {
+    const page = render({ name: 'settings' });
+    for (const text of ['about 0.5 s a move', 'about 1.5 s a move', 'about 3.5 s a move', 'no pauses']) expect(page).toContain(text);
+    for (const seconds of [6, 10, 20]) expect(page).toContain(`a call countdown is ${seconds} s`);
+    expect(page).toContain('Wait for me');
+  });
+
   it('renders filled stats', () => {
     const stats = recordResult(emptyStats(), {
       sessionId: 's',

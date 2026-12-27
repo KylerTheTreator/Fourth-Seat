@@ -5,9 +5,28 @@ import type { GameSpeed } from './types';
 /** Base delay for one bot action, in ms. */
 export const BOT_DELAY_MS: Readonly<Record<GameSpeed, number>> = {
   instant: 0,
-  fast: 300,
-  normal: 800,
-  slow: 1600,
+  fast: 500,
+  normal: 1500,
+  slow: 3500,
+};
+
+/** The beat after every discard, so it can be read before anyone moves. Longer than a move when moves are quick. */
+export const DISCARD_BEAT_MS: Readonly<Record<GameSpeed, number>> = {
+  instant: 0,
+  fast: 900,
+  normal: 1500,
+  slow: 3500,
+};
+
+/**
+ * How long a person playing alone has to call a discard, when they want a countdown at all. Pass-and-play takes this
+ * or its own minimum, whichever is longer.
+ */
+export const CALL_WINDOW_MS: Readonly<Record<GameSpeed, number>> = {
+  instant: 6000,
+  fast: 6000,
+  normal: 10_000,
+  slow: 20_000,
 };
 
 /** Share of the base delay each kind of move takes. */
@@ -18,10 +37,9 @@ const WEIGHT = {
   charleston: 0.6,
   /** Drawing from the wall (also automatic draws for humans). */
   draw: 0.4,
-  /** The pause after a discard before bots answer, or before a window nobody can use closes. */
-  claim: 1,
 } as const;
-export type PaceKind = keyof typeof WEIGHT;
+/** 'claim' is the beat after a discard: before bots answer, or before a window nobody can use closes. */
+export type PaceKind = keyof typeof WEIGHT | 'claim';
 
 /** Bots vary by this much either way, so they do not feel like a metronome. */
 export const JITTER = 0.25;
@@ -29,5 +47,6 @@ export const JITTER = 0.25;
 /** Delay in ms for one automatic move. Always 0 at 'instant'. */
 export function paceMs(speed: GameSpeed, kind: PaceKind, rng: Rng): number {
   const jitter = 1 - JITTER + rng.next() * JITTER * 2;
-  return Math.round(BOT_DELAY_MS[speed] * WEIGHT[kind] * jitter);
+  const base = kind === 'claim' ? DISCARD_BEAT_MS[speed] : BOT_DELAY_MS[speed] * WEIGHT[kind];
+  return Math.round(base * jitter);
 }

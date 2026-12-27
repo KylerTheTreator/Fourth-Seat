@@ -10,8 +10,10 @@ import type { Card } from '../card/types';
 import { saveReplay } from '../features/review/records';
 import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
-import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
+import { STORAGE_KEYS, getSettings, hasItem, saveResult, subscribeSettings } from '../shared';
+import type { Settings } from '../shared';
 import { toast } from '../ui/kit';
+import { timingFor } from './newGame';
 import { createGameHints, loadGameHints } from './hints';
 import type { GameHints } from './hints';
 
@@ -27,6 +29,8 @@ export interface ActiveGame {
   suspend(): void;
   /** Undo suspend(), leaving a pause the player chose alone. */
   unsuspend(): void;
+  /** Settings changed: speed and call time apply to this game at once. */
+  retime(settings: Settings): void;
 }
 
 export type StartResult = { ok: true } | { ok: false; message: string };
@@ -46,6 +50,9 @@ const subscribe = (listener: () => void) => {
 };
 export const getActiveGame = (): ActiveGame | null => active;
 export const useActiveGame = (): ActiveGame | null => useSyncExternalStore(subscribe, getActiveGame, getActiveGame);
+
+// One listener for every settings change, wherever it is made: the settings screen, new game, or the table's menu.
+subscribeSettings(() => active?.retime(getSettings()));
 
 function setActive(next: ActiveGame | null): void {
   active = next;
@@ -100,12 +107,19 @@ function trackStats(client: TableClient, sessionId: string, recorded: number, hi
   });
 }
 
-function makeActive(client: TableClient, hints: GameHints, begin: () => void, seed: string | null = null): ActiveGame {
+function makeActive(
+  client: TableClient,
+  hints: GameHints,
+  begin: () => void,
+  retime: ActiveGame['retime'],
+  seed: string | null = null,
+): ActiveGame {
   let started = false;
   let suspended = false;
   return {
     client,
     hints,
+    retime,
     replayId: (gameNumber) => seed && `${seed}:${gameNumber}`,
     start() {
       if (started) return;
@@ -138,6 +152,13 @@ function attempt(build: () => ActiveGame): StartResult {
   }
 }
 
+/** A game on this device follows Settings. (Both calls do nothing when nothing changed.) */
+const followSettings = (session: GameSession): ActiveGame['retime'] => (settings) => {
+  const { speed, callTimerMs } = timingFor(session.getSnapshot().players, settings);
+  session.setSpeed(speed);
+  session.setCallTimer(callTimerMs);
+};
+
 /** A new local game. It replaces the saved one once it starts. `withHints`: agreed to on the new-game screen. */
 export function startGame(config: SessionConfig & { seed: string }, withHints = false): StartResult {
   return attempt(() => {
@@ -145,11 +166,12 @@ export function startGame(config: SessionConfig & { seed: string }, withHints = 
     const humans = ([0, 1, 2, 3] as const).filter((p) => config.players[p].kind === 'human');
     const hints = createGameHints(config.seed, { on: withHints ? humans : [] });
     trackStats(session, config.seed, 0, hints, session);
-    return makeActive(session, hints, () => {
+    const begin = () => {
       clearSavedSession();
       hints.save();
       session.start();
-    }, config.seed);
+    };
+    return makeActive(session, hints, begin, followSettings(session), config.seed);
   });
 }
 
@@ -159,7 +181,9 @@ export function resumeGame(): StartResult {
   if (!saved) return { ok: false, message: notice ?? 'There is no saved game to resume.' };
   let session: GameSession;
   try {
-    session = restoreSession(saved, sessionDeps);
+    // Settings may have changed since this was saved; the game takes the new ones.
+    const config = { ...saved.config, ...timingFor(saved.config.players, getSettings()) };
+    session = restoreSession({ ...saved, config }, sessionDeps);
   } catch (error) {
     console.error(error);
     dropSaved();
@@ -168,10 +192,11 @@ export function resumeGame(): StartResult {
   return attempt(() => {
     const hints = loadGameHints(saved.seed, saved.gameNumber);
     trackStats(session, saved.seed, saved.history.length, hints, session);
-    return makeActive(session, hints, () => {
+    const begin = () => {
       hints.save();
       session.start();
-    }, saved.seed);
+    };
+    return makeActive(session, hints, begin, followSettings(session), saved.seed);
   });
 }
 
@@ -183,7 +208,12 @@ export function adoptClient(client: TableClient): StartResult {
     // Not saved: an online game cannot be resumed from this device's storage.
     const hints = createGameHints(id, { since: gameNumber });
     trackStats(client, id, history.length, hints);
-    return makeActive(client, hints, () => {});
+    // Online, the lobby chose speed and call time; only a later change of speed is passed on (a guest's does nothing).
+    let speed = getSettings().botSpeed;
+    const retime = (settings: Settings) => {
+      if (settings.botSpeed !== speed) client.setSpeed((speed = settings.botSpeed));
+    };
+    return makeActive(client, hints, () => {}, retime);
   });
 }
 

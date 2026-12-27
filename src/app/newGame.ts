@@ -4,6 +4,7 @@ import { validateCard } from '../card';
 import type { Card } from '../card/types';
 import { DEFAULT_RULES } from '../engine';
 import type { HouseRules } from '../engine/types';
+import { CALL_WINDOW_MS } from '../session';
 import type { GameSpeed, PlayerSetup, SessionConfig } from '../session/types';
 import type { Settings } from '../shared';
 
@@ -23,7 +24,6 @@ export interface NewGameChoices {
   difficulties: [BotDifficulty, BotDifficulty, BotDifficulty];
   /** false = the first difficulty applies to every bot. */
   perBot: boolean;
-  speed: GameSpeed;
   /** The card picked on this screen; null = the library's default. */
   cardId: string | null;
   /** The library default when `cardId` was picked. Choosing another default in My cards overrides the pick. */
@@ -38,7 +38,6 @@ export type NewGameAction =
   | { type: 'allDifficulty'; difficulty: BotDifficulty }
   | { type: 'botDifficulty'; index: number; difficulty: BotDifficulty }
   | { type: 'perBot'; value: boolean }
-  | { type: 'speed'; speed: GameSpeed }
   | { type: 'card'; cardId: string; defaultId: string }
   | { type: 'rule'; patch: Partial<HouseRules> }
   | { type: 'resetRules' };
@@ -48,7 +47,6 @@ export function defaultChoices(settings: Settings): NewGameChoices {
     partyNames: ['Player 1', 'Player 2'],
     difficulties: [settings.botDifficulty, settings.botDifficulty, settings.botDifficulty],
     perBot: false,
-    speed: settings.botSpeed,
     cardId: null,
     cardDefault: null,
     rules: { ...DEFAULT_RULES },
@@ -79,8 +77,6 @@ export function newGameReducer(state: NewGameChoices, action: NewGameAction): Ne
       const [first] = state.difficulties;
       return { ...state, perBot: false, difficulties: [first, first, first] };
     }
-    case 'speed':
-      return { ...state, speed: action.speed };
     case 'card':
       return { ...state, cardId: action.cardId, cardDefault: action.defaultId };
     case 'rule':
@@ -119,7 +115,6 @@ export function parseChoices(stored: unknown, settings: Settings): NewGameChoice
     out.difficulties = s.difficulties as NewGameChoices['difficulties'];
   }
   if (typeof s.perBot === 'boolean') out.perBot = s.perBot;
-  if ((SPEEDS as readonly unknown[]).includes(s.speed)) out.speed = s.speed as GameSpeed;
   if (typeof s.cardId === 'string') out.cardId = s.cardId;
   if (typeof s.cardDefault === 'string') out.cardDefault = s.cardDefault;
   out.rules = parseRules(s.rules);
@@ -137,7 +132,6 @@ export function applyDefaults(stored: unknown, patch: Partial<Settings>, setting
     choices.difficulties = [patch.botDifficulty, patch.botDifficulty, patch.botDifficulty];
     choices.perBot = false;
   }
-  if (patch.botSpeed) choices.speed = patch.botSpeed;
   return choices;
 }
 
@@ -172,6 +166,23 @@ export const botCount = (choices: NewGameChoices, mode: GameMode): number =>
 /** In pass-and-play the racks are hidden while a discard is on offer, so a player needs time to remember and look. */
 export const PARTY_CALL_MIN_MS = 15_000;
 
+/**
+ * How fast the game goes and how long a discard waits. Both come from Settings, for a new game and for one already
+ * under way, so there is one place that says what the player wants.
+ */
+export function timingFor(
+  players: readonly { kind: PlayerSetup['kind'] }[],
+  settings: Settings,
+): Pick<SessionConfig, 'speed' | 'callTimerMs'> {
+  const party = players.filter((p) => p.kind !== 'bot').length > 1;
+  const windowMs = CALL_WINDOW_MS[settings.botSpeed];
+  const wait = party ? settings.partyCallWait : settings.callWait;
+  return {
+    speed: settings.botSpeed,
+    callTimerMs: wait ? null : party ? Math.max(windowMs, PARTY_CALL_MIN_MS) : windowMs,
+  };
+}
+
 export interface ConfigInput {
   mode: GameMode;
   choices: NewGameChoices;
@@ -193,12 +204,7 @@ export function buildSessionConfig({ mode, choices, card, settings, seed }: Conf
     players: [...humans, ...bots] as SessionConfig['players'],
     card,
     rules: { ...choices.rules },
-    speed: choices.speed,
-    // null = wait for me
-    callTimerMs:
-      mode === 'party' && settings.callTimerMs !== null
-        ? Math.max(settings.callTimerMs, PARTY_CALL_MIN_MS)
-        : settings.callTimerMs,
+    ...timingFor([...humans, ...bots], settings),
     autoDraw: true,
     seed,
   };

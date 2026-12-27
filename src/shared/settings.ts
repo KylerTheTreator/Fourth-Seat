@@ -21,8 +21,10 @@ export interface Settings {
   /** Starting choices on the new-game screen. Same values as BotDifficulty and GameSpeed. */
   botDifficulty: 'beginner' | 'intermediate' | 'expert';
   botSpeed: 'slow' | 'normal' | 'fast' | 'instant';
-  /** Time to answer a call window; null = wait for me. R6.19 */
-  callTimerMs: number | null;
+  /** Solo games: no countdown on a discard, the game waits for my tap. false = countdown, as long as the speed says. R6.19 */
+  callWait: boolean;
+  /** The same in Pass & Play. Off unless asked for, since other people are waiting. */
+  partyCallWait: boolean;
   playerName: string;
 }
 
@@ -37,11 +39,10 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   animationSpeed: 'normal',
   botDifficulty: 'beginner',
   botSpeed: 'normal',
-  callTimerMs: 5000,
+  callWait: true,
+  partyCallWait: false,
   playerName: 'You',
 };
-
-export const CALL_TIMER_CHOICES: readonly (number | null)[] = [3000, 5000, 10000, null];
 
 const ALLOWED = {
   theme: ['system', 'light', 'dark'],
@@ -66,16 +67,33 @@ export function parseSettings(stored: unknown): Settings {
   }
   // Before there were volumes, sound was a switch.
   if (source.sound === false && source.soundVolume === undefined) merged.soundVolume = 'off';
-  // null is a real value here, so the typeof test above cannot handle it.
-  const timer = source.callTimerMs as number | null;
-  merged.callTimerMs = CALL_TIMER_CHOICES.includes(timer) ? timer : DEFAULT_SETTINGS.callTimerMs;
+  // Before callWait there was callTimerMs. Its old default (5000) was saved along with every other setting, so only
+  // the other values show that the player chose a countdown, or chose to be waited for.
+  if (typeof source.callWait !== 'boolean') {
+    if (source.callTimerMs === 3000 || source.callTimerMs === 10_000) merged.callWait = false;
+    if (source.callTimerMs === null) merged.partyCallWait = true;
+  }
   return merged;
 }
 
 let current: Settings | null = null;
 const listeners = new Set<() => void>();
 
-export const getSettings = (): Settings => (current ??= parseSettings(loadJson(STORAGE_KEYS.settings)));
+/**
+ * The new-game screen used to keep a speed of its own. Take that one over, once: it is the speed the player last saw.
+ */
+function loadSettings(): Settings {
+  const stored = loadJson(STORAGE_KEYS.settings);
+  const settings = parseSettings(stored);
+  if (typeof stored === 'object' && stored !== null && 'callWait' in stored) return settings;
+  const speed = (loadJson(STORAGE_KEYS.newGame) as { speed?: unknown } | null)?.speed;
+  if (!(ALLOWED.botSpeed as readonly unknown[]).includes(speed)) return settings;
+  settings.botSpeed = speed as Settings['botSpeed'];
+  saveJson(STORAGE_KEYS.settings, settings);
+  return settings;
+}
+
+export const getSettings = (): Settings => (current ??= loadSettings());
 
 export function updateSettings(patch: Partial<Settings>): void {
   current = { ...getSettings(), ...patch };
