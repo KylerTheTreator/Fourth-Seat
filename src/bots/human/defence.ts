@@ -1,4 +1,5 @@
 /** What others may be waiting for, as a person at the table judges it: who shows how much, and what fits with that. */
+import type { Card } from '../../card/types';
 import { KIND_COUNT, SEATS, kindIndex } from '../../core';
 import type { Seat } from '../../core';
 import { NATURAL_KINDS, kindAt, shape } from '../know';
@@ -28,13 +29,14 @@ export function lookAround(mind: Mind): Fear {
   if (level.fears === Infinity) return CALM;
   const danger = new Float64Array(KIND_COUNT);
   let threat = 0;
+  const hot = level.fears <= 1 && view.wallCount < MIDDLE ? popular(mind.card) : null;
   for (const seat of SEATS) {
     const other = view.seats[seat];
     if (seat === view.seat || other.dead) continue;
     // A slower player is still thinking of what lay there a turn ago.
     const late = level.fears >= 2 && persona.alert < 0.5;
     const seen = late ? Math.min(other.exposures.length, Math.max(memory.exposures[seat], other.exposures.length - 1)) : other.exposures.length;
-    const near = seen >= level.fears ? closeness(seen, view.wallCount) : level.fears <= 1 && view.wallCount < MIDDLE ? 0.2 * (1 - view.wallCount / 99) : 0;
+    const near = seen >= level.fears ? closeness(seen, view.wallCount) : hot ? 0.4 * (1 - view.wallCount / 99) : 0;
     if (near === 0) continue;
     threat = Math.max(threat, near);
     const waits = seen > 0 ? guess(mind, seat) : null;
@@ -42,8 +44,8 @@ export function lookAround(mind: Mind): Fear {
     for (let k = 0; k < NATURAL_KINDS; k++) {
       if (passedUp.has(k)) continue;
       const seenOf = inSight(mind, k);
-      // Nothing to go by: a tile nobody has seen yet is the one to worry about.
-      const wanted = waits ? waits[k] : k === FLOWER ? 0.12 : 0.12 - 0.03 * seenOf;
+      // Nothing to go by but the card: a tile many hands want, and of which few have been seen, is the one to worry about.
+      const wanted = waits ? waits[k] : hot ? hot[k] * (1 - seenOf / (k === FLOWER ? 8 : 4)) : 0;
       const sight = seenOf >= NEARLY_GONE && k !== FLOWER ? 0.3 : 1;
       danger[k] = Math.max(danger[k], near * wanted * sight);
     }
@@ -55,7 +57,26 @@ export function lookAround(mind: Mind): Fear {
 function closeness(exposures: number, wall: number): number {
   if (exposures >= 4) return 0.95;
   const gone = 1 - wall / 99;
-  return exposures === 3 ? 0.45 + 0.4 * gone : exposures === 2 ? 0.1 + 0.5 * gone : 0.25 * gone;
+  return exposures === 3 ? 0.45 + 0.4 * gone : exposures === 2 ? 0.1 + 0.5 * gone : 0.35 * gone;
+}
+
+const popularity = new WeakMap<Card, Float64Array>();
+
+/** By kind index: how much of what the card asks for is this kind. Experienced players know which tiles run hot. */
+function popular(card: Card): Float64Array {
+  let share = popularity.get(card);
+  if (!share) {
+    const plans = plansFor(card);
+    const versions = new Float64Array(plans.hands.length);
+    for (let p = 0; p < plans.count; p++) versions[plans.hand[p]]++;
+    share = new Float64Array(KIND_COUNT);
+    for (let p = 0; p < plans.count; p++) {
+      const weight = 1 / versions[plans.hand[p]] / plans.hands.length / 14;
+      for (let e = plans.start[p]; e < plans.start[p + 1]; e++) share[plans.kind[e]] += weight * (1.3 * plans.low[e] + plans.high[e]);
+    }
+    popularity.set(card, share);
+  }
+  return share;
 }
 
 /** Copies not hidden from this player, its own among them. */

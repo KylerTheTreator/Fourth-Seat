@@ -12,7 +12,8 @@ import { SEATS, createRng } from '../core';
 import type { Rng } from '../core';
 import { DEFAULT_RULES, applyAction, createGame, pendingSeats, viewFor } from '../engine';
 import type { Action, GameState, HouseRules } from '../engine';
-import { chooseBotAction } from './index';
+import { decideBot } from './index';
+import type { BotMemory } from './index';
 import { isOffered } from './testing/views';
 import type { BotDifficulty } from './types';
 
@@ -41,6 +42,7 @@ interface Played {
 function play(seed: string, table: Table, rules: HouseRules, card: Card = BUNDLED_CARDS[0]): Played {
   let state = createGame({ card, rules }, seed);
   const rngs = SEATS.map((s) => createRng(`${seed}:bot${s}`));
+  const memories: (BotMemory | null)[] = [null, null, null, null];
   const actions: Action[] = [];
   let turns = 0;
   while (state.phase.type !== 'gameOver') {
@@ -54,7 +56,7 @@ function play(seed: string, table: Table, rules: HouseRules, card: Card = BUNDLE
       const view = viewFor(state, seat);
       const difficulty = table[seat];
       const start = performance.now();
-      const choice = chooseBotAction({ view, card, difficulty, rng: rngs[seat], temper: `${seed}:bot${seat}` });
+      const { action: choice, memory } = decideBot({ view, card, difficulty, rng: rngs[seat], temper: `${seed}:bot${seat}`, memory: memories[seat] });
       const ms = performance.now() - start;
       if (!isOffered(view, choice)) throw new Error(`${seed}: not offered ${JSON.stringify(choice)}`);
       if (choice.type !== 'draw') {
@@ -63,6 +65,7 @@ function play(seed: string, table: Table, rules: HouseRules, card: Card = BUNDLE
         time.ms += ms;
         time.max = Math.max(time.max, ms);
       }
+      memories[seat] = memory;
       action = choice;
     }
     const result = applyAction(state, action);

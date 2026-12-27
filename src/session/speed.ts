@@ -45,8 +45,8 @@ export type PaceKind = keyof typeof WEIGHT | 'claim';
 export const JITTER = 0.25;
 /** More often a little quicker than usual than a lot slower, as with people. */
 const SKEW = 1.5;
-/** However hard the choice, nobody keeps the table waiting longer than this. */
-export const LONGEST_MS = 9000;
+/** However hard the choice: a longer pause than this looks as if the app has stopped. Only the slow speed gets here. */
+export const LONGEST_MS = 6000;
 
 /** Delay in ms for one automatic move; `effort` = how hard the choice was, 1 = normal. Always 0 at 'instant'. */
 export function paceMs(speed: GameSpeed, kind: PaceKind, rng: Rng, effort = 1): number {

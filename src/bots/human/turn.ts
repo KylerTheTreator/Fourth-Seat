@@ -42,7 +42,7 @@ function notices({ view, level, persona }: Mind, option: Swap): boolean {
   if (level.seesSwaps) return true;
   const drawn = view.phase.type === 'turn' ? view.phase.drawn : null;
   const fresh = drawn !== null && kindAt(drawn) === kindAt(option.tile);
-  return persona.fixed(`swap:${option.exposureId}:${kindAt(option.tile)}`) < (fresh ? 0.9 : 0.45);
+  return persona.fixed(`swap:${option.exposureId}:${kindAt(option.tile)}`) < (fresh ? 0.85 : 0.3);
 }
 
 function swapJoker(mind: Mind, legal: Legal<'exchangeJoker'>): SeatAction | undefined {
@@ -114,6 +114,8 @@ const CLOSE = 0.06;
 const JUNK = 0.02;
 /** How a person rates their own chances by tiles away; it takes a few draws per tile to get there. */
 const CHANCE = [0.9, 0.6, 0.42, 0.28, 0.16, 0.09, 0.04];
+/** A strong player picks the safest of its useless tiles: how much that counts among the habits. */
+const WARY = 40;
 /** Throwing a joker away is the very last thing anybody does. */
 const JOKER_HURTS = 0.3;
 const JOKER_WHEN_DOGGING = 0.08;
@@ -147,7 +149,7 @@ function discard(mind: Mind, tiles: readonly TileId[]): Choice {
     const needed = leadLoss[k] > 0.15 ? 0.15 : 0;
     return (loss[k] + needed) * Math.max(0.05, chance) + fear.danger[k] * level.care * (1 + 2 * chance);
   };
-  const ranked = kinds.map((k) => ({ k, cost: cost(k), habit: habit(mind, k, use[k] ?? 0) })).sort((a, b) => a.cost - b.cost);
+  const ranked = kinds.map((k) => ({ k, cost: cost(k), habit: habit(mind, k, use[k] ?? 0) + WARY * (level.fears <= 1 ? fear.danger[k] : 0) })).sort((a, b) => a.cost - b.cost);
   const slack = CLOSE * Math.max(0.05, chance);
   const close = ranked.filter((r) => r.cost <= ranked[0].cost + (dogging ? 0.01 : junkLeft ? JUNK * Math.max(0.05, chance) : slack));
   const choice = close.reduce((a, b) => (b.habit < a.habit ? b : a));

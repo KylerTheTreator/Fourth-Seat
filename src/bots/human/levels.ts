@@ -11,8 +11,8 @@ export interface Level {
   hands: { explore: number; lean: number; committed: number };
   /** Looks at what lies on the table when it counts what it can still get. */
   watches: boolean;
-  /** Knows that pairs and concealed hands are harder than the number of missing tiles says. */
-  weighsShape: boolean;
+  /** Knows that pairs and concealed hands are harder than the number of missing tiles says: 0 = no idea, 1 = fully. */
+  weighsShape: number;
   /** Versions of a hand (suits, numbers) weaker than this share of the best one do not come to mind. */
   faint: number;
   /** While passing, a hand must seem this much closer to replace the favourite. */
@@ -56,23 +56,23 @@ export interface Level {
 export const LEVELS: Record<BotDifficulty, Level> = {
   beginner: {
     sense: { ...PROFILES.beginner, focus: 3, passFocus: 3, taste: 0 },
-    hands: { explore: 2, lean: 2, committed: 1 }, watches: false, weighsShape: false,
-    faint: 0.7, attached: 1.2, greed: 0.6, seesCalls: 0.85, unfamiliar: 2.5,
-    margin: 3, stalledMargin: 2, patience: 8, denial: 3, callsFrom: 0, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, care: 0, guesses: 0,
+    hands: { explore: 2, lean: 2, committed: 1 }, watches: false, weighsShape: 0,
+    faint: 0.7, attached: 2, greed: 1.1, seesCalls: 0.6, unfamiliar: 3,
+    margin: 4, stalledMargin: 3, patience: 10, denial: 3, callsFrom: 0, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, care: 0, guesses: 0,
     blindAt: 0.5, stopAt: 0.6, courtesyAt: 0.3, vigilance: 0.2, openFace: 1,
   },
   intermediate: {
     sense: { ...PROFILES.intermediate, taste: 0 },
-    hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: true,
-    faint: 0.05, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 2, stalledMargin: 1, patience: 6, denial: 0, callsFrom: 7, callGain: 0.8, callEdge: null, seesSwaps: true, fears: 2, care: 0.45, guesses: 2,
+    hands: { explore: 4, lean: 2, committed: 2 }, watches: true, weighsShape: 0.35,
+    faint: 0.15, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
+    margin: 2.5, stalledMargin: 1.4, patience: 7, denial: 0, callsFrom: 8, callGain: 0.8, callEdge: null, seesSwaps: true, fears: 2, care: 0.35, guesses: 1,
     blindAt: 0.3, stopAt: 0.5, courtesyAt: 0.2, vigilance: 0.7, openFace: 1,
   },
   expert: {
     sense: PROFILES.expert,
-    hands: { explore: 9, lean: 4, committed: 2 }, watches: true, weighsShape: true,
-    faint: 0.02, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 1, stalledMargin: 0.8, patience: 5, denial: 0, callsFrom: 0, callGain: 0.4, callEdge: [1.15, 1], seesSwaps: true, fears: 1, care: 1.3, guesses: 3,
+    hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: 1,
+    faint: 0.02, attached: 0.2, greed: 0.35, seesCalls: 1, unfamiliar: 0,
+    margin: 0.8, stalledMargin: 0.4, patience: 5, denial: 0, callsFrom: 0, callGain: 0.4, callEdge: [1, 0.95], seesSwaps: true, fears: 1, care: 1.4, guesses: 3,
     blindAt: 0.25, stopAt: 0.4, courtesyAt: 0.15, vigilance: 0.9, openFace: 0.5,
   },
 };
@@ -102,8 +102,8 @@ export function personaOf(temper: string): Persona {
   const spread = (question: string, by: number): number => by * (2 * fixed(question) - 1);
   return {
     likes: (section) => spread(`likes:${section}`, 0.3),
-    knows: (section) => fixed(`knows:${section}`) < 0.4,
-    jokersInPairs: fixed('jokers') < 0.5,
+    knows: (section) => fixed(`knows:${section}`) < 0.3,
+    jokersInPairs: fixed('jokers') < 0.7,
     stubborn: spread('stubborn', 0.4),
     appetite: Math.round(spread('appetite', 1.49)),
     alert: fixed('alert'),

@@ -116,8 +116,8 @@ export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Arra
     const jokers = Math.min(have[JOKER], missingHigh);
     const away = missingLow + missingHigh - jokers;
     let feel = away;
-    if (level.weighsShape) {
-      feel += extra - EASY_GROUP * Math.min(open, missingHigh - jokers);
+    if (level.weighsShape > 0) {
+      feel += level.weighsShape * (extra - EASY_GROUP * Math.min(open, missingHigh - jokers));
       feel += GONE * Math.max(0, gone - jokers);
     }
     const h = hand[p];
@@ -131,7 +131,7 @@ export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Arra
     if (!line) continue;
     const { section, value, concealed } = hands[line.hand];
     line.feel -= level.greed * (value / 25) + persona.likes(section);
-    if (concealed && level.weighsShape) line.feel += CONCEALED;
+    if (concealed) line.feel += level.weighsShape * CONCEALED;
     if (!persona.knows(section)) line.feel += level.unfamiliar;
     lines.push(line);
   }
@@ -182,8 +182,10 @@ function hasVersion({ plans }: Mind, id: string): boolean {
 }
 
 function betterBy({ level, persona, memory }: Mind, lead: Line, other: Line): boolean {
-  const margin = Math.max(0.6, (memory.stalled >= level.patience ? level.stalledMargin : level.margin) + persona.stubborn);
-  return other.away < lead.away && lead.feel - other.feel >= margin;
+  const margin = Math.max(0.4, (memory.stalled >= level.patience ? level.stalledMargin : level.margin) + persona.stubborn);
+  // Getting nowhere is reason enough by itself; otherwise the other hand must be nearer in plain tiles too.
+  const nearer = memory.stalled >= level.patience ? other.away <= lead.away : other.away < lead.away;
+  return nearer && lead.feel - other.feel >= margin;
 }
 
 function setLead(memory: BotMemory, line: Line | undefined): void {
