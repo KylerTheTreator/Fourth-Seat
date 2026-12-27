@@ -67,7 +67,7 @@ function howItWasWon(win: Win, names: readonly string[]): string {
 }
 
 /** Winning hand, payments, totals and everyone's racks; or the wall game. */
-export function Results({ result, onSeeTable, onExit }: { result: GameResult; onSeeTable: () => void; onExit: () => void }) {
+export function Results({ result, onSeeTable, onReview, onExit }: { result: GameResult; onSeeTable: () => void; onReview?: () => void; onExit: () => void }) {
   const { client, snapshot, names, me, passAndPlay } = useTable();
   // 'Next game' can appear under a finger that has just declared Mahjong.
   const settled = useSettled(snapshot.gameNumber);
@@ -136,6 +136,11 @@ export function Results({ result, onSeeTable, onExit }: { result: GameResult; on
             </tbody>
           </table>
         </section>
+        {onReview && (
+          <Button className="tbl-review" icon="bulb" block onClick={() => settled() && onReview()}>
+            Review my game
+          </Button>
+        )}
         <section className="tbl-reveal" aria-label="Everyone’s tiles">
           {SEATS.filter((seat) => seat !== win?.winner).map((seat) => (
             <div key={seat}>

@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { hasReplay } from '../../features/review/records';
+import { navigate } from '../../shared';
 import { AssistedContext, TableScreen } from '../../ui';
 import type { TableScreenProps } from '../../ui';
 import { HintsContext } from '../../ui/hintsContract';
@@ -11,6 +13,12 @@ import { useTableHints } from '../useTableHints';
 const renderCoach: TableScreenProps['renderCoach'] = (snapshot, onSuggest, selection) => (
   <Coach snapshot={snapshot} onSuggest={onSuggest} selection={selection} />
 );
+
+/** Go over the game that has just ended, if there is a record of it. */
+const reviewFor: TableScreenProps['onReview'] = (gameNumber) => {
+  const id = getActiveGame()?.replayId(gameNumber);
+  return id && hasReplay(id) ? () => navigate({ name: 'review', id }) : undefined;
+};
 
 export function TableRoute() {
   const game = useActiveGame();
@@ -51,6 +59,7 @@ function HintedTable({ game }: { game: ActiveGame }) {
             endGame();
             goBack();
           }}
+          onReview={reviewFor}
           renderCoach={renderCoach}
           coachOn={hints.coach}
           onCoachChange={hints.setCoach}

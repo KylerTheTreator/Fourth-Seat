@@ -19,14 +19,14 @@ const four = (v: unknown, each: (item: unknown) => boolean): v is unknown[] =>
   Array.isArray(v) && v.length === 4 && v.every(each);
 const oneOf = (v: unknown, options: readonly unknown[]): boolean => options.includes(v);
 
-function isPlayer(v: unknown): boolean {
+export function isPlayer(v: unknown): boolean {
   if (!isObj(v) || typeof v.name !== 'string') return false;
   if (v.avatar !== undefined && typeof v.avatar !== 'string') return false;
   if (v.kind === 'human') return true;
   return v.kind === 'bot' && oneOf(v.difficulty, ['beginner', 'intermediate', 'expert']);
 }
 
-function isRules(v: unknown): boolean {
+export function isRules(v: unknown): boolean {
   if (!isObj(v)) return false;
   const flags = [
     'secondCharleston', 'blindPass', 'courtesyPass', 'deadHandJokersExchangeable', 'dealerStaysOnWallGame',
@@ -87,6 +87,8 @@ export function parseSavedSession(value: unknown): SavedSession | null {
     const game = withCard(value.game, config.card);
     if (!isGame(game, config.rules as HouseRules, config.card)) return null;
     const saved = { ...value, game } as unknown as SavedSession;
+    // Only the review needs them, so a save without them (or with nonsense) is still a good save.
+    if (!Array.isArray(value.actions)) delete saved.actions;
     // The engine must be able to read it; a throw lands in the catch below.
     pendingSeats(saved.game);
     tableViewFor(saved.game);
