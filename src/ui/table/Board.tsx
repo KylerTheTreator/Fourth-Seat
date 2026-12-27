@@ -7,6 +7,7 @@ import type { IconName } from '../kit';
 import { CallActions, CallPrompt, ClaimButtons } from './CallPrompt';
 import { useReportSelection, useTable } from './context';
 import { describeStatus } from './describe';
+import { DockedCard } from './CardSheet';
 import { Hud } from './Hud';
 import type { CoachToggle } from './Hud';
 import { jokerSwaps, legalOf, playerAt, windOf } from './legal';
@@ -20,9 +21,20 @@ import './table.css';
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 
-export function Tool({ icon, badge, label, onClick, glow, anchor }: { icon: IconName; label: string; badge?: number; glow?: boolean; anchor?: string; onClick: () => void }) {
+interface ToolProps {
+  icon: IconName;
+  label: string;
+  badge?: number;
+  glow?: boolean;
+  /** For a button that opens and closes something. */
+  open?: boolean;
+  anchor?: string;
+  onClick: () => void;
+}
+
+export function Tool({ icon, badge, label, onClick, glow, open, anchor }: ToolProps) {
   return (
-    <button type="button" data-anchor={anchor} className={`tbl-tool${glow ? ' is-glow' : ''}`} onClick={onClick}>
+    <button type="button" data-anchor={anchor} className={`tbl-tool${glow ? ' is-glow' : ''}${open ? ' is-open' : ''}`} aria-expanded={open} onClick={onClick}>
       <Icon name={icon} />
       {label}
       {badge ? <span className="ui-badge">{badge}</span> : null}
@@ -42,8 +54,8 @@ export function SortTool({ rack }: { rack: RackControl }) {
 }
 
 export function CardTool() {
-  const { openSheet } = useTable();
-  return <Tool icon="card" anchor="card" label="Card" onClick={() => openSheet({ type: 'card' })} />;
+  const { cardOpen, showCard } = useTable();
+  return <Tool icon="card" anchor="card" label="Card" open={cardOpen} onClick={() => showCard(!cardOpen)} />;
 }
 
 export interface BoardProps {
@@ -56,7 +68,7 @@ export interface BoardProps {
 
 /** The table from the deal to the last discard. Without a private view it is the public screen of pass-and-play. */
 export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
-  const { client, snapshot, me, passAndPlay, act, ask, openSheet, suggested, advice } = useTable();
+  const { client, snapshot, me, passAndPlay, act, ask, openSheet, cardOpen, suggested, advice } = useTable();
   const { view, table } = snapshot;
   const [selected, setSelected] = useState<TileId | null>(null);
   const [hovering, setHovering] = useState<TileId | null>(null);
@@ -139,6 +151,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const classes = ['tbl', 'tbl-board', 'ui-felt'];
   if (call) classes.push('is-call');
   if (!view) classes.push('is-public');
+  if (cardOpen) classes.push('is-card');
   if (view && mine.dead) classes.push('is-my-hand-dead');
 
   return (
@@ -148,7 +161,8 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
       <Opponent seat={leftOf(me)} position="left" swappable={swapIds} />
       <Pool hovering={hovering} hideLatest={call !== null} />
       <Opponent seat={rightOf(me)} position="right" swappable={swapIds} />
-      {call && <div className="tbl-scrim" />}
+      {call && !cardOpen && <div className="tbl-scrim" />}
+      <DockedCard />
 
       <section data-anchor={`seat-${me}`} className={`tbl-mine${mine.exposures.length > 1 ? ' is-stacked' : ''}${mine.exposures.length > 2 ? ' is-crowded' : ''}${myTurn ? ' is-turn' : ''}`}>
         {!view && <Avatar name={self.name} avatar={self.avatar} chair={self.index} wind={windOf(me)} />}
@@ -177,7 +191,8 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
             fresh={drawn}
             onTap={tap}
             onMove={rack.move}
-            onThrow={discards ? discard : undefined}
+            // With the card open there is no felt to throw it on: a drag only rearranges.
+            onThrow={discards && !cardOpen ? discard : undefined}
             canThrow={(tile) => !!discards?.tiles.includes(tile)}
             onHover={setHovering}
           />

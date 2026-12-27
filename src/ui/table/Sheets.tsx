@@ -1,18 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { analyzeCard } from '../../card';
-import type { Card, HandAnalysis } from '../../card';
 import { kindOf, sortTiles, tileName } from '../../core';
 import type { Seat, TileId, TileKind } from '../../core';
-import type { SeatView } from '../../engine/types';
-import type { GameSpeed, TableSnapshot } from '../../session/types';
+import type { GameSpeed } from '../../session/types';
 import { updateSettings, useSettings } from '../../shared';
 import type { Settings, SoundVolume } from '../../shared';
-import { CardView } from '../cardview/CardView';
 import { VOLUMES, changeVolume } from '../feedback';
-import { closestHands, countTip, getPins, pinOwner, setPins, togglePin, usePins, wantsTip } from '../cardview/pins';
-import { useHints } from '../hintsContract';
-import { Button, Icon, ListRow, SegmentedControl, Sheet, Toggle } from '../kit';
+import { Button, ListRow, SegmentedControl, Sheet, Toggle } from '../kit';
 import { Tile } from '../Tile';
+import { CardSheet } from './CardSheet';
 import { useTable } from './context';
 import type { TableSheet } from './context';
 import { DEAD_REASONS, plural, possessive } from './describe';
@@ -169,143 +163,6 @@ function LogSheet({ onClose, log }: { onClose: () => void; log: readonly LogLine
       </ol>
     </Sheet>
   );
-}
-
-/** What the analysis depends on, as text: the bots play on behind the card, mostly without changing any of it. */
-function tilesInPlay(snapshot: TableSnapshot, me: Seat): string | null {
-  const { view } = snapshot;
-  if (!view || view.phase.type === 'gameOver') return null;
-  return JSON.stringify([view.rack.map(kindOf), exposedGroups(view), deadTiles(snapshot, me)]);
-}
-
-function analyse(card: Card, tiles: string | null): HandAnalysis[] {
-  if (tiles === null) return [];
-  const [rack, exposed, gone] = JSON.parse(tiles) as [TileKind[], ReturnType<typeof exposedGroups>, TileKind[]];
-  return analyzeCard(card, rack, exposed, gone);
-}
-
-interface CardNote {
-  text: string;
-  /** The pins to go back to. */
-  undo?: readonly string[];
-}
-
-/** The printed card, the viewer's pins and, once they agree to hints, the marks. */
-function CardSheet({ onClose }: { onClose: () => void }) {
-  const { client, snapshot, me } = useTable();
-  const { card, table } = snapshot;
-  const hints = useHints();
-  const owner = pinOwner(snapshot);
-  const [pinned, pin] = usePins(owner);
-  const [note, setNote] = useState<CardNote | null>(null);
-  const top = useRef<HTMLDivElement>(null);
-
-  // Lessons have no saved pins, and no hints to offer either.
-  const real = !!owner?.saved;
-  const tiles = tilesInPlay(snapshot, me);
-  const marks = hints.allowed && hints.cardMarks && tiles !== null;
-  const analysis = useMemo(() => (marks ? analyse(card, tiles) : undefined), [card, marks, tiles]);
-
-  const [tip] = useState(() => real && pinned.length === 0 && wantsTip());
-  useEffect(() => {
-    if (tip) countTip();
-  }, [tip]);
-
-  const onToggle = useCallback(
-    (handId: string) => {
-      setNote(null);
-      pin(togglePin(getPins(pinOwner(client.getSnapshot())), handId));
-    },
-    [client, pin],
-  );
-  const onClear = useCallback(() => {
-    setNote({ text: pinned.length === 1 ? 'Hand unpinned.' : `${pinned.length} hands unpinned.`, undo: pinned });
-    pin([]);
-  }, [pin, pinned]);
-
-  const showMarks = async (on: boolean) => {
-    if (!on) hints.setCardMarks(false);
-    else if (await hints.request()) hints.setCardMarks(true);
-  };
-  const pinClosest = async () => {
-    if (!owner || !(await hints.request())) return;
-    // The game may have moved on while the question was open.
-    const now = client.getSnapshot();
-    const still = pinOwner(now);
-    if (still?.game !== owner.game || still.player !== owner.player) return;
-    const before = getPins(still);
-    const fresh = closestHands(analyse(card, tilesInPlay(now, me))).filter((id) => !before.includes(id));
-    if (fresh.length) setPins(still, [...before, ...fresh]);
-    setNote(fresh.length ? { text: `Pinned the closest ${plural(fresh.length, 'hand')}.`, undo: before } : { text: 'The closest hands are already pinned.' });
-  };
-  // The note and the pins it speaks of are at the top.
-  useEffect(() => {
-    if (note) top.current?.closest('.ui-sheet-body')?.scrollTo({ top: 0 });
-  }, [note]);
-
-  const pins = useMemo(() => ({ ids: pinned, onToggle, onClear }), [pinned, onToggle, onClear]);
-  const facts = [plural(card.hands.length, 'hand')];
-  // Which hands are out is a hint too.
-  if (analysis && table.seats[me].exposures.length > 0) {
-    facts[0] = `${analysis.filter((hand) => hand.possible).length} of ${card.hands.length} hands still possible`;
-  }
-  if (pinned.length) facts.push(`${pinned.length} pinned`);
-  return (
-    <Sheet open onClose={onClose} title={card.name} subtitle={facts.join(' · ')} tall className="tbl-card-sheet">
-      <div ref={top} role="status">
-        {note && (
-          <p className="tbl-card-note">
-            {note.text}
-            {note.undo && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (note.undo) pin(note.undo);
-                  setNote(null);
-                }}
-              >
-                Undo
-              </button>
-            )}
-          </p>
-        )}
-      </div>
-      <CardView card={card} filterable analysis={analysis} pins={owner ? pins : undefined}>
-        {real && tiles !== null && (
-          <div className="tbl-card-hints" role="group" aria-label="Hints">
-            <Toggle label="Show how close I am" checked={marks} onChange={(on) => void showMarks(on)} />
-            <Button icon="pin" onClick={() => void pinClosest()}>
-              Pin the closest hands for me
-            </Button>
-          </div>
-        )}
-        {tip && pinned.length === 0 && (
-          <p className="tbl-card-tip">
-            Tap the pin <Icon name="pin" /> to keep a hand at the top.
-          </p>
-        )}
-      </CardView>
-    </Sheet>
-  );
-}
-
-const exposedGroups = (view: SeatView) =>
-  view.seats[view.seat].exposures.map((e) => ({
-    kind: e.kind,
-    size: e.tiles.length as 3 | 4 | 5 | 6,
-    jokers: e.tiles.filter((id) => kindOf(id) === 'J').length,
-  }));
-
-/** Tiles seen lying elsewhere, as `analyzeCard` wants them: discards, and natural tiles in other exposures. */
-function deadTiles(snapshot: TableSnapshot, me: Seat) {
-  const { table, view } = snapshot;
-  const open = view?.phase.type === 'callWindow' ? view.phase.tile : null;
-  // With blanks in play a discard can still be fetched back.
-  const lost = table.rules.blanks > 0 ? [] : table.discards;
-  return [
-    ...lost.filter((d) => d.claimedBy === null && d.tile !== open).map((d) => kindOf(d.swappedForBlank ?? d.tile)),
-    ...table.seats.flatMap((seat, i) => (i === me ? [] : seat.exposures.flatMap((e) => e.tiles.map(kindOf)))).filter((kind) => kind !== 'J'),
-  ];
 }
 
 /** A player's exposures at a size you can tap, with the joker swaps on them. */

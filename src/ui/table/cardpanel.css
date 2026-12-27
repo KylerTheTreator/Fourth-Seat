@@ -1,0 +1,91 @@
+/*
+ * The card over the table (CardSheet.tsx). It hangs in the grid area of the opponents and the discards, so it always ends
+ * exactly where the player's own strip begins, however high that is. A call prompt joins the strip instead of floating.
+ */
+.tbl-card {
+  position: absolute; inset: calc(-1 * var(--safe-t)) 0 0; z-index: var(--z-tiles); padding-top: var(--safe-t);
+  display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: text; user-select: text;
+  border-radius: 0 0 18px 18px; color: var(--text); background: var(--surface); box-shadow: 0 8px 24px var(--shadow-contact);
+  --ctl-face: initial; --ctl-well: initial; --off-face: initial; --off-ink: initial;
+  animation: tbl-card var(--t-sheet) var(--ease-out);
+}
+@keyframes tbl-card { from { transform: translateY(-32px); opacity: 0; } }
+.tbl-card:focus { outline: none; }
+.tbl-board > .tbl-card { grid-area: 1 / 1 / pool-end / -1; }
+.tbl-charleston > .tbl-card { grid-area: 1 / 1 / plan-end / -1; }
+.is-card :is(.tbl-hud, .tbl-across, .tbl-side, .tbl-pool, .tbl-ch-head, .tbl-steps, .tbl-plan) { visibility: hidden; }
+.is-card :is(.tbl-coach, .tbl-fly) { display: none; }
+.tbl-acts .tbl-tool.is-open { color: var(--on-brass); background: var(--brass); }
+
+/* One row for the sections and the close button: every line counts here. */
+/* Its background covers what scrolls by behind the buttons. */
+.tbl-card-corner { position: absolute; z-index: 1; top: var(--safe-t); right: 0; display: flex; gap: 6px; padding: 4px 8px 6px 10px; background: var(--surface); }
+.tbl-card .ui-sheet-body { padding: 0 10px 12px; }
+.tbl-card { --corner: 50px; }
+.tbl-card .cv-filters { margin-right: var(--corner); padding-bottom: 6px; }
+.tbl-card .cv-hand { padding-block: 3px; }
+.tbl-card .cv-heading { padding-top: 8px; }
+/* Side by side where there is width: a phone on its side, a tablet. */
+.tbl-card .cv-hands { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.tbl-card .cv-hands > li { border-top: 1px solid var(--line); }
+.tbl-card .tbl-card-hints { gap: 8px; margin: 0 0 9px; }
+.tbl-card .tbl-card-hints > * { min-height: 44px; border-radius: 12px; }
+.tbl-card .tbl-card-hints > .ui-btn { background: var(--surface-2); box-shadow: none; }
+.tbl-card .tbl-card-tip { margin: 0 4px 8px; }
+.tbl-card .tbl-card-note { margin: 4px var(--corner) 0 0; }
+.tbl-card-bulb { display: none; } .tbl .tbl-card-bulb.is-on { color: var(--on-brass); background: var(--brass); }
+@media (max-height: 700px) {
+  .tbl-card-bulb { display: grid; } .tbl:not(.is-call) > .tbl-card:has(.tbl-card-bulb) { --corner: 100px; }
+  .tbl-card .tbl-card-hints:not(.is-open) { display: none; }
+}
+.is-call > .tbl-card :is(.tbl-card-hints, .tbl-card-tip, .tbl-card-bulb) { display: none; }
+
+/* My strip: one line, unless groups are on it. */
+.is-card .tbl-mine { min-height: 0; padding-block: 8px 9px; }
+.tbl-charleston .tbl-mine { grid-area: coach; }
+.is-card .tbl-mine:not(:has(.tbl-melds)) .tbl-say { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; }
+.is-card .tbl-mine:not(:has(.tbl-melds)) .tbl-say > b { flex: none; }
+.tbl-charleston .tbl-say span b { display: inline; font: inherit; font-weight: 650; }
+
+/* A call: the prompt lies between the card and the rack, small, and my groups stay in sight. */
+.is-card.is-call .tbl-mine { visibility: visible; }
+.is-card.is-call .tbl-mine:not(:has(.tbl-melds)), .is-card.is-call .tbl-mine .tbl-say { display: none; }
+.is-card .tbl-prompt { position: relative; inset: auto; margin: 0 8px 8px; gap: 7px; padding: 8px 10px 10px; box-shadow: none; }
+.is-card .tbl-prompt-head .tile { --tw: 36px; }
+.is-card .tbl-prompt-head h2 { font-size: var(--text-lg); }
+.is-card .tbl-prompt-head p { margin-top: 1px; }
+.is-card .tbl-prompt .tbl-timer { width: 44px; height: 44px; }
+.is-card .tbl-option { gap: 4px; min-height: 48px; padding: 5px 4px; }
+.is-card .tbl-options + .tbl-prompt-note:not(.is-warn) { display: none; }
+
+/* Toasts: at the foot of the card, clear of its buttons. (The class twice: stronger than the places table.css gives them.) */
+@media (orientation: portrait) { .tbl-screen:has(.tbl-card.tbl-card) .ui-toaster { top: auto; bottom: calc(min(38vw, 160px) + 146px); } }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Beside the menu, the player to the right and the action buttons, which keep their column. */
+  .tbl-card { inset: 0 8px 0 0; padding-top: 0; }
+  .tbl-card-corner { top: 0; }
+  /* Two hands to a line: tighter, so that each keeps to one. */
+  .tbl-card .cv-hand { padding-inline: 9px 0; column-gap: 5px; } .tbl-card .cv-notation { font-size: 1.0625rem; letter-spacing: 0.015em; word-spacing: 0.1em; }
+  .tbl-board > .tbl-card { grid-area: 1 / 1 / pool-end / pool-end; }
+  .tbl-charleston > .tbl-card { grid-area: 1 / 1 / plan-end / plan-end; left: var(--side-l); bottom: 44px; }
+  .is-card :is(.tbl-hud, .tbl-side.is-right) { visibility: visible; }
+  .is-card .tbl-mine { min-height: 44px; }
+  .tbl-screen:has(.tbl-card.tbl-card) .ui-toaster { top: auto; right: 0; bottom: 150px; width: auto; padding: 0 200px 0 10px; }
+  .tbl-charleston .tbl-mine { grid-area: 1 / 1 / plan-end / plan-end; align-self: end; height: 44px; padding: 0 8px 0 var(--side-l); }
+  /* A call has its buttons in a tall stack; prompt and card share the height beside it. */
+  .tbl-board.is-call > .tbl-card { grid-row-end: mine-end; right: 316px; bottom: 9px; }
+  .tbl-board.is-card.is-call .tbl-prompt { position: absolute; left: auto; right: calc(var(--side-r) + 184px); bottom: calc(100% + 9px); width: 300px; margin: 0; }
+  .tbl-board.is-card.is-call .tbl-mine { align-self: end; }
+  .tbl-board.is-call:has(.tbl-mine .tbl-melds) > .tbl-card { bottom: 56px; }
+}
+/* Not wide enough for both: the prompt goes under the card, in one row. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 780px) {
+  .tbl-board.is-call > .tbl-card { right: 8px; bottom: 100px; }
+  .tbl-board.is-card.is-call .tbl-prompt { left: var(--side-l); width: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 82px; }
+  .is-card .tbl-prompt > .tbl-prompt-note { grid-column: 1 / -1; font-size: 12px; }
+  .is-card .tbl-prompt .tbl-options { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 66px; gap: 5px; } .is-card .tbl-prompt .tbl-meld { --tw: 11px; }
+  .is-card .tbl-prompt:has(.tbl-option:nth-child(3)) .tbl-prompt-head p { display: none; }
+  .tbl-board.is-call:has(.tbl-mine .tbl-melds) > .tbl-card { bottom: 150px; }
+  .tbl-board.is-card.is-call:has(.tbl-mine .tbl-melds) .tbl-prompt { bottom: calc(100% + 54px); }
+}

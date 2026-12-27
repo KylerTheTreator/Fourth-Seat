@@ -6,6 +6,7 @@ import { Avatar, Button, Icon, SegmentedControl } from '../kit';
 import type { IconName } from '../kit';
 import { Tile } from '../Tile';
 import { CardTool, SortTool } from './Board';
+import { DockedCard } from './CardSheet';
 import { useReportSelection, useSettled, useTable } from './context';
 import { listNames } from './describe';
 import { CoachButton, MenuButton } from './Hud';
@@ -94,7 +95,7 @@ export interface CharlestonProps {
 
 /** Everything before the first discard: the passes, the vote on a second Charleston and the courtesy pass. */
 export function Charleston({ rack, coach, coachSlot, received, passed }: CharlestonProps) {
-  const { client, snapshot, names, me, passAndPlay, act, suggested } = useTable();
+  const { client, snapshot, names, me, passAndPlay, act, cardOpen, suggested } = useTable();
   const view = snapshot.view!;
   const phase = view.phase;
   const step = phase.type === 'charleston' ? `${phase.round}${phase.direction}${phase.mustPassOwn}` : phase.type;
@@ -170,7 +171,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
   const showVote = phase.type === 'charlestonVote';
 
   return (
-    <div className="tbl tbl-charleston ui-felt">
+    <div className={`tbl tbl-charleston ui-felt${cardOpen ? ' is-card' : ''}`}>
       <header className="tbl-ch-head">
         <MenuButton />
         <h1>{title}</h1>
@@ -214,11 +215,23 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
           <Tile kind={null} />
         </div>
       )}
-      {coachSlot}
+      <DockedCard />
+      {cardOpen ? (
+        <div className="tbl-mine" role="status">
+          <div className="tbl-say">
+            <b>{title}</b>
+            <span>{message}</span>
+          </div>
+        </div>
+      ) : (
+        coachSlot
+      )}
       <div className="tbl-dock">
         <Rack
           slots={rack.slots}
-          away={new Set(tiles)}
+          // The card covers the tray, so chosen tiles stay on the rack, lifted.
+          away={new Set(cardOpen && !done ? [] : tiles)}
+          selected={new Set(cardOpen && !done ? tiles : [])}
           dimmed={locked}
           marked={suggested}
           fresh={received}
@@ -226,7 +239,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
           throwHint="choose"
           onTap={toggle}
           onMove={rack.move}
-          onThrow={limit > 0 ? toggle : undefined}
+          onThrow={limit > 0 && !cardOpen ? toggle : undefined}
           canThrow={(id) => allowed.has(id) && tiles.length < limit}
         />
       </div>

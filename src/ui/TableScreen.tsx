@@ -77,6 +77,7 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
   const events = useTableEvents(client);
   const rack = useRack(snapshot);
   const [sheet, setSheet] = useState<TableSheet | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const [question, setQuestion] = useState<Question | null>(null);
   const hints = useHints();
   // The player's own switch. The app may change it: in pass-and-play each player has their own.
@@ -99,11 +100,13 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
 
   // A sheet belongs to one player and one game, and makes way when somebody is asked something.
   const asked = handoff !== null || snapshot.claimPrompt !== null;
+  const over = table.phase.type === 'gameOver';
   useEffect(() => {
+    setCardOpen(false);
     // A sheet that pauses the game stays: closing it here would leave the game paused with nothing to resume it.
     setSheet((open) => (open && PAUSING.includes(open.type) ? open : null));
     if (viewer === null) setSuggested(NO_TILES);
-  }, [viewer, snapshot.gameNumber, asked]);
+  }, [viewer, snapshot.gameNumber, asked, over]);
 
   // A call that comes up behind an open sheet (the card, a player's groups) waits until it is closed.
   const hiddenCall = sheet !== null && snapshot.timer !== null && legalOf(view, 'claim') !== undefined;
@@ -144,8 +147,20 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
     [client],
   );
 
+  /** The player sees their own tiles: then the card goes above them, not over everything. */
+  const showsRack = view !== null && !handoff && !covered && !(over && finalBoard !== snapshot.gameNumber);
+  const rackShown = useRef(showsRack);
+  useEffect(() => {
+    rackShown.current = showsRack;
+  });
   const openSheet = useCallback(
     (next: TableSheet | null) => {
+      if (next?.type === 'card' && rackShown.current) {
+        if (client.getSnapshot().paused) client.setPaused(false);
+        setCardOpen(true);
+        setSheet(null);
+        return;
+      }
       const pause = next !== null && PAUSING.includes(next.type);
       if (pause !== client.getSnapshot().paused) client.setPaused(pause);
       if (next && client.getSnapshot().timer) client.holdTimer();
@@ -181,12 +196,14 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
       act,
       ask: setQuestion,
       openSheet,
+      cardOpen: cardOpen && showsRack,
+      showCard: setCardOpen,
       suggested,
       coached,
       advice,
       reportSelection,
     }),
-    [client, snapshot, act, openSheet, suggested, coached, advice, reportSelection],
+    [client, snapshot, act, openSheet, cardOpen, showsRack, suggested, coached, advice, reportSelection],
   );
 
   const suggest = useCallback((tiles: number[]) => {

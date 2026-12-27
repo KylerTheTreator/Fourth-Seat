@@ -21,7 +21,9 @@ const card = async (page) => {
   await page.locator('.cv-card').waitFor();
   await page.waitForTimeout(500);
 };
-const shut = (page) => page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
+/** On a short screen the hint controls are folded away. */
+const unfold = (page) => page.getByRole('button', { name: 'Hints for the card' }).tap();
+const shut = (page) => page.getByRole('button', { name: 'Close the card' }).click();
 const shot = (page, name) => page.screenshot({ path: `design/shots/pins-${name}.png` });
 const inCard = (page, n) => page.locator('.cv-section .cv-pin').nth(n);
 const pinned = (page) => page.locator('.cv-pins .cv-pin').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
@@ -49,7 +51,6 @@ try {
     await shot(page, 'marked-in-section-360x640');
     const order = await pinned(page);
     check('three pinned', order.length === 3, order.join(' | '));
-    check('subtitle counts pins', /3 pinned/.test(await page.locator('.ui-sheet-head p').innerText()));
     await shut(page);
     await card(page);
     check('same pins after closing the sheet', (await pinned(page)).join() === order.join());
@@ -71,6 +72,7 @@ try {
     await page.getByRole('button', { name: 'Undo' }).tap();
     check('undo', (await pinned(page)).join() === order.join());
     // Hints
+    await unfold(page);
     await page.getByRole('button', { name: 'Pin the closest' }).tap();
     await page.getByRole('button', { name: 'Cancel' }).tap();
     check('cancel pins nothing', (await pinned(page)).length === 3);
@@ -147,6 +149,7 @@ try {
     await card(page);
     check('pins survive a reload', pins.length > 0 && (await pinned(page)).join() === pins, pins);
     // The app's own question, asked once per game; the answer outlives a reload.
+    await unfold(page);
     const marks = page.locator('.tbl-card-hints .ui-switch');
     await marks.tap();
     await shot(page, 'app-question-360x640');
@@ -155,7 +158,7 @@ try {
     await page.getByRole('button', { name: 'Pin the closest' }).tap();
     await page.waitForTimeout(300);
     const more = await pinned(page);
-    check('closest pinned after the player\'s own, without a second question', more.length > 2 && more.join().startsWith(pins) && (await page.locator('dialog[open]').count()) === 1, String(more.length));
+    check('closest pinned after the player\'s own, without a second question', more.length > 2 && more.join().startsWith(pins) && (await page.locator('dialog[open]').count()) === 0, String(more.length));
     await page.waitForTimeout(600);
     await page.reload();
     await page.locator('[data-anchor="rack"]').waitFor();
