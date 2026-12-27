@@ -48,6 +48,26 @@ export interface Figures {
   sacrifices: number;
   blindSacrifices: number;
   dogged: number;
+  /** Charleston: votes against a second round, games in which somebody stopped it, passes that may be blind and are, tiles offered. */
+  votes: number;
+  stops: number;
+  stopped: number;
+  blindChances: number;
+  blind: number;
+  courtesies: number;
+  offered: number;
+  /** Calls that show a joker before a third of the wall is gone. */
+  earlyJokers: number;
+  /** Turns on which a joker is held that the hand aimed at cannot take, and jokers left in the rack at the end. */
+  idleJokers: number;
+  leftJokers: number;
+  /** Turns with a player whose groups fit at most two hands; tiles thrown that those need, with a useless safe one at hand (one group shown, more), and late in the game with any safe one. */
+  readable: number;
+  fed: [number, number];
+  fedLate: number;
+  /** By card hand: what the bot was after at the end, and what it won with. */
+  aims: Map<string, number>;
+  wonWith: Map<string, number>;
   effort: number;
   decisions: number;
   ms: number;
@@ -57,7 +77,9 @@ export interface Figures {
 const none = (): Figures => ({
   games: 0, wins: 0, points: 0, dealtIn: 0, walls: 0, discards: 0, big: 0, bigPass: 0, bigCall: 0,
   split: { big: [0, 0, 0], of: [0, 0, 0] }, setbacks: 0, jokersThrown: 0, calls: 0, missedCalls: 0, swaps: 0, missedSwaps: 0,
-  switches: 0, backAgain: 0, planSwitches: 0, planBack: 0, sacrifices: 0, blindSacrifices: 0, dogged: 0, effort: 0, decisions: 0, ms: 0, maxMs: 0,
+  switches: 0, backAgain: 0, planSwitches: 0, planBack: 0, sacrifices: 0, blindSacrifices: 0, dogged: 0,
+  votes: 0, stops: 0, stopped: 0, blindChances: 0, blind: 0, courtesies: 0, offered: 0, earlyJokers: 0, idleJokers: 0, leftJokers: 0,
+  readable: 0, fed: [0, 0], fedLate: 0, aims: new Map(), wonWith: new Map(), effort: 0, decisions: 0, ms: 0, maxMs: 0,
 });
 
 /** Tiles away from the nearest hand. */
@@ -87,7 +109,63 @@ function targetOf(knowledge: Knowledge, plans: Plans, have: Uint8Array): number 
   return weights[best] > 0 ? best : -1;
 }
 
+/** Jokers the hand cannot take, in the version nearest to these tiles. */
+function idleJokers(plans: Plans, hand: number, have: Uint8Array, live: Int8Array): number {
+  let nearest = 99;
+  let idle = 0;
+  for (let p = 0; p < plans.count; p++) {
+    if (plans.hand[p] !== hand) continue;
+    let low = 0;
+    let high = 0;
+    for (let e = plans.start[p]; e < plans.start[p + 1]; e++) {
+      const spare = have[plans.kind[e]] - plans.low[e];
+      if (spare < 0) low += live[plans.kind[e]] < -spare ? 99 : -spare;
+      high += Math.max(0, plans.high[e] - Math.max(0, spare));
+    }
+    const away = low + Math.max(0, high - have[JOKER]);
+    if (away >= nearest) continue;
+    nearest = away;
+    idle = Math.max(0, have[JOKER] - high);
+  }
+  return idle;
+}
+
+/** By kind index: does a player whose groups fit at most two card hands need the tile? Only players with `from` groups or more. Null if nobody can be read like that. */
+export function openBook(view: SeatView, card: Card, knowledge: Knowledge, from = 1): { needed: Set<number>; maybe: Set<number> } | null {
+  const needed = new Set<number>();
+  const maybe = new Set<number>();
+  let found = false;
+  for (const seat of SEATS) {
+    const other = view.seats[seat];
+    if (seat === view.seat || other.dead || other.exposures.length < from) continue;
+    const plans = plansFor(card, other.exposures.map(shape));
+    const fits: number[] = [];
+    for (let p = 0; p < plans.count; p++) {
+      let possible = true;
+      for (let e = plans.start[p]; e < plans.start[p + 1]; e++) if (knowledge.live[plans.kind[e]] < plans.low[e]) possible = false;
+      if (possible) fits.push(p);
+    }
+    if (fits.length === 0 || new Set(fits.map((p) => plans.hand[p])).size > 2) continue;
+    found = true;
+    // What it let go by since its last turn, or can no longer be completed with, needs no care.
+    const lately = view.discards.slice(view.discards.findLastIndex((d) => d.by === seat || d.claimedBy === seat));
+    const harmless = new Set(lately.map((d) => kindAt(d.tile)));
+    const times = new Map<number, number>();
+    for (const p of fits) for (let e = plans.start[p]; e < plans.start[p + 1]; e++) times.set(plans.kind[e], (times.get(plans.kind[e]) ?? 0) + 1);
+    for (const [k, n] of times) {
+      if (harmless.has(k) || knowledge.live[k] === 0) continue;
+      maybe.add(k);
+      if (n * 2 >= fits.length) needed.add(k);
+    }
+  }
+  return found ? { needed, maybe } : null;
+}
+
+const add = (to: Map<string, number>, id: string): void => void to.set(id, (to.get(id) ?? 0) + 1);
+
 class Watch {
+  /** What it was after when last seen. */
+  aim: string | null = null;
   private readonly targets: number[] = [];
   private readonly plans: string[] = [];
   constructor(private readonly f: Figures, private readonly card: Card) {}
@@ -99,8 +177,12 @@ class Watch {
     f.maxMs = Math.max(f.maxMs, ms);
     const verdict = judgeAction(view, card, action);
     if (action.type === 'pass' && verdict && verdict.loss >= BIG) f.bigPass++;
+    this.seePassing(view, action);
     if (action.type === 'claim') {
-      if (action.claim.type === 'expose') f.calls++;
+      if (action.claim.type === 'expose') {
+        f.calls++;
+        if (view.wallCount > 70 && action.claim.tiles.some(isJoker)) f.earlyJokers++;
+      }
       const { best = null, loss = 0 } = verdict ?? {};
       if (loss >= BIG) f.bigCall++;
       if (action.claim.type === 'pass' && best?.type === 'claim' && best.claim.type === 'expose' && loss > 0.05) f.missedCalls++;
@@ -122,6 +204,39 @@ class Watch {
     this.seePlan(view, action, decision.memory);
   }
 
+  private seePassing(view: SeatView, action: SeatAction): void {
+    const { f } = this;
+    if (action.type === 'charlestonVote') {
+      f.votes++;
+      if (action.stop) f.stops++;
+    }
+    if (action.type === 'pass' && view.legal.some((l) => l.type === 'pass' && l.maxBlind > 0)) {
+      f.blindChances++;
+      if (action.blind > 0) f.blind++;
+    }
+    if (action.type === 'courtesy') {
+      f.courtesies++;
+      f.offered += action.tiles.length;
+    }
+  }
+
+  private seeReading(view: SeatView, thrown: number, plans: Plans, knowledge: Knowledge): void {
+    const { f } = this;
+    const book = openBook(view, this.card, knowledge);
+    if (!book) return;
+    f.readable++;
+    if (!book.needed.has(thrown)) return;
+    const without = (k: number): number => {
+      const rack = knowledge.have.slice();
+      rack[k]--;
+      return distance(plans, rack, knowledge.live);
+    };
+    const safe = [...new Set(view.rack.map(kindAt))].filter((k) => k < JOKER && !book.maybe.has(k));
+    const now = without(thrown);
+    if (safe.some((k) => without(k) <= now)) f.fed[openBook(view, this.card, knowledge, 2)?.needed.has(thrown) ? 1 : 0]++;
+    else if (view.wallCount < 30 && safe.length > 0) f.fedLate++;
+  }
+
   private seePlan(view: SeatView, action: Extract<SeatAction, { type: 'discard' }>, memory: Decided['decision']['memory']): void {
     const { f, card } = this;
     const knowledge = know(view);
@@ -139,6 +254,10 @@ class Watch {
       else f.setbacks++;
     }
     const target = targetOf(knowledge, plans, after);
+    this.seeReading(view, kindAt(action.tile), plans, knowledge);
+    const wants = (memory as { lead?: string | null } | null)?.lead ?? (target >= 0 ? plans.hands[target].id : null);
+    this.aim = wants ?? this.aim;
+    if (wants !== null && after[JOKER] > 0 && idleJokers(plans, plans.hands.findIndex((h) => h.id === wants), after, knowledge.live) > 0) f.idleJokers++;
     if (target >= 0) track(this.targets, target, () => f.switches++, () => f.backAgain++);
     const lead = (memory as { lead?: string | null } | null)?.lead;
     if (lead) track(this.plans, lead, () => f.planSwitches++, () => f.planBack++);
@@ -167,9 +286,15 @@ export function measure(name: string, chairs: readonly Chair[], games: number, c
     const { state } = playGame(`${name}:${g}`, seated, (d) => watches[d.seat].see(d), undefined, card);
     if (state.phase.type !== 'gameOver') throw new Error('not over');
     const { result } = state.phase;
+    const stopped = state.log.some((e) => e.type === 'charlestonStopped');
     for (const s of SEATS) {
       const f = of(seated[s]);
       f.games++;
+      if (stopped) f.stopped++;
+      const { aim } = watches[s];
+      if (aim !== null) add(f.aims, aim);
+      if (result.type === 'mahjong' && result.winner === s) add(f.wonWith, result.match.handId);
+      else f.leftJokers += result.racks[s].filter(isJoker).length;
       if (result.type === 'wall') f.walls++;
       else {
         f.points += result.score.deltas[s];
@@ -215,6 +340,13 @@ export function ladder(chairs: readonly Chair[], games: number): string {
 
 const percent = (n: number, of: number): string => (of === 0 ? '-' : `${((100 * n) / of).toFixed(1)}%`);
 
+/** The most common entry and its share; how many different ones. */
+function favourite(of: ReadonlyMap<string, number>): string {
+  const all = [...of].sort((a, b) => b[1] - a[1]);
+  const total = all.reduce((n, [, times]) => n + times, 0);
+  return total === 0 ? '-' : `${percent(all[0][1], total)} ${all[0][0]} (${all.length} different)`;
+}
+
 const ROWS: [string, (f: Figures) => string][] = [
   ['Games with no winner', (f) => percent(f.walls, f.games)],
   ['Wins', (f) => percent(f.wins, f.games)],
@@ -231,6 +363,15 @@ const ROWS: [string, (f: Figures) => string][] = [
   ['Best-looking line changes (A-B-A)', (f) => `${(f.switches / f.games).toFixed(2)} (${(f.backAgain / f.games).toFixed(3)})`],
   ['Own plan changes (A-B-A)', (f) => `${(f.planSwitches / f.games).toFixed(2)} (${(f.planBack / f.games).toFixed(3)})`],
   ['Discards while dogging', (f) => percent(f.dogged, f.discards)],
+  ['Charleston: votes to stop, games stopped', (f) => `${percent(f.stops, f.votes)}, ${percent(f.stopped, f.games)}`],
+  ['Blind passes where allowed', (f) => percent(f.blind, f.blindChances)],
+  ['Tiles offered on the courtesy pass', (f) => (f.offered / f.courtesies).toFixed(2)],
+  ['Early calls that show a joker (wall over 70)', (f) => (f.earlyJokers / f.games).toFixed(3)],
+  ['Turns holding a joker the hand cannot take', (f) => percent(f.idleJokers, f.discards)],
+  ['Jokers left in the rack of those who did not win', (f) => (f.leftJokers / (f.games - f.wins)).toFixed(2)],
+  ['Fed a hand that could be read needlessly: one group shown / more; late', (f) => `${(f.fed[0] / f.games).toFixed(3)} / ${(f.fed[1] / f.games).toFixed(3)}; ${(f.fedLate / f.games).toFixed(3)} (${(f.readable / f.games).toFixed(1)} turns)`],
+  ['Most common hand aimed at', (f) => favourite(f.aims)],
+  ['Most common hand won with', (f) => favourite(f.wonWith)],
   ['Average effort', (f) => (f.effort / f.discards).toFixed(2)],
   ['ms per decision (max)', (f) => `${(f.ms / f.decisions).toFixed(2)} (${f.maxMs.toFixed(0)})`],
 ];

@@ -53,7 +53,8 @@ function lineAfter(mind: Mind, option: Option): Line | undefined {
 function wouldCall({ level, persona, memory, view }: Mind, option: Option, line: Line, now: Pick<Line, 'away' | 'feel'>): boolean {
   // It has to bring the plan forward. Giving up the favourite for it takes more, unless a group in the hand is all one sees.
   if (line.id === memory.lead ? line.away >= now.away : level.weighsShape ? line.feel > now.feel - level.callGain : line.away > now.away) return false;
-  // Jokers are not for showing off early in the game.
+  // Jokers are not for showing off early in the game: only to get a hand that is close anyway closer still.
+  if (option.jokers > 0 && view.wallCount > EARLY && line.away > level.jokersFrom) return false;
   const heavy = option.jokers >= 2 || (option.size >= 5 && option.jokers >= 1);
   if (heavy && line.away > 2 && (view.wallCount > EARLY || option.jokers * 2 >= option.size)) return false;
   return 14 - now.away >= level.callsFrom - persona.appetite;

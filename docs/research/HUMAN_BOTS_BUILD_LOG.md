@@ -140,3 +140,70 @@ Review scores over 16 games (random moves for comparison): Expert 98.3, Intermed
   games in `design/bot-transcripts` are for that.
 
 Measure again with `MEASURE=40`, `LADDER=400` or `TRANSCRIPT=<seed>`, see `src/bots/measure.test.ts`.
+
+## Phase 5: tuning pass after the blind reading
+
+What the two readers pointed at, and what was done. Every change is a rule or something a bot sees; there are still no dice.
+
+1. **Reading groups back to the card** (`defence.ts`). When a player's groups leave at most two card hands (counting tiles that are gone and tiles
+   that player threw), the bot knows what those hands need. The Expert does this from one group, the Intermediate from two (half of the
+   Intermediates a turn late). Such tiles cost far more than before, and with fewer than 30 tiles in the wall they stay in the rack as long as
+   a safe tile is there, even one tile from winning.
+2. **Calls.** Before the wall is down to 70, a call that shows a joker must leave the hand at most two tiles away (Expert) or three
+   (Intermediate). The Expert also wants seven or eight tiles in place now, and early calls must be worth a little more than waiting.
+3. **Charleston.** The vote to stop follows the hand: no three tiles to spare, or a hand that is close already (three tiles away, give or take
+   one by personality). The courtesy pass no longer offers flowers or pairs that some hand could use. The Intermediate passes blind sooner.
+4. **Jokers first.** Every joker a hand cannot take makes it seem 0.9 tiles further away, at every level. The Beginner's idea that jokers do
+   for pairs is gone.
+5. **Beginner's favourite.** Pull of value, liked sections and liked hands now differ between Beginners. It has one hand in mind, knows fewer of the
+   calls it could make, and holds on longer.
+6. **Giving up.** Nobody gives up for fear alone with more than 50 tiles left or with two jokers in hand, and who has given up still keeps the good
+   tiles when others are as safe. In game 4, North seems to have given up at wall 60 (read off its pauses, not replayed): that would be why it threw useful tiles and kept a lone wind.
+
+**Before and after**, old and new bots with the same measuring code: 80 games of four Beginners, 160 mixed games (Beginner, 2 Intermediate, Expert).
+
+| Mixed table, B / I / E | before | after |
+|---|---|---|
+| Games in which somebody stopped the Charleston | 17.5% | 21.3% |
+| Votes to stop | 0.6 / 4.1 / 10.0% | 2.5 / 7.8 / 5.0% |
+| Blind passes where allowed | 3.4 / 3.9 / 22.6% | 1.4 / 8.7 / 19.9% |
+| Tiles offered on the courtesy pass | 2.85 / 2.74 / 2.21 | 2.67 / 2.42 / 2.03 |
+| Calls with a joker at wall over 70, per game | 0.20 / 0.18 / 0.29 | 0.18 / 0.10 / 0.05 |
+| Turns holding a joker the hand cannot take | 20.5 / 19.3 / 7.5% | 12.2 / 12.0 / 5.1% |
+| Fed a readable hand with a useless safe tile at hand, two or more groups shown, per game | 0.338 / 0.056 / 0.013 | 0.325 / 0.066 / 0.013 |
+| Fed a readable hand late (wall under 30) with any safe tile at hand, per game | 0.019 / 0.041 / 0.044 | 0.019 / 0.016 / 0.013 |
+| Games aimed at the most common hand | 8.1 / 10.9 / 15.6% | 9.4 / 8.4 / 13.1% |
+| Calls per game | 0.82 / 0.61 / 1.09 | 0.68 / 0.68 / 1.00 |
+| Big discard mistakes per game | 0.97 / 0.39 / 0.13 | 1.48 / 0.34 / 0.14 |
+
+| Four Beginners | before | after |
+|---|---|---|
+| Games with no winner (400 games) | 17.8% | 33.0% |
+| Wins each (400 games) | 20.6% | 16.8% |
+| Games aimed at the most common hand (80 games) | 12.2% | 9.1% |
+| Wins with the most common hand (80 games) | 23.9% | 14.0% |
+
+| Ladder, 1,000 games, B / I / E | before | after |
+|---|---|---|
+| Wins | 12.7 / 23.1 / 31.5% | 9.8 / 23.6 / 29.9% |
+| Deals in | 17.4 / 12.3 / 11.7% | 20.4 / 10.1 / 8.5% |
+| No winner | 9.6% | 13.1% |
+
+Intermediate against Expert, two and two (600 games): 19.8 against 22.7%.
+
+### Not reached, and what to know
+
+- **"Nobody ever stops" was partly chance.** The old bots stopped in 17.5% of mixed games; none of the three deals shown was one of them. It is 21% now. We have
+  no figure for real tables. `settledAt` in `levels.ts` moves it: at 4 instead of 3 about half of the games are stopped.
+- **The favourite hand was not the 60-point pairs line** over many games: during this pass it was 5 to 6% of the Beginner's aims (not counted for the bots before). The most common one is a 25-point
+  run hand that all levels like. The spread is wider now, but the change per game is small.
+- **Reading with two groups shown** improved late in the game, not earlier: the rate of needless feeding is within the noise for the Intermediate (0.056 and
+  0.066) and was low already for the Expert. The Intermediate still reacts a turn late half of the time, on purpose.
+- **The Beginner makes more big mistakes** (1.5 instead of 1.0 per mixed game; the old bots 2.0). That is the price of being slower without dice: most of the
+  55 I looked at one by one follow from staying with a hand it should have dropped, or from not seeing what is gone. But the research's target was 1.
+- **The Expert's review score fell** from 98.3 to 95.5 (24 games). The judge calls early and does not mind showing jokers, the Expert now does.
+  The floor in `calibration.test.ts` went from 95 to 92. A liking for single hands, tried for all levels, cost it another 2 points: only Beginners have it now.
+- **Calls stay rare**: about 3 per table per game. The research has no figure for real play. Long stretches without a call are still there.
+- The transcripts used to label the last turn of a game without a winner "99" instead of "0". Fixed in the new ones.
+
+Six new games: `design/bot-transcripts/round-2/`.

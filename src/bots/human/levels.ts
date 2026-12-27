@@ -19,6 +19,9 @@ export interface Level {
   attached: number;
   /** Every 25 points of value make a hand seem this much closer. */
   greed: number;
+  /** How much the player's own likings weigh, in tiles: for a section of the card, and for a single hand. */
+  taste: number;
+  whim: number;
   /** Chance of knowing, for a given tile, that it can be called: the same all game. */
   seesCalls: number;
   /** How much further away (in tiles) a hand from a section it does not know well seems. */
@@ -31,6 +34,8 @@ export interface Level {
   denial: number;
   /** Calls once this many tiles are in place. */
   callsFrom: number;
+  /** Early in the game, a call that puts a joker on the table must leave the hand at most this many tiles away. */
+  jokersFrom: number;
   /** How much closer (in feel) a call must bring it to be worth giving up the favourite. */
   callGain: number;
   /** A call must be worth this much more than waiting: early in the game and later. null = does not weigh it, just calls. */
@@ -47,6 +52,8 @@ export interface Level {
   blindAt: number;
   stopAt: number;
   courtesyAt: number;
+  /** Wants no second round once its hand is this many tiles away. */
+  settledAt: number;
   /** Chance of noticing that a hand on the table is dead. */
   vigilance: number;
   /** 1 = the pause shows how hard the choice was, 0 = the same rhythm whatever happens. */
@@ -56,39 +63,41 @@ export interface Level {
 export const LEVELS: Record<BotDifficulty, Level> = {
   beginner: {
     sense: { ...PROFILES.beginner, focus: 3, passFocus: 3, taste: 0 },
-    hands: { explore: 2, lean: 2, committed: 1 }, watches: false, weighsShape: 0,
-    faint: 0.7, attached: 2, greed: 1.1, seesCalls: 0.6, unfamiliar: 3,
-    margin: 4, stalledMargin: 3, patience: 10, denial: 3, callsFrom: 0, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, care: 0, guesses: 0,
-    blindAt: 0.5, stopAt: 0.6, courtesyAt: 0.3, vigilance: 0.2, openFace: 1,
+    hands: { explore: 1, lean: 1, committed: 1 }, watches: false, weighsShape: 0,
+    faint: 0.7, attached: 3, greed: 1.4, taste: 0.6, whim: 0.3, seesCalls: 0.35, unfamiliar: 4,
+    margin: 5, stalledMargin: 3, patience: 10, denial: 3, callsFrom: 0, jokersFrom: 14, callGain: 0, callEdge: null, seesSwaps: false, fears: Infinity, care: 0, guesses: 0,
+    blindAt: 0.5, stopAt: 0.6, courtesyAt: 0.3, settledAt: 3, vigilance: 0.2, openFace: 1,
   },
   intermediate: {
     sense: { ...PROFILES.intermediate, taste: 0 },
     hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: 0.35,
-    faint: 0.15, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 2.5, stalledMargin: 1.4, patience: 7, denial: 0, callsFrom: 8, callGain: 0.4, callEdge: null, seesSwaps: true, fears: 2, care: 0.35, guesses: 1,
-    blindAt: 0.3, stopAt: 0.5, courtesyAt: 0.2, vigilance: 0.7, openFace: 1,
+    faint: 0.15, attached: 0.4, greed: 0.35, taste: 0.3, whim: 0, seesCalls: 1, unfamiliar: 0,
+    margin: 2.5, stalledMargin: 1.4, patience: 7, denial: 0, callsFrom: 8, jokersFrom: 3, callGain: 0.4, callEdge: null, seesSwaps: true, fears: 2, care: 0.35, guesses: 1,
+    blindAt: 0.2, stopAt: 0.45, courtesyAt: 0.1, settledAt: 3, vigilance: 0.7, openFace: 1,
   },
   expert: {
     sense: PROFILES.expert,
     hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: 1,
-    faint: 0.02, attached: 0.2, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 0.8, stalledMargin: 0.4, patience: 5, denial: 0, callsFrom: 0, callGain: 0.4, callEdge: [1, 0.95], seesSwaps: true, fears: 1, care: 1.4, guesses: 3,
-    blindAt: 0.25, stopAt: 0.4, courtesyAt: 0.15, vigilance: 0.9, openFace: 0.5,
+    faint: 0.02, attached: 0.2, greed: 0.35, taste: 0.3, whim: 0, seesCalls: 1, unfamiliar: 0,
+    margin: 0.8, stalledMargin: 0.4, patience: 5, denial: 0, callsFrom: 8, jokersFrom: 2, callGain: 0.4, callEdge: [1.05, 0.95], seesSwaps: true, fears: 1, care: 1.4, guesses: 3,
+    blindAt: 0.25, stopAt: 0.45, courtesyAt: 0.12, settledAt: 3, vigilance: 0.9, openFace: 0.5,
   },
 };
 
 /** One particular player: small lasting differences, all drawn from the temper, so they hold for a whole game. */
 export interface Persona {
-  /** In tiles: how much closer hands of a section seem (positive = likes them). Breaks near-ties only. */
-  likes(section: string): number;
+  /** -1..1: how much it likes this section or this hand. See Level.taste. */
+  likes(what: string): number;
   /** Does it know its way around this section? */
   knows(section: string): boolean;
-  /** Only matters for new players: thinks jokers may stand in anywhere. */
-  jokersInPairs: boolean;
+  /** Factor on the pull of valuable hands, for players with whims. */
+  greed: number;
   /** Added to the margin a new plan needs. */
   stubborn: number;
   /** Tiles fewer (positive) or more it wants in place before it calls. */
   appetite: number;
+  /** Added to Level.settledAt: some like to pass on, some are content sooner. */
+  content: number;
   /** 0..1: how soon it reacts to what others show. */
   alert: number;
   /** Factor on every pause. */
@@ -101,11 +110,12 @@ export function personaOf(temper: string): Persona {
   const fixed = (question: string): number => createRng(`${temper}:${question}`).next();
   const spread = (question: string, by: number): number => by * (2 * fixed(question) - 1);
   return {
-    likes: (section) => spread(`likes:${section}`, 0.3),
+    likes: (what) => spread(`likes:${what}`, 1),
     knows: (section) => fixed(`knows:${section}`) < 0.3,
-    jokersInPairs: fixed('jokers') < 0.7,
+    greed: 0.3 + 1.4 * fixed('greed'),
     stubborn: spread('stubborn', 0.4),
     appetite: Math.round(spread('appetite', 1.49)),
+    content: [-1, -1, 0, 0, 0, 1][Math.floor(6 * fixed('content'))],
     alert: fixed('alert'),
     pace: 1 + spread('pace', 0.2),
     fixed,

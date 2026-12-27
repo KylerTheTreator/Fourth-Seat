@@ -114,6 +114,13 @@ const CLOSE = 0.06;
 const JUNK = 0.02;
 /** How a person rates their own chances by tiles away; it takes a few draws per tile to get there. */
 const CHANCE = [0.9, 0.6, 0.42, 0.28, 0.16, 0.09, 0.04];
+/** From this wall on nobody who looks around throws a tile that a hand on show needs while it holds a safe one, however good its own hand. */
+const NO_MORE_GIFTS = 30;
+const NEEDED = 0.5;
+const SAFE = 0.1;
+/** With this much of the wall left it is too early to give up for fear alone, and two jokers are always worth playing for. */
+const TOO_EARLY = 50;
+const LUCKY = 2;
 /** A strong player picks the safest of its useless tiles: how much that counts among the habits. */
 const WARY = 40;
 /** Throwing a joker away is the very last thing anybody does. */
@@ -130,26 +137,32 @@ function discard(mind: Mind, tiles: readonly TileId[]): Choice {
   const lead = readLines(mind).find((l) => l.id === memory.lead);
   const away = lead ? Math.max(1, lead.away) : 14;
   const chance = lead ? chanceAt(away, view.wallCount) : 0;
-  if (memory.stage !== 'dogging' && level.fears < Infinity && givesUp(fear, chance, view.wallCount)) {
+  if (memory.stage !== 'dogging' && level.fears < Infinity && givesUp(fear, chance, view.wallCount, have[JOKER])) {
     memory.stage = 'dogging';
     memory.changed = true;
   }
   const dogging = memory.stage === 'dogging';
 
   const worth = weigh(mind, have);
-  const loss = dogging ? new Float64Array(have.length) : lossOfEach(worth, have);
-  const leadLoss = dogging || memory.backups.length === 0 ? loss : lossOfEach(onlyLead(mind, worth), have);
+  const loss = lossOfEach(worth, have);
+  const leadLoss = memory.backups.length === 0 ? loss : lossOfEach(onlyLead(mind, worth), have);
   const use = usefulness(mind);
   const kinds = [...new Set(tiles.map(kindAt))];
   const junkLeft = kinds.some((k) => k < JOKER && loss[k] < JUNK);
   const cost = (k: number): number => {
     if (k === BLANK) return 5;
     if (k === JOKER) return dogging ? JOKER_WHEN_DOGGING : loss[k] * chance + JOKER_HURTS;
+    if (dogging) return fear.danger[k];
     // What the favourite needs stays while anything else can go.
     const needed = leadLoss[k] > 0.15 ? 0.15 : 0;
-    return (loss[k] + needed) * Math.max(0.05, chance) + fear.danger[k] * level.care * (1 + 2 * chance);
+    // Where the table can be read, even the less careful are careful.
+    const care = Math.max(level.care, fear.read[k]);
+    return (loss[k] + needed) * Math.max(0.05, chance) + fear.danger[k] * care * (1 + 2 * chance);
   };
-  const ranked = kinds.map((k) => ({ k, cost: cost(k), habit: habit(mind, k, use[k] ?? 0) + WARY * (level.fears <= 1 ? fear.danger[k] : 0) })).sort((a, b) => a.cost - b.cost);
+  // Even who has given up holds on to the good tiles while others are just as safe.
+  const wary = (k: number): number => WARY * (level.fears <= 1 ? fear.danger[k] : fear.read[k] * fear.danger[k]) + (dogging ? loss[k] : 0);
+  const ranked = safeOnes(kinds, fear, view.wallCount)
+    .map((k) => ({ k, cost: cost(k), habit: habit(mind, k, use[k] ?? 0) + wary(k) })).sort((a, b) => a.cost - b.cost);
   const slack = CLOSE * Math.max(0.05, chance);
   const close = ranked.filter((r) => r.cost <= ranked[0].cost + (dogging ? 0.01 : junkLeft ? JUNK * Math.max(0.05, chance) : slack));
   const choice = close.reduce((a, b) => (b.habit < a.habit ? b : a));
@@ -163,14 +176,22 @@ function discard(mind: Mind, tiles: readonly TileId[]): Choice {
   return { action: { type: 'discard', seat: view.seat, tile }, effort };
 }
 
+/** Late in the game: without the tiles that a hand on show needs, if that leaves a safe one. */
+function safeOnes(kinds: readonly number[], { read }: Fear, wall: number): readonly number[] {
+  if (wall >= NO_MORE_GIFTS || !kinds.some((k) => k < JOKER && read[k] <= SAFE)) return kinds;
+  return kinds.filter((k) => k >= JOKER || read[k] < NEEDED);
+}
+
 /** The lead alone, within the same versions. */
 function onlyLead({ plans, memory }: Mind, { evaluator, shortlist }: Worth): Worth {
   return { evaluator, shortlist: shortlist.filter((p) => plans.hands[plans.hand[p]].id === memory.lead) };
 }
 
 /** Time to stop trying: somebody is close and the own hand is not, or there is no hand left to make. */
-function givesUp({ threat }: Fear, chance: number, wall: number): boolean {
-  return chance === 0 || (threat >= 0.45 && chance < 0.12) || (wall < 24 && chance < 0.05);
+function givesUp({ threat }: Fear, chance: number, wall: number, jokers: number): boolean {
+  if (chance === 0) return true;
+  if (jokers >= LUCKY && wall >= 24) return false;
+  return (threat >= 0.45 && chance < 0.12 && wall < TOO_EARLY) || (wall < 24 && chance < 0.05);
 }
 
 /** Which of several useless tiles goes first; lower = sooner. */

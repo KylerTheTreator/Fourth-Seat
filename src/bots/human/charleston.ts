@@ -4,13 +4,15 @@ import type { TileId } from '../../core';
 import type { LegalAction, PhaseView, SeatAction } from '../../engine/types';
 import { DRAWS_PER_PASS, PASS_ORDER } from '../charleston';
 import { BLANK, JOKER, NATURAL_KINDS, kindAt } from '../know';
-import { usefulness, weigh } from './plan';
+import { readLines, usefulness, weigh } from './plan';
 import type { Mind } from './plan';
 
 interface Gift {
   tile: TileId;
   /** Share of the plan's worth gone with it and the gifts before it. */
   loss: number;
+  /** A flower or one of a pair that some hand could use: people do not like to part with those, needed or not. */
+  dear: boolean;
 }
 
 const FLOWER = kindIndex('F');
@@ -38,7 +40,8 @@ export function gifts(mind: Mind, legal: readonly TileId[], count: number, passe
     const least = Math.min(...ranked.map((r) => r.loss));
     const choice = ranked.filter((r) => r.loss <= least + SAME).reduce((a, b) => (b.habit < a.habit ? b : a));
     const tile = tiles.find((t) => kindAt(t) === choice.k)!;
-    out.push({ tile, loss: choice.loss });
+    const dear = choice.k === FLOWER || (have[choice.k] > 1 && (!level.weighsShape || use[choice.k] > 0));
+    out.push({ tile, loss: choice.loss, dear });
     given.add(choice.k);
     have[choice.k]--;
     tiles = tiles.filter((t) => t !== tile);
@@ -54,13 +57,15 @@ export function choosePass(mind: Mind, legal: Extract<LegalAction, { type: 'pass
   return { type: 'pass', seat: mind.view.seat, tiles: own.map((g) => g.tile), blind: (3 - own.length) as 0 | 1 | 2 | 3 };
 }
 
-/** Another round is welcome while there are three tiles to spare. */
+/** Another round is welcome while there are three tiles to spare and the hand has far to go. */
 export function chooseVote(mind: Mind): SeatAction {
-  const chosen = gifts(mind, mind.view.rack.filter((t) => kindAt(t) < JOKER), 3, 3);
-  return { type: 'charlestonVote', seat: mind.view.seat, stop: chosen.length < 3 || chosen[2].loss > mind.level.stopAt };
+  const { view, level, persona, memory } = mind;
+  const spare = gifts(mind, view.rack.filter((t) => kindAt(t) < JOKER), 3, 3).filter((g) => g.loss <= level.stopAt);
+  const away = readLines(mind).find((l) => l.id === memory.lead)?.away ?? 14;
+  return { type: 'charlestonVote', seat: view.seat, stop: spare.length < 3 || away <= level.settledAt + persona.content };
 }
 
 export function chooseCourtesy(mind: Mind, legal: Extract<LegalAction, { type: 'courtesy' }>): SeatAction {
-  const offer = gifts(mind, legal.tiles, legal.max, 0).filter((g) => g.loss <= mind.level.courtesyAt);
+  const offer = gifts(mind, legal.tiles, legal.max, 0).filter((g) => g.loss <= mind.level.courtesyAt && !g.dear);
   return { type: 'courtesy', seat: mind.view.seat, tiles: offer.map((g) => g.tile) };
 }
