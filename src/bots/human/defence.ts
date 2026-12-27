@@ -21,7 +21,7 @@ const FLOWER = kindIndex('F');
 const NEARLY_GONE = 3;
 /** Tiles thrown this recently, and let go by everybody, are safe to follow. */
 const RECENT = 6;
-/** Hands left from which a player counts as read, and how likely it still misses a kind of tile that its hand has. */
+/** Hands left from which a player counts as read; two groups that point to one section of the card do as well. And how likely it still misses a kind of tile that its hand has. */
 const READ = 2;
 const STILL_MISSING = 0.6;
 /** Hands this much less likely than the likeliest one do not come to mind. */
@@ -32,7 +32,7 @@ const MIDDLE = 65;
 export const CALM: Fear = { danger: new Float64Array(KIND_COUNT), read: new Float64Array(KIND_COUNT), threat: 0 };
 
 export function lookAround(mind: Mind): Fear {
-  const { view, level, memory, persona } = mind;
+  const { view, level } = mind;
   if (level.fears === Infinity) return CALM;
   const danger = new Float64Array(KIND_COUNT);
   const read = new Float64Array(KIND_COUNT);
@@ -41,9 +41,7 @@ export function lookAround(mind: Mind): Fear {
   for (const seat of SEATS) {
     const other = view.seats[seat];
     if (seat === view.seat || other.dead) continue;
-    // A slower player is still thinking of what lay there a turn ago.
-    const late = level.fears >= 2 && persona.alert < 0.5;
-    const seen = late ? Math.min(other.exposures.length, Math.max(memory.exposures[seat], other.exposures.length - 1)) : other.exposures.length;
+    const seen = other.exposures.length;
     const near = seen >= level.fears ? closeness(seen, view.wallCount) : hot ? 0.4 * (1 - view.wallCount / 99) : 0;
     if (near === 0) continue;
     threat = Math.max(threat, near);
@@ -111,7 +109,7 @@ interface Guess {
   wanted: Float64Array;
   /** By kind index: how likely the tile belongs to its hand. */
   sure: Float64Array;
-  /** Its groups fit so few hands that anybody can look them up. */
+  /** Its groups fit so few hands, or hands so much alike, that anybody can look them up. */
   read: boolean;
 }
 
@@ -129,28 +127,45 @@ function guess({ view, card, level, knowledge }: Mind, seat: Seat): Guess | null
     best[h] = Math.max(best[h], weights[p]);
   }
   const top = Math.max(...best);
-  const read = best.filter((w) => w > 0 && w >= UNLIKELY * top).length <= READ;
-  const likely = [...lines.keys()].filter((h) => lines[h] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, level.guesses);
+  const open = [...best.keys()].filter((h) => best[h] > 0 && best[h] >= UNLIKELY * top);
+  const familiar = view.seats[seat].exposures.length >= 2 ? leading(open.map((h) => [plans.hands[h].section, best[h]])) : null;
+  const read = open.length <= READ || familiar !== null;
+  const likely = read ? open : [...lines.keys()].filter((h) => lines[h] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, level.guesses);
   const waits = new Float64Array(KIND_COUNT);
   const sure = new Float64Array(KIND_COUNT);
+  /** The same within the section the groups point to. */
+  const there = new Float64Array(KIND_COUNT);
   let total = 0;
+  let share = 0;
   for (let p = 0; p < plans.count; p++) {
     if (weights[p] === 0 || !likely.includes(plans.hand[p])) continue;
-    total += weights[p];
+    // Read: hand by hand, however many versions each has.
+    const weight = read ? (weights[p] * best[plans.hand[p]]) / lines[plans.hand[p]] : weights[p];
+    total += weight;
+    const inside = plans.hands[plans.hand[p]].section === familiar;
+    if (inside) share += weight;
     let size = 0;
     for (let e = plans.start[p]; e < plans.start[p + 1]; e++) size += plans.low[e] + plans.high[e];
     for (let e = plans.start[p]; e < plans.start[p + 1]; e++) {
       const k = plans.kind[e];
-      waits[k] += (weights[p] * (1.3 * plans.low[e] + plans.high[e])) / size;
-      sure[k] += weights[p];
+      waits[k] += (weight * (1.3 * plans.low[e] + plans.high[e])) / size;
+      sure[k] += weight;
+      if (inside) there[k] += weight;
     }
   }
   if (total === 0) return null;
   for (let k = 0; k < KIND_COUNT; k++) {
-    sure[k] /= total;
+    sure[k] = Math.max(sure[k] / total, share > 0 ? there[k] / share : 0);
     waits[k] = read ? Math.max(waits[k] / total, STILL_MISSING * sure[k]) : waits[k] / total;
   }
   return { wanted: waits, sure, read };
+}
+
+/** The section that has at least half of the weight, if any. */
+function leading(hands: readonly (readonly [section: string, weight: number])[]): string | null {
+  const all = hands.reduce((sum, [, w]) => sum + w, 0);
+  const of = (section: string): number => hands.reduce((sum, [s, w]) => sum + (s === section ? w : 0), 0);
+  return hands.map(([s]) => s).find((s) => of(s) >= all / 2) ?? null;
 }
 
 /** Could they be making this? Not if the tiles are gone, and hardly if they threw some of it away. */

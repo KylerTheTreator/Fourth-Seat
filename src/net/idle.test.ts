@@ -76,7 +76,7 @@ describe('an idle but connected guest', () => {
   it('finishes a whole game that nobody but the host attends', async () => {
     const { table, guests } = await startedTable(3, { callTimerMs: null });
     const errors = vi.spyOn(console, 'error');
-    for (let i = 0; i < 1_500 && !isOver(table); i++) {
+    for (let i = 0; i < 2_500 && !isOver(table); i++) {
       if ((await playRound([table])) === 0) await advance(IDLE_MOVE_MS / 9);
     }
     expect(isOver(table)).toBe(true);

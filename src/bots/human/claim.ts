@@ -10,6 +10,7 @@ type Option = Extract<LegalAction, { type: 'claim' }>['exposures'][number];
 
 /** Before this much of the wall is gone a call tells the others a lot, and there is time to draw the tile. */
 const EARLY = 70;
+const LAST_CHANCE = 3;
 
 export function chooseClaim(mind: Mind, legal: Extract<LegalAction, { type: 'claim' }>): SeatAction {
   const { view, memory, knowledge, level } = mind;
@@ -50,11 +51,16 @@ function lineAfter(mind: Mind, option: Option): Line | undefined {
     (mind.level.weighsShape ? undefined : lines.find((l) => !memory.dropped.includes(l.id)));
 }
 
+/** Can the missing tiles still turn up? As people count it: two draws of their own for each, and one more chance for the last. */
+const inTime = (away: number, wall: number): boolean => (away <= 1 ? wall >= LAST_CHANCE : wall / 4 >= 2 * away);
+
 function wouldCall({ level, persona, memory, view }: Mind, option: Option, line: Line, now: Pick<Line, 'away' | 'feel'>): boolean {
   // It has to bring the plan forward. Giving up the favourite for it takes more, unless a group in the hand is all one sees.
-  if (line.id === memory.lead ? line.away >= now.away : level.weighsShape ? line.feel > now.feel - level.callGain : line.away > now.away) return false;
+  if (line.id === memory.lead ? line.away >= now.away : level.weighsShape ? line.feel > now.feel - level.callGain : line.away > now.away + level.callLoss) return false;
   // Jokers are not for showing off early in the game: only to get a hand that is close anyway closer still.
-  if (option.jokers > 0 && view.wallCount > EARLY && line.away > level.jokersFrom) return false;
+  if (option.jokers > 0 && view.wallCount > level.jokers.until && line.away > level.jokers.away) return false;
+  // Nor is a group worth showing for a hand that can hardly be finished any more.
+  if (level.watches && !inTime(line.away, view.wallCount)) return false;
   const heavy = option.jokers >= 2 || (option.size >= 5 && option.jokers >= 1);
   if (heavy && line.away > 2 && (view.wallCount > EARLY || option.jokers * 2 >= option.size)) return false;
   return 14 - now.away >= level.callsFrom - persona.appetite;

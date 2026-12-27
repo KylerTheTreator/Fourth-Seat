@@ -64,6 +64,11 @@ describe('discards', () => {
       expect(answers(turnView(setup).view, 'expert')).not.toContain('F');
     });
 
+    it.each(TRAINED)('%s knows a section when two groups point to it: threes and nines ask for sixes', (difficulty) => {
+      const setup = { rack: '6B 1D 1B 1B 2C 2C 2C 4D 4D 4D 5D 5D N N', exposures: { 2: ['3C 3C 3C', '9B 9B 9B'] }, wallCount: 58 };
+      expect(answers(turnView(setup).view, difficulty)).not.toContain('6B');
+    });
+
     it.each(TRAINED)('%s reads two groups', (difficulty) => {
       const alert = answers(turnView({ rack: 'F 9D 9B 2B 2B 3B 3B 4B 4B 5C 5C 6C 6C J', exposures: { 3: ['1B 1B 1B', 'GD GD GD GD'] }, wallCount: 28 }).view, difficulty);
       expect(new Set(alert)).not.toContain('F');
@@ -85,18 +90,23 @@ describe('discards', () => {
 describe('swaps and wins', () => {
   const FREE = { rack: 'F F 2B 2B 4B 4B 4B 6B 6B 8B 8B 5D N 1C', exposures: { 2: ['5D 5D J'] } };
 
-  it.each(TRAINED)('%s takes a joker for a tile it has no use for', (difficulty) => {
-    for (const d of all(turnView(FREE).view, difficulty)) expect(d.action.type).toBe('exchangeJoker');
+  it('an expert takes every joker for a tile it has no use for; a club player misses some, but not for the tile just drawn', () => {
+    const built = turnView(FREE);
+    const taken = (difficulty: BotDifficulty): number => all(built.view, difficulty).filter((d) => d.action.type === 'exchangeJoker').length;
+    expect(taken('expert')).toBe(PEOPLE.length);
+    expect(taken('intermediate')).toBeGreaterThan(PEOPLE.length / 3);
+    built.view.phase = { type: 'turn', seat: 0, after: 'draw', drawn: built.own('5D')[0] };
+    expect(taken('intermediate')).toBe(PEOPLE.length);
   });
 
-  it('a beginner overlooks some, but seldom one for the tile just drawn', () => {
+  it('a beginner overlooks many, fewer when it has just drawn the tile', () => {
     const built = turnView(FREE);
     const seen = (): number => all(built.view, 'beginner').filter((d) => d.action.type === 'exchangeJoker').length;
     const old = seen();
-    expect(old).toBeGreaterThan(3);
+    expect(old).toBeGreaterThan(0);
     expect(old).toBeLessThan(PEOPLE.length / 2);
     built.view.phase = { type: 'turn', seat: 0, after: 'draw', drawn: built.own('5D')[0] };
-    expect(seen()).toBeGreaterThan(PEOPLE.length * 0.7);
+    expect(seen()).toBeGreaterThan(Math.max(2 * old, PEOPLE.length / 4));
   });
 
   it.each(DIFFICULTIES)('%s never misses a win: by swap, on a discard, on its turn', (difficulty) => {
@@ -136,7 +146,7 @@ describe('swaps and wins', () => {
 describe('calls', () => {
   it('a beginner calls for the first group that fits; a club player waits until the hand has taken shape', () => {
     const { view } = claimView({ rack: '4B 4B 2B 6B 9D 9C N 1C 5C 3D 7D RD F' }, 3, '4B', [3]);
-    expect(all(view, 'beginner').filter(calls).length).toBeGreaterThan(PEOPLE.length / 3);
+    expect(all(view, 'beginner').filter(calls).length).toBeGreaterThan(PEOPLE.length / 2);
     expect(all(view, 'intermediate').filter(calls)).toHaveLength(0);
   });
 
@@ -150,6 +160,13 @@ describe('calls', () => {
     for (const d of all(view, difficulty)) {
       if (d.action.type === 'claim' && d.action.claim.type === 'expose') expect(d.action.claim.tiles.filter(isJoker).length).toBeLessThan(2);
     }
+  });
+
+  it.each(TRAINED)('%s shows nothing for a hand that can hardly be finished any more', (difficulty) => {
+    const rack = 'F F 2B 2B 4B 4B 6B 6B 8B 8B N 9D 1C';
+    const offer = (wallCount: number) => all(claimView({ rack, wallCount }, 3, '4B', [3]).view, difficulty).filter(calls).length;
+    expect(offer(60)).toBeGreaterThan(0);
+    expect(offer(17)).toBe(0);
   });
 
   it('an expert shows no joker early for a hand that has far to go, but does so for one that is close', () => {
@@ -197,7 +214,15 @@ describe('the plan', () => {
     const aims = (rack: string): number =>
       PEOPLE.filter((p) => pairs.has(ask(turnView({ rack }).view, difficulty, p, null, BUNDLED_CARDS[0]).memory!.lead!)).length;
     expect(aims('N E 7B 7B 7C 7C 7D 7D RD 9D 4B J J J')).toBeLessThan(PEOPLE.length / 10);
-    expect(aims('N E W S 7B 7B 7C 7C 7D 7D RD RD 4B 1C')).toBeGreaterThan(PEOPLE.length / 2);
+    if (difficulty !== 'beginner') expect(aims('N E W S 7B 7B 7C 7C 7D 7D RD RD 4B 1C')).toBeGreaterThan(PEOPLE.length / 2);
+  });
+
+  it('beginners seldom go for hands that allow no calls', () => {
+    const hidden = new Set(BUNDLED_CARDS[0].hands.filter((h) => h.concealed).map((h) => h.id));
+    for (const rack of ['1B 2B 3B 4B 4C 6C 7C 1D 9D N S F RD J', 'F F 2B 4B 6B 8B 6C 6C 8D 1D N 3C 9C 5B']) {
+      const leads = PEOPLE.map((p) => ask(turnView({ rack }).view, 'beginner', p, null, BUNDLED_CARDS[0]).memory!.lead!);
+      expect(leads.filter((l) => hidden.has(l)).length).toBeLessThan(PEOPLE.length / 5);
+    }
   });
 
   it('beginners do not all fall for the same hand', () => {

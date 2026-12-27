@@ -207,3 +207,92 @@ Intermediate against Expert, two and two (600 games): 19.8 against 22.7%.
 - The transcripts used to label the last turn of a game without a winner "99" instead of "0". Fixed in the new ones.
 
 Six new games: `design/bot-transcripts/round-2/`.
+
+## Phase 6: last pass
+
+What was asked after the second blind reading, and what was done. Still rules and things a bot sees, never dice.
+
+1. **Levels that show** (`levels.ts`, `plan.ts`). Every level now shies away from concealed and pairs-only hands by its own amount, counted in "tiles
+   further away" (Beginner 2.2 and 1.5, Intermediate 0.8 and 1, Expert 0.9 and 0.4). The Beginner calls eagerly, also when the call leaves it further
+   from winning, shows jokers early and rarely sees a joker swap. The Intermediate and the Expert wait for a call that is worth it.
+2. **"Can I still win?"** (`claim.ts`). The two trained levels decline a call that cannot finish: a quarter of the wall must be at least twice the
+   tiles still missing after the call; for a hand that needs one tile, three tiles in the wall are enough. An early call that shows a joker must leave the
+   Intermediate at most two tiles away (until wall 70) and the Expert at most one (until wall 60). The bar of "7 in place" holds: no call under it in 160 games by either.
+3. **One familiar section** (`defence.ts`). Two or more shown groups now count as read when one section of the card holds at least half of the weight of the
+   hands that still fit, not only when at most two hands are left. So 6B is dangerous after 3C and 9B, for the Intermediate too. Nobody reacts a turn late any more.
+4. **New rows in the measuring** (`src/bots/testing/measure.ts`): concealed and pairs hands aimed at and won with, first calls, calls with too few draws left, calls
+   with under 7 tiles in place, own needed tiles thrown away, tiles left in the wall at the win.
+
+**Before and after**: phase 5 bots and final bots with the same measuring code, 160 mixed games (Beginner, 2 Intermediate, Expert).
+
+| Mixed table, B / I / E | before | after |
+|---|---|---|
+| Aimed at a concealed hand (30% of the card's hands) | 28.1 / 46.6 / 20.6% | 0.6 / 31.3 / 20.6% |
+| Aimed at a pairs-only hand (11% of the card's hands) | 9.4 / 21.3 / 8.8% | 0.6 / 11.6 / 7.5% |
+| Wins with a concealed hand, share of own wins | 40.0 / 43.0 / 17.8% | 0 / 22.4 / 16.2% |
+| Wins with a pairs-only hand, share of own wins | 20.0 / 16.5 / 6.7% | 0 / 5.9 / 2.7% |
+| Games with at least one call | 53.1 / 40.9 / 58.1% | 88.8 / 51.3 / 56.9% |
+| Wall at the first call | 69 / 70 / 68 | 83 / 70 / 68 |
+| Calls per game | 0.68 / 0.68 / 1.00 | 1.37 / 0.86 / 0.94 |
+| Calls with a joker at wall over 70, per game | 0.181 / 0.097 / 0.050 | 0.494 / 0.056 / 0.013 |
+| Calls with too few draws left, per game | 0.075 / 0.009 / 0.013 | 0.094 / 0 / 0 |
+| Calls with under 7 tiles in place, per game | 0.013 / 0 / 0 | 0.050 / 0 / 0 |
+| Fed a readable hand needlessly, two or more groups shown, per game | 0.325 / 0.063 / 0.013 | 0.269 / 0.041 / 0.019 |
+| The same with the wall under 30, any safe tile at hand | 0.019 / 0.016 / 0.013 | 0.013 / 0.025 / 0.025 |
+| Turns holding a joker the hand cannot take | 12.2 / 12.0 / 5.1% | 0.9 / 5.1 / 3.5% |
+| Joker swaps per game | 0.22 / 0.21 / 0.24 | 0.08 / 0.28 / 0.41 |
+| Big discard mistakes per game (classic 1.96 / 0.28 / 0) | 1.48 / 0.34 / 0.14 | 1.21 / 0.40 / 0.30 |
+| Threw a tile its own hand needs, for no reason, per game (classic 0.41 / 0.03 / 0.01) | 0.01 / 0.08 / 0.09 | 0.01 / 0.12 / 0.07 |
+
+| Ladder, 1,000 games, B / I / E | before | after | classic |
+|---|---|---|---|
+| Wins | 9.8 / 23.6 / 29.9% | 9.9 / 23.5 / 28.5% | 9.5 / 20.8 / 35.9% |
+| Deals in | 20.4 / 10.1 / 8.5% | 17.4 / 10.3 / 8.5% | 16.0 / 12.4 / 9.5% |
+| No winner | 13.1% | 14.6% | 13.0% |
+| Tiles left in the wall at its wins | 31 / 39 / 42 | 37 / 39 / 44 | 31 / 39 / 38 |
+| Groups shown per game | not counted | 1.34 / 0.79 / 0.97 | 0.33 / 0.55 / 1.17 |
+
+| Four Beginners | before | after | classic |
+|---|---|---|---|
+| No winner (400 games) | 33.0% | 27.3% | 40.8% |
+| Big discard mistakes per game (80 games) | 1.33 | 2.65 | 2.08 |
+| Threw a tile its own hand needs, for no reason, per game (80 games) | 0.02 | 0.01 | 0.78 |
+| Games with at least one call (80 games) | 49% | 91% | not noted |
+
+**Does the Beginner lose for person-like reasons?** Yes, by these figures: it shows too much too early, locks itself into poor hands, clings to them and
+feeds shown groups. It almost never throws away a tile its own hand needs, which is what the classic Beginner does.
+
+**Are the bots too fast to win?** Not clearly. Over all wins about 40 tiles are left in the wall, against about 38 with the classic bots: less than one round of the
+table. The Beginner wins earlier because it calls early; the Expert, probably, because it wins less often late (it declines hopeless calls and gives up in time).
+Nothing was slowed down.
+
+### Not reached, and what to know
+
+- **Expert and Intermediate stay close**: 28.5 against 23.5% of the wins; with the classic bots it was 35.9 against 20.8%. They differ in restraint more than in results.
+- **The two stronger levels blunder more often than the old bots** by these measures: they throw a tile their own hand needs for no reason the measure can see 0.12 and 0.07 times
+  per game (classic 0.03 and 0.01), and the Expert makes 0.30 big mistakes per game (classic 0, but the judge is built on the same calculation as the classic Expert).
+- **Reading barely moves the figures.** Needless feeding with two groups shown went down a little for Beginner and Intermediate, late feeding went up a little; both are within the
+  noise. The measure only knows a hand as readable by the same rule the bots use.
+- **Four Beginners make more big mistakes by the judge** (2.65, more than the classic ones): the price of eager calls.
+- **The most common aim is still the 25-point run hand** (Beginner 13.8%, Expert 17.5% of games).
+- **Calls** are about 4 per table per game. The research has no figure for real play.
+- **Review scores were measured on other bots than the ones people play.** `src/features/review/testing/botGames.ts` calls the bots without their memory, so in
+  `calibration.test.ts`, and in every review score quoted in this log, they make a new plan at every move. That way it gives 95.3 for the Expert and 91.9 for the
+  Intermediate (24 games). A scratch run with memory gave 93.0, 91.8 and 67.6 for the Beginner: Expert and Intermediate are then 1.2 apart, and the test asks for 2.
+  Not changed, because the review is another area; whether the helper should pass the memory is the lead's decision. The Expert loses points mostly because the
+  judge wants early calls that show a joker, which the Expert now declines on purpose.
+- Two tests of other areas depended on how one deal runs and were adapted: `src/net/idle.test.ts` allows 2,500 steps (that game now ends after 1,535, without a winner),
+  `src/session/replay.test.ts` uses another seed (in the old deal the viewer was never offered a call).
+
+Sixteen new games, eight deals, each once classic and once human: `design/bot-transcripts/round-3/`. Nobody has judged them yet.
+
+### Where this stands
+
+Your main complaint was dumb blunders followed by a move no person would see. Both are rarer now, not gone. The computer players pick a hand, stick with it, and change
+their mind for reasons you could explain. Throwing away a tile their own hand needs, for no reason we can name, happens about once in ten games or less per player. A new player now looks like one: it grabs tiles early, shows too much and gets stuck. The two stronger ones wait, turn
+down calls that cannot win any more, and keep dangerous tiles back.
+
+The proof is still thin. Two readers compared games without knowing which bots had played; each got 4 of 6 right, and they rated the new bots 6.7 and 6.2 for being
+person-like against 6.3 and 5.3 for the old ones. That is a small edge, and it was measured before this last pass. Those readers were also AI, not Mahjong players. The strongest level is
+only a little stronger than the middle one, and it wins less than the old Expert did. Every threshold is a reasoned guess. What helps most now is a few people who play the
+game, and what they say after an evening with it.

@@ -62,12 +62,12 @@ export function openMind(ctx: BotContext): Mind {
 
 const copies = (k: number): number => (k > JOKER ? 0 : copiesOf(ALL_KINDS[k]));
 const structured = (m: BotMemory): BotMemory => ({
-  ...m, backups: [...m.backups], dropped: [...m.dropped], thrown: [...m.thrown], exposures: [...m.exposures], accused: [...m.accused],
+  ...m, backups: [...m.backups], dropped: [...m.dropped], thrown: [...m.thrown], accused: [...m.accused],
 });
 
 const fresh = (view: SeatView, card: Card): BotMemory => ({
   seat: view.seat, cardId: card.id, events: view.eventCount, stage: 'explore', lead: null, backups: [], dropped: [], nearest: 14, stalled: 0,
-  hopeless: 0, turns: view.discards.filter((d) => d.by === view.seat).length, thrown: [], exposures: [0, 0, 0, 0], accused: [], changed: false,
+  hopeless: 0, turns: view.discards.filter((d) => d.by === view.seat).length, thrown: [], accused: [], changed: false,
 });
 
 // ───────────────────────────── Looking at the card
@@ -76,7 +76,6 @@ const fresh = (view: SeatView, card: Card): BotMemory => ({
 const ONE_LOW = 0.9;
 const MORE_LOW = 1.25;
 const EASY_GROUP = 0.4;
-const CONCEALED = 0.7;
 /** The last copy is not one to count on; a copy that is gone needs a joker. */
 const LAST_COPY = 0.5;
 const GONE = 0.4;
@@ -130,9 +129,10 @@ export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Arra
   const lines: Line[] = [];
   for (const line of best) {
     if (!line) continue;
-    const { section, value, concealed } = hands[line.hand];
+    const { section, value, concealed, groups } = hands[line.hand];
     line.feel -= level.greed * (level.whim > 0 ? persona.greed : 1) * (value / 25) + level.taste * persona.likes(section) + level.whim * persona.likes(line.id);
-    if (concealed) line.feel += level.weighsShape * CONCEALED;
+    if (concealed) line.feel += level.shy.concealed;
+    if (groups.every((g) => g.size < 3)) line.feel += level.shy.pairs;
     if (!persona.knows(section)) line.feel += level.unfamiliar;
     lines.push(line);
   }
@@ -219,7 +219,7 @@ function keepBackups({ level, memory }: Mind, lines: readonly Line[]): void {
 }
 
 /** Notes how the turn went; called when the own discard is chosen. */
-export function endTurn({ memory, view }: Mind, away: number, thrown: number, junk: boolean): void {
+export function endTurn({ memory }: Mind, away: number, thrown: number, junk: boolean): void {
   if (away < memory.nearest) {
     memory.nearest = away;
     memory.stalled = 0;
@@ -227,7 +227,6 @@ export function endTurn({ memory, view }: Mind, away: number, thrown: number, ju
   memory.turns++;
   // A tile given up for safety or for want of a better one may still be picked up again.
   memory.thrown = [...memory.thrown, junk ? thrown : -1].slice(-4);
-  memory.exposures = view.seats.map((s) => s.exposures.length) as BotMemory['exposures'];
   memory.changed = false;
 }
 

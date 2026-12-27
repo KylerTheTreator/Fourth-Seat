@@ -39,10 +39,9 @@ type Swap = Legal<'exchangeJoker'>['options'][number];
 
 /** Would a player of this kind see it? Fixed per group and tile, but a tile just drawn draws the eye. */
 function notices({ view, level, persona }: Mind, option: Swap): boolean {
-  if (level.seesSwaps) return true;
   const drawn = view.phase.type === 'turn' ? view.phase.drawn : null;
   const fresh = drawn !== null && kindAt(drawn) === kindAt(option.tile);
-  return persona.fixed(`swap:${option.exposureId}:${kindAt(option.tile)}`) < (fresh ? 0.85 : 0.3);
+  return persona.fixed(`swap:${option.exposureId}:${kindAt(option.tile)}`) < level.seesSwaps[fresh ? 0 : 1];
 }
 
 function swapJoker(mind: Mind, legal: Legal<'exchangeJoker'>): SeatAction | undefined {
