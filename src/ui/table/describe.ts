@@ -119,8 +119,11 @@ const waitingFor = (ready: PerSeat<boolean>, snapshot: TableSnapshot, names: Per
   return late.length ? `Waiting for ${listNames(late.map((seat) => names[seat]))}` : 'All set';
 };
 
-/** The two lines beside the rack: what is happening, and what the viewer can do about it. */
-export function describeStatus(snapshot: TableSnapshot): Status {
+/**
+ * The two lines beside the rack: what is happening, and what the viewer can do about it. `advice`: hints are on. In a
+ * strict game finding your own Mahjong is the player's job, so only hints say that the hand is complete.
+ */
+export function describeStatus(snapshot: TableSnapshot, advice = false): Status {
   const { view, table } = snapshot;
   const phase: PhaseView = view?.phase ?? table.phase;
   const names = seatNames(snapshot);
@@ -141,7 +144,9 @@ export function describeStatus(snapshot: TableSnapshot): Status {
       if (!view || phase.seat !== view.seat) {
         return { title: `${possessive(names[phase.seat])} turn`, detail: phase.after === 'call' ? 'Choosing a discard after the call' : 'Thinking' };
       }
-      if (legalOf(view, 'mahjong')?.matches.length) return { title: 'You have Mahjong!', detail: 'Declare it, or play on' };
+      if (legalOf(view, 'mahjong')?.matches.length && (advice || table.rules.mahjongMode !== 'strict')) {
+        return { title: 'You have Mahjong!', detail: 'Declare it, or play on' };
+      }
       if (phase.after === 'deal') return { title: 'You are East', detail: 'Choose your first discard' };
       if (jokerSwaps(view).length) return { title: 'Your turn', detail: 'Swap for a joker, or discard' };
       return { title: 'Your turn', detail: phase.after === 'call' ? 'You called. Now discard' : 'Choose a tile to discard' };

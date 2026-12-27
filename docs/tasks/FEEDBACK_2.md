@@ -33,3 +33,33 @@ compare your hand to the card."
 - It must stay correct when a call prompt or the player's turn arrives while the card is open, in pass-and-play (never show a rack across a
   handoff), in the tutorial lessons, in landscape (choose the best arrangement, for example card beside or above a single-row rack) and in dark and legible modes.
 - Verify in the gallery and the real app at 360x640, 390x844 and 844x390; save screenshots as design/shots/card-rack-*.png. Run e2e/solo.mjs.
+
+## Job 4: NO-ADVICE (Hints session)
+Owner's words: "when a call was available and hints were turned off but the call didn't fit a hand on the card I got the option to call but
+there was a big 'Careful: this group fits no hand on the card' warning. If playing a call that makes you lose is legal, then there shouldn't
+be a warning against it if hints are off."
+- With hints off the game gives no advice. Remove that warning unless hints are on for this player in this game (use the existing HintsContext;
+  do not ask the "Turn on hints?" question from here).
+- Then audit the whole table UI, the Charleston screens, the call prompt, joker swap and the result flow for anything else that judges or
+  recommends a move while hints are off: warnings, "careful" notes, suggested tiles, pre-selected best options, highlighted "useful" tiles,
+  confirmations that only appear for bad moves. Gate each clear case of advice behind hints the same way.
+- Do NOT change things that are rules or plain mechanics (a button that is disabled because the move is illegal, the call prompt appearing
+  when a call is legal, the countdown). List borderline cases in your report instead of changing them, one line each, so the owner can decide.
+- Tutorial lessons keep their own guidance. Add tests for the gate; run e2e/solo.mjs.
+
+## Job 5: REVIEW-CALIBRATION (Review session)
+Owner's words: "I think the game review mechanic is broken. I literally made random moves through a whole game and it said 17 out of 25
+moves were 'Best'."
+- Reproduce first: add a random player (uniformly random legal Charleston passes, discards and call decisions) to the calibration test and
+  measure its score and rating counts over 30+ games next to Beginner, Intermediate and Expert. Find out why random moves earn "Best":
+  a real bug (the played move compared with itself, the wrong seat or step replayed, a rating threshold in the wrong units), or a judge that is
+  too coarse (for example it only looks at "N away", so most discards tie), or a tolerance that is too wide. Say which in your report, with numbers.
+- Fix the cause. Requirements after the fix:
+  - A random player must score clearly below Beginner (aim: average under 45, and under about a quarter of its decisions rated "Best").
+    Expert stays high, Intermediate and Beginner keep their order. The calibration test must fail if random ever rates above Beginner.
+  - "Best" must mean the choice mattered and the player found it. When several moves are honestly equivalent, do not hand out a star: show a
+    neutral rating (for example "Fine: no real difference") that neither raises nor lowers the score much, so the score is driven by decisions that mattered.
+  - The judge has to separate moves that the "N away" count cannot: tiles still live, how many hands a tile serves, hand value, keeping
+    flexibility early, jokers, pairs that cannot use jokers, safety late in the game. Throwing a joker or breaking a made group must never be "Best".
+  - Random Charleston passes and random calls (calling a group that fits no hand, passing a call that wins) must be rated as the mistakes they are.
+- Keep analysis fast on a phone (about 1 s for a game, no long pauses). Re-run e2e/review.mjs. Put the before/after table in your report.

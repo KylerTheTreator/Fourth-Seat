@@ -58,8 +58,8 @@
 .is-card .tbl-option { gap: 4px; min-height: 48px; padding: 5px 4px; }
 .is-card .tbl-options + .tbl-prompt-note:not(.is-warn) { display: none; }
 
-/* Toasts: at the foot of the card, clear of its buttons. */
-@media (orientation: portrait) { .tbl-screen:has(.tbl-card) .ui-toaster { top: auto; bottom: calc(min(38vw, 160px) + 146px); } }
+/* Toasts: at the foot of the card, clear of its buttons. (The class twice: stronger than the places table.css gives them.) */
+@media (orientation: portrait) { .tbl-screen:has(.tbl-card.tbl-card) .ui-toaster { top: auto; bottom: calc(min(38vw, 160px) + 146px); } }
 
 @media (orientation: landscape) and (max-height: 560px) {
   /* Beside the menu, the player to the right and the action buttons, which keep their column. */
@@ -71,6 +71,7 @@
   .tbl-charleston > .tbl-card { grid-area: 1 / 1 / plan-end / plan-end; left: var(--side-l); bottom: 44px; }
   .is-card :is(.tbl-hud, .tbl-side.is-right) { visibility: visible; }
   .is-card .tbl-mine { min-height: 44px; }
+  .tbl-screen:has(.tbl-card.tbl-card) .ui-toaster { top: auto; right: 0; bottom: 150px; width: auto; padding: 0 200px 0 10px; }
   .tbl-charleston .tbl-mine { grid-area: 1 / 1 / plan-end / plan-end; align-self: end; height: 44px; padding: 0 8px 0 var(--side-l); }
   /* A call has its buttons in a tall stack; prompt and card share the height beside it. */
   .tbl-board.is-call > .tbl-card { grid-row-end: mine-end; right: 316px; bottom: 9px; }

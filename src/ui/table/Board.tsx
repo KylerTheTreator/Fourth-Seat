@@ -68,7 +68,7 @@ export interface BoardProps {
 
 /** The table from the deal to the last discard. Without a private view it is the public screen of pass-and-play. */
 export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
-  const { client, snapshot, me, passAndPlay, act, ask, openSheet, cardOpen, suggested } = useTable();
+  const { client, snapshot, me, passAndPlay, act, ask, openSheet, cardOpen, suggested, advice } = useTable();
   const { view, table } = snapshot;
   const [selected, setSelected] = useState<TileId | null>(null);
   const [hovering, setHovering] = useState<TileId | null>(null);
@@ -90,7 +90,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const swapCount = swaps.length + (blanks?.blanks.length ? 1 : 0);
   const strict = table.rules.mahjongMode === 'strict';
   const lifted = selected !== null && view?.rack.includes(selected) ? selected : null;
-  const status = describeStatus(snapshot);
+  const status = describeStatus(snapshot, advice);
   useReportSelection(call ? [...call.picked] : lifted !== null ? [lifted] : []);
   const mine = table.seats[me];
   const self = playerAt(snapshot, me);

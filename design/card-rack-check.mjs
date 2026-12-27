@@ -1,4 +1,4 @@
-// The card open above the player's own tiles: checks and screenshots.  node design/card-rack-check.mjs <dev-server-url> [layout|live|lesson]
+// The card open above the player's own tiles: checks and screenshots.  node design/card-rack-check.mjs <dev-server-url> [layout|live|app|lesson]
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5188';
 const only = process.argv[3];
@@ -207,29 +207,55 @@ try {
     check('the next player starts with the card closed', (await two.locator('.tbl-card').count()) === 0 && (await two.evaluate(() => window.__leaks)) === 0);
     await two.context().close();
   }
+  if (!only || only === 'app') {
+    // The real app, with its shell around the table: pins, reload, the menu's way to the card, and the result.
+    for (const [w, h] of [[360, 640], [390, 844], [844, 390]]) {
+      const page = await open('/#/new', w, h);
+      await page.getByRole('button', { name: 'Deal the tiles' }).click();
+      await page.locator('[data-anchor="rack"]').waitFor();
+      await cardButton(page).tap();
+      for (const n of [4, 9]) await page.locator('.cv-section .cv-pin').nth(n).tap();
+      await page.locator('.tbl-card .ui-sheet-body').evaluate((b) => b.scrollTo(0, 0));
+      await settle(page);
+      await verify(page, `app ${w}x${h}`, 3);
+      await shot(page, `app-${w}x${h}`);
+      await page.locator('[data-anchor="sort"]').tap();
+      const toast = await page.locator('.ui-toast').first().boundingBox();
+      const panel = await page.locator('.tbl-card').boundingBox();
+      check('a message is small, and clear of the filters and the rack', toast.height < 70 && toast.y > 60 && toast.y + toast.height <= panel.y + panel.height, JSON.stringify(toast));
+      await cardButton(page).tap();
+      check('the Card button closes it too', (await page.locator('.tbl-card').count()) === 0);
+      await page.getByRole('button', { name: 'Menu' }).tap();
+      await page.locator('.ui-row', { hasText: 'The card' }).tap();
+      await settle(page);
+      check('the menu opens the same card, and the game goes on', (await page.locator('.tbl-card .cv-pins .cv-pin').count()) === 2 && (await page.locator('dialog[open]').count()) === 0);
+      await page.context().close();
+    }
+  }
   if (!only || only === 'lesson') {
     for (const [w, h] of [[360, 640], [844, 390]]) {
       const page = await open('/#/learn', w, h);
       await page.evaluate(() => localStorage.setItem('amj.tutorial.v1', JSON.stringify({ version: 1, done: ['tiles', 'card', 'goal', 'charleston'], resume: { lesson: 'turns', step: 0 } })));
       await page.goto(`${base}/#/learn/turns`);
       await page.reload();
-      for (let i = 0; i < 40; i++) {
-        if (await page.locator('.tut-text', { hasText: 'opens the card at any time' }).count()) break;
-        for (const name of ['Next', 'Show me']) {
-          const b = page.locator('.tut-actions').getByRole('button', { name, exact: true });
-          if ((await b.count()) && (await b.isEnabled())) await b.tap().catch(() => {});
+      const at = page.locator('.tut-text', { hasText: 'opens the card at any time' });
+      for (let i = 0; i < 40 && !(await at.count()); i++) {
+        const next = page.locator('.tut-actions').getByRole('button', { name: 'Next', exact: true });
+        if ((await next.count()) && (await next.isEnabled())) await next.tap();
+        else if (await page.locator('.tut-your-turn').count()) {
+          const ring = await page.locator('.tut-ring-act').first().boundingBox();
+          if (ring) await page.touchscreen.tap(ring.x + ring.width / 2, ring.y + ring.height / 2);
         }
-        if (await page.locator('.tut-your-turn').count()) await page.locator('.tut-ring-act').first().boundingBox().then((b) => b && page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2)).catch(() => {});
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(500);
       }
-      if (!(await page.locator('.tut-text', { hasText: 'opens the card at any time' }).count())) await page.screenshot({ path: 'design/shots/e2e/lesson-debug.png' });
       await cardButton(page).tap();
       await settle(page);
       await verify(page, `lesson ${w}x${h}`, 1);
       check('the lesson waits behind the card', !(await page.locator('.tut-bubble').isVisible()));
       await shot(page, `lesson-${w}x${h}`);
+      await page.locator('[data-anchor="sort"]').tap();
       await page.getByRole('button', { name: 'Close the card' }).tap();
-      check('and goes on when it is closed', await page.locator('.tut-bubble').isVisible(), await page.locator('.tut-text').innerText());
+      check('and goes on when it is closed', /Drag/.test(await page.locator('.tut-text').innerText()), await page.locator('.tut-text').innerText());
       await page.context().close();
     }
   }

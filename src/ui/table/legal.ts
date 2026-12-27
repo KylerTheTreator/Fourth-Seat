@@ -78,6 +78,16 @@ export function claimRisk(option: ExposureOption, tiles: readonly TileId[]): 'no
   return tiles.filter((id) => kindOf(id) === 'J').length < option.jokers ? 'jokers' : null;
 }
 
+/**
+ * The option made up the obvious way, real tiles first and jokers for the rest, whatever the card says. The engine's own
+ * pick keeps the hand alive where it can, which is advice.
+ */
+export function plainMix(option: ExposureOption, rack: readonly TileId[]): ExposureOption {
+  const real = rack.filter((id) => kindOf(id) === option.kind);
+  const tiles = [...real, ...rack.filter((id) => kindOf(id) === 'J')].slice(0, option.size - 1);
+  return { ...option, tiles, jokers: tiles.filter((id) => kindOf(id) === 'J').length };
+}
+
 /** Rack tiles that may join an exposure of the current discard. */
 export function claimableTiles(options: readonly ExposureOption[], rack: readonly TileId[]): TileId[] {
   if (options.length === 0) return [];

@@ -151,12 +151,16 @@ function TableStage({ runner, state }: StageProps) {
   const [cardMarks, setCardMarks] = useState(true);
   const hints = useMemo<HintsControl>(() => ({ allowed: true, request: async () => true, cardMarks, setCardMarks }), [cardMarks]);
 
+  /** While the card is open the lesson waits and the rack is free to play with; the script still refuses a wrong move. */
+  const lookingAtCard = () => stage.current?.querySelector('.tbl-card') != null;
   // Taps are judged before the table sees them: a refused one never reaches it.
   const onPointerDown = (event: PointerEvent) => {
+    if (lookingAtCard()) return;
     const tap = readTap(event.target);
     if (tap && !runner.allows(tap)) event.stopPropagation();
   };
   const onClick = (event: MouseEvent) => {
+    if (lookingAtCard()) return;
     const tap = readTap(event.target);
     if (tap && !runner.tap(tap)) {
       event.stopPropagation();
