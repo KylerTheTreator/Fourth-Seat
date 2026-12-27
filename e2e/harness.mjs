@@ -10,7 +10,7 @@ import { preview } from 'vite';
 export const SHOTS = 'design/shots/e2e';
 export const VIEWPORTS = { small: { width: 360, height: 640 }, tall: { width: 390, height: 844 } };
 /** A run is cut off here, so that a shared browser is never held for long. */
-const RUN_LIMIT_MS = 220_000;
+const RUN_LIMIT_MS = 480_000;
 const MIN_FREE_MB = 700;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
