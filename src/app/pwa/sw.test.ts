@@ -30,7 +30,8 @@ function load(cacheNames: string[] = [], page = '<script src="./assets/a.js"></s
   const run = async (type: string, extra: object = {}) => {
     let result: Promise<unknown> | undefined;
     const set = (p: Promise<unknown>) => (result = p);
-    handlers[type]!({ waitUntil: set, respondWith: set, ...extra });
+    // For a fetch the answer counts, not what is stored on the side.
+    handlers[type]!({ waitUntil: type === 'fetch' ? () => {} : set, respondWith: set, ...extra });
     return result;
   };
   const get = (url: string, mode = 'cors', method = 'GET') => run('fetch', { request: { url, mode, method } });
@@ -69,6 +70,17 @@ describe('service worker', () => {
     expect(await sw.get(`${SCOPE}notes.txt`, 'navigate')).toBe('network');
     expect(await sw.get('https://elsewhere.test/x')).toBeUndefined();
     expect(await sw.get(SCOPE, 'cors', 'POST')).toBeUndefined();
+  });
+  it('keeps the music from its first use on, and nothing else', async () => {
+    const sw = load();
+    const copy = {};
+    const response = { status: 200, clone: () => copy };
+    sw.network.mockResolvedValue(response as never);
+    expect(await sw.get(`${SCOPE}assets/music-abc123.mp3`)).toBe(response);
+    expect(sw.cache.put).toHaveBeenCalledTimes(1);
+    expect(sw.cache.put.mock.calls[0]![1]).toBe(copy);
+    await sw.get(`${SCOPE}notes.txt`);
+    expect(sw.cache.put).toHaveBeenCalledTimes(1);
   });
   it('waits to be told before taking over', async () => {
     const sw = load();

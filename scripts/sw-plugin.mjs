@@ -1,7 +1,10 @@
-// Vite plugin: writes dist/sw.js from a template, precaching every built and public file.
+// Vite plugin: writes dist/sw.js from a template, precaching every built and public file except the optional music.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+/** Most players never turn the music on, so the worker keeps it only once it has been played. */
+const ON_DEMAND = /^assets\/music-[^/]+\.mp3$/;
 
 /** Files under `dir` as '/'-separated relative paths, dotfiles left out. */
 function listFiles(dir, prefix = '') {
@@ -25,7 +28,7 @@ export function serviceWorker({ template, publicDir }) {
       for (const [name, item] of Object.entries(bundle).sort(([a], [b]) => a.localeCompare(b))) {
         if (name.endsWith('.map')) continue;
         hash.update(name).update(item.type === 'chunk' ? item.code : item.source);
-        if (name !== 'index.html') files.push(`./${name}`);
+        if (name !== 'index.html' && !ON_DEMAND.test(name)) files.push(`./${name}`);
       }
       for (const name of listFiles(publicDir).sort()) {
         hash.update(name).update(readFileSync(join(publicDir, name)));

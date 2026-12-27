@@ -176,8 +176,41 @@ describe('soundFor', () => {
   const update = (snapshot: TableSnapshot, ...bodies: object[]) => ({ seat: null, recap: false, events: bodies.map(event), snapshot });
   it('picks the most telling sound', () => {
     expect(soundFor(update(FIXTURES.call(), { type: 'discarded', seat: 1, tile: 5 }))).toBe('call');
-    expect(soundFor(update(FIXTURES['call-wait'](), { type: 'discarded', seat: 1, tile: 5 }))).toBe('discard');
-    expect(soundFor(update(FIXTURES.turn(), { type: 'drew', seat: 1, tile: null }))).toBeNull();
+    expect(soundFor(update(FIXTURES['call-wait'](), { type: 'discarded', seat: 1, tile: 5 }))).toBe('discardOther');
     expect(soundFor(update(FIXTURES.turn()))).toBeNull();
+  });
+  it('has a sound for everything that happens at the table', () => {
+    const turn = FIXTURES.turn();
+    const me = turn.view!.seat;
+    const other = ((me + 1) % 4) as Seat;
+    const sound = (...bodies: object[]) => soundFor(update(turn, ...bodies));
+    expect(sound({ type: 'discarded', seat: me, tile: 5 })).toBe('discard');
+    expect(sound({ type: 'discarded', seat: other, tile: 5 })).toBe('discardOther');
+    expect(sound({ type: 'drew', seat: me, tile: 5 })).toBe('yourTurn');
+    expect(sound({ type: 'drew', seat: other, tile: null })).toBe('draw');
+    expect(sound({ type: 'exposed', seat: other })).toBe('expose');
+    expect(sound({ type: 'charlestonPassed' })).toBe('pass');
+    expect(sound({ type: 'courtesyPassed' })).toBe('pass');
+    expect(sound({ type: 'jokerExchanged' })).toBe('swap');
+    expect(sound({ type: 'blankExchanged' })).toBe('swap');
+    expect(sound({ type: 'handDead', seat: other })).toBe('end');
+    expect(sound({ type: 'gameOver', result: { type: 'mahjong' } })).toBe('mahjong');
+    expect(sound({ type: 'gameOver', result: { type: 'wall' } })).toBe('end');
+    expect(sound({ type: 'dealt' }, { type: 'submitted', seat: other })).toBeNull();
+  });
+  it('gives the end of the game priority over the tile that ended it', () => {
+    const { turn } = FIXTURES;
+    expect(soundFor(update(turn(), { type: 'discarded', seat: 1, tile: 5 }, { type: 'gameOver', result: { type: 'mahjong' } }))).toBe('mahjong');
+    expect(soundFor(update(turn(), { type: 'exposed', seat: 1 }, { type: 'discarded', seat: 1, tile: 5 }))).toBe('expose');
+  });
+  it('stays quiet about draws at instant speed', () => {
+    const turn = { ...FIXTURES.turn(), speed: 'instant' as const };
+    const other = ((turn.view!.seat + 1) % 4) as Seat;
+    expect(soundFor(update(turn, { type: 'drew', seat: other, tile: null }))).toBeNull();
+  });
+  it('gives a discard its full sound while the phone changes hands', () => {
+    const handoff = FIXTURES.handoff();
+    const human = handoff.players.find((player) => player.kind === 'human')!;
+    expect(soundFor(update(handoff, { type: 'discarded', seat: human.seat, tile: 5 }))).toBe('discard');
   });
 });

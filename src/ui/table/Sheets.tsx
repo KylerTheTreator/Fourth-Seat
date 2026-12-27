@@ -6,8 +6,9 @@ import type { Seat, TileId, TileKind } from '../../core';
 import type { SeatView } from '../../engine/types';
 import type { GameSpeed, TableSnapshot } from '../../session/types';
 import { updateSettings, useSettings } from '../../shared';
-import type { Settings } from '../../shared';
+import type { Settings, SoundVolume } from '../../shared';
 import { CardView } from '../cardview/CardView';
+import { VOLUMES, changeVolume } from '../feedback';
 import { closestHands, countTip, getPins, pinOwner, setPins, togglePin, usePins, wantsTip } from '../cardview/pins';
 import { useHints } from '../hintsContract';
 import { Button, Icon, ListRow, SegmentedControl, Sheet, Toggle } from '../kit';
@@ -109,7 +110,14 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
       </div>
       <Toggle label="Large tiles" hint="Bigger tiles with bold numbers" checked={settings.largeTiles} onChange={(largeTiles) => updateSettings({ largeTiles })} />
       <Toggle label="Corner labels" hint="Small numbers and letters on tiles" checked={settings.tileLabels} onChange={(tileLabels) => updateSettings({ tileLabels })} />
-      <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
+      <div className="tbl-setting">
+        <b>Sound effects</b>
+        <SegmentedControl<SoundVolume> label="Sound effects" value={settings.soundVolume} onChange={(soundVolume) => changeVolume({ soundVolume })} options={VOLUMES} />
+      </div>
+      <div className="tbl-setting">
+        <b>Music</b>
+        <SegmentedControl<SoundVolume> label="Music" value={settings.musicVolume} onChange={(musicVolume) => changeVolume({ musicVolume })} options={VOLUMES} />
+      </div>
       <Toggle label="Vibration" checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
       <Toggle label="Turn off animation" checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })} />
     </Sheet>

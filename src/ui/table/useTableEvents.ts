@@ -6,7 +6,7 @@ import { playSound, vibrate } from '../feedback';
 import type { SoundName } from '../feedback';
 import { toast } from '../kit';
 import { describeEvent, describeLostClaim, isToastWorthy, seatNames } from './describe';
-import { legalOf } from './legal';
+import { isPassAndPlay, legalOf, playerAt } from './legal';
 
 export interface LogLine {
   seq: number;
@@ -36,6 +36,7 @@ const RECAP_LINES = 6;
 export function soundFor(update: TableUpdate): SoundName | null {
   const { events, snapshot } = update;
   const has = (type: GameEvent['type']) => events.some((event) => event.type === type);
+  const me = snapshot.view?.seat;
   const end = events.find((event) => event.type === 'gameOver');
   if (end) return end.result.type === 'mahjong' ? 'mahjong' : 'end';
   if (snapshot.view && has('discarded') && legalOf(snapshot.view, 'claim')) return 'call';
@@ -43,8 +44,15 @@ export function soundFor(update: TableUpdate): SoundName | null {
   if (has('exposed')) return 'expose';
   if (has('jokerExchanged') || has('blankExchanged')) return 'swap';
   if (has('charlestonPassed') || has('courtesyPassed')) return 'pass';
-  if (has('discarded')) return 'discard';
-  if (events.some((event) => event.type === 'drew' && event.seat === snapshot.view?.seat)) return 'draw';
+  const discard = events.find((event) => event.type === 'discarded');
+  if (discard) {
+    // Pass-and-play: whoever holds the phone put the tile down, even if the table is already the public one.
+    const mine = discard.seat === me || (isPassAndPlay(snapshot) && playerAt(snapshot, discard.seat).kind === 'human');
+    return mine ? 'discard' : 'discardOther';
+  }
+  if (events.some((event) => event.type === 'drew' && event.seat === me)) return 'yourTurn';
+  // At instant speed a round of the bots takes no time, and their ticks would only rattle.
+  if (has('drew') && snapshot.speed !== 'instant') return 'draw';
   return null;
 }
 

@@ -24,10 +24,16 @@ describe('routes', () => {
 describe('settings', () => {
   it('ignores bad stored values', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings({ sound: 'no', theme: 'pink', haptics: false, extra: 1 })).toEqual({
+    expect(parseSettings({ soundVolume: 'loud', musicVolume: true, theme: 'pink', haptics: false, extra: 1 })).toEqual({
       ...DEFAULT_SETTINGS,
       haptics: false,
     });
+  });
+  it('keeps sound off for whoever had switched it off', () => {
+    expect(parseSettings({ sound: false }).soundVolume).toBe('off');
+    expect(parseSettings({ sound: true }).soundVolume).toBe('normal');
+    expect(parseSettings({ sound: false, soundVolume: 'quiet' }).soundVolume).toBe('quiet');
+    expect(DEFAULT_SETTINGS.musicVolume).toBe('off');
   });
   it('waits for a lone player unless they chose a countdown, also with settings from before that switch', () => {
     const wait = (stored: unknown) => {

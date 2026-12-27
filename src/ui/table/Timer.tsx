@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { playSound } from '../feedback';
 import { plural } from './describe';
 
 const RADIUS = 22;
@@ -15,6 +16,10 @@ export function Timer({ endsAt, durationMs }: { endsAt: number; durationMs: numb
   const left = Math.max(0, endsAt - now);
   const share = durationMs > 0 ? Math.min(1, left / durationMs) : 0;
   const seconds = Math.ceil(left / 1000);
+  const closing = seconds >= 1 && seconds <= 3;
+  useEffect(() => {
+    if (closing) playSound('tick');
+  }, [closing, seconds]);
   return (
     <span className="tbl-timer ui-num" role="timer" aria-label={`${plural(seconds, 'second')} left`}>
       <svg viewBox="0 0 52 52" aria-hidden="true">
