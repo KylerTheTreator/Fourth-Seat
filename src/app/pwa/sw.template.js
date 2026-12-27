@@ -1,6 +1,6 @@
 /*
  * Offline-first service worker. scripts/sw-plugin.mjs fills in the two constants at build time and writes dist/sw.js.
- * Everything is precached; an update waits until the player accepts it (see register.ts).
+ * Everything is precached except the music, which is kept from its first use on; an update waits until the player accepts it (see register.ts).
  */
 const VERSION = '__VERSION__';
 const FILES = __PRECACHE__;
@@ -52,8 +52,14 @@ self.addEventListener('fetch', (event) => {
   // Routes are hashes, so the only page is the shell itself.
   const isShell = request.mode === 'navigate' && (path === '' || path === 'index.html');
   event.respondWith(
-    caches
-      .open(CACHE)
-      .then(async (cache) => (await cache.match(isShell ? scope : request, { ignoreVary: true })) ?? fetch(request)),
+    caches.open(CACHE).then(async (cache) => {
+      const kept = await cache.match(isShell ? scope : request, { ignoreVary: true });
+      if (kept) return kept;
+      const response = await fetch(request);
+      if (response.status === 200 && /^assets\/music-[^/]+\.mp3$/.test(path)) {
+        event.waitUntil(cache.put(request, response.clone()).catch(() => undefined));
+      }
+      return response;
+    }),
   );
 });

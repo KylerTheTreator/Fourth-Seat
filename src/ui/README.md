@@ -42,7 +42,7 @@ Older names still work: `--bg` `--accent` `--tap` `--font`. Attributes on `<html
 | `ScreenHeader` | title bar with back button and `actions`; includes the top safe area |
 | `Avatar` | `name`, `chair` (player index, picks the colour), `wind` |
 | `Icon` | names in `kit/Icon.tsx`; decorative, so always add text or a label |
-| `playSound(name)`, `vibrate(ms)` | synthesised; both obey the settings |
+| `playSound(name)`, `vibrate(ms)` | sound files rendered by `design/sounds`; both obey the settings |
 
 ## TableScreen
 

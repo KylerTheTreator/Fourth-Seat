@@ -8,3 +8,5 @@ coverage/
 CEO_MEMORY.md
 # Personal card files (for example a transcription of a card you own): never committed or published.
 private/
+# Local tools and SoundFonts for design/sounds (see its README): large, never committed.
+tools/

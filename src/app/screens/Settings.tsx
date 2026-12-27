@@ -3,7 +3,7 @@ import {
   STORAGE_KEYS, href, loadJson, removeKey, resetSettings, saveJson, updateSettings, useSettings,
 } from '../../shared';
 import type { Settings as SettingsData } from '../../shared';
-import { Button, ListRow, Tile, toast } from '../../ui';
+import { Button, ListRow, Tile, VOLUMES, changeVolume, toast } from '../../ui';
 import { useConfirm } from '../components/confirm';
 import { Segmented, Toggle } from '../components/controls';
 import { LinkRow, Section, TextField } from '../components/parts';
@@ -59,7 +59,7 @@ export function Settings() {
         />
       </Section>
 
-      <Section title="Feel">
+      <Section title="Feel" note="On an iPhone, silent mode also mutes the game.">
         <Segmented
           legend="Animation"
           value={settings.reducedMotion ? 'off' : settings.animationSpeed}
@@ -70,7 +70,18 @@ export function Settings() {
             )
           }
         />
-        <Toggle label="Sound" checked={settings.sound} onChange={(sound) => updateSettings({ sound })} />
+        <Segmented
+          legend="Sound effects"
+          value={settings.soundVolume}
+          options={VOLUMES}
+          onChange={(soundVolume) => changeVolume({ soundVolume })}
+        />
+        <Segmented
+          legend="Music"
+          value={settings.musicVolume}
+          options={VOLUMES}
+          onChange={(musicVolume) => changeVolume({ musicVolume })}
+        />
         <Toggle
           label="Vibration"
           hint="Where the phone supports it"
