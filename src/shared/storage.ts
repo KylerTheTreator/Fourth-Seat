@@ -14,6 +14,8 @@ export const STORAGE_KEYS = {
   tutorial: 'amj.tutorial.v1',
   /** Name and reconnect token (net). */
   net: 'amj.net.v1',
+  /** Hands pinned on the in-game card, for the last few games (ui/cardview). */
+  pins: 'amj.pins.v1',
 } as const;
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 

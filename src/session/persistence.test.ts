@@ -43,6 +43,17 @@ describe('save and resume', () => {
     expect(loadSavedSession()?.game.phase.type).toBe('turn');
   });
 
+  it('keeps the name of the game, which no other game has', async () => {
+    const first = await midGame();
+    const { gameId } = first.getSnapshot();
+    const saved = loadSavedSession()!;
+    first.dispose();
+    expect(gameId).toMatch(/^[0-9a-z]+$/);
+    expect(restoreSession(saved).getSnapshot().gameId).toBe(gameId);
+    expect(restoreSession({ ...saved, gameNumber: 2 }).getSnapshot().gameId).not.toBe(gameId);
+    expect(createSession(config({ seed: 'another' })).getSnapshot().gameId).not.toBe(gameId);
+  });
+
   it('gets the bots ready for the saved card, with the temper they had', async () => {
     const tempers = new Set<string | undefined>();
     bots.choose = (ctx) => (tempers.add(ctx.temper), fallbackAction(ctx.view));

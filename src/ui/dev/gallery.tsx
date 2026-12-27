@@ -3,13 +3,17 @@
  *   ?state=turn        one fixture        ?state=kit    the UI kit
  *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &house for every house rule)
  *   &theme=dark &legible &labels=off &motion=off &coach[=long] &open=menu|settings|rules|log|card|swap (opens that sheet)
+ *   &hints: hints already agreed to; without it the first one asks, with a stand-in for the app's question
  */
 import { StrictMode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../theme.css';
 import './gallery.css';
 import type { TableSnapshot } from '../../session/types';
 import { updateSettings } from '../../shared';
+import { HintsContext } from '../hintsContract';
+import { ConfirmDialog } from '../kit';
 import { TableScreen } from '../TableScreen';
 import { FIXTURES, FIXTURE_NAMES, recapEvents } from './fixtures';
 import type { FixtureName } from './fixtures';
@@ -60,6 +64,27 @@ function openSheetFromUrl(): void {
   });
 }
 
+/** Stand-in for the app's side of the hints contract. */
+function DemoHints({ children }: { children: ReactNode }) {
+  const [allowed, setAllowed] = useState(params.has('hints'));
+  const [cardMarks, setCardMarks] = useState(params.has('hints'));
+  const [answer, setAnswer] = useState<((yes: boolean) => void) | null>(null);
+  const reply = (yes: boolean) => {
+    if (yes) setAllowed(true);
+    answer?.(yes);
+    setAnswer(null);
+  };
+  const request = () => (allowed ? Promise.resolve(true) : new Promise<boolean>((resolve) => setAnswer(() => resolve)));
+  return (
+    <HintsContext.Provider value={{ allowed, request, cardMarks: allowed && cardMarks, setCardMarks }}>
+      {children}
+      <ConfirmDialog open={answer !== null} title="Turn on hints?" confirmLabel="Turn on" onConfirm={() => reply(true)} onCancel={() => reply(false)}>
+        <p>Gallery stand-in for the app's question.</p>
+      </ConfirmDialog>
+    </HintsContext.Provider>
+  );
+}
+
 function Demo({ state }: { state: FixtureName | 'live' }) {
   const [client] = useState(() =>
     state === 'live'
@@ -79,11 +104,13 @@ function Demo({ state }: { state: FixtureName | 'live' }) {
   }, [client, state]);
   Object.assign(window, { client });
   return (
-    <TableScreen
-      client={client}
-      onExit={() => (location.search = '')}
-      renderCoach={params.has('coach') ? (snapshot, onSuggest) => <DemoCoach snapshot={snapshot} onSuggest={onSuggest} /> : undefined}
-    />
+    <DemoHints>
+      <TableScreen
+        client={client}
+        onExit={() => (location.search = '')}
+        renderCoach={params.has('coach') ? (snapshot, onSuggest) => <DemoCoach snapshot={snapshot} onSuggest={onSuggest} /> : undefined}
+      />
+    </DemoHints>
   );
 }
 
