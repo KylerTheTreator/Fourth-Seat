@@ -3,7 +3,7 @@ import type { Verdict } from '../../bots';
 import { isJoker, kindName, kindOf } from '../../core';
 import type { Seat, TileId, TileKind } from '../../core';
 import type { LegalAction, SeatAction, SeatView } from '../../engine';
-import { a, list, nameOfPlan, nameOfWin } from '../tutorial/coach/advice';
+import { a, list, nameOfPlan as planName, nameOfWin as winName } from '../tutorial/coach/advice';
 import type { Threat } from '../tutorial/coach/read';
 import { NEVER, afterCall, afterSwap, nearHands, unseen, usersOf, without } from './position';
 import type { Outlook, Position } from './position';
@@ -14,6 +14,10 @@ export type Names = readonly [string, string, string, string];
 const GROUPS: Record<number, string> = { 3: 'Pung', 4: 'Kong', 5: 'Quint', 6: 'Sextet' };
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const few = (n: number): string => COUNT[n] ?? String(n);
+/** A hand's name stays on one line. */
+const whole = (name: string): string => name.replace(/ /g, '\u00a0');
+const nameOfPlan = (...args: Parameters<typeof planName>): string => whole(planName(...args));
+const nameOfWin = (...args: Parameters<typeof winName>): string => whole(winName(...args));
 export const nameOf = (tile: TileId): string => kindName(kindOf(tile));
 /** 'East and two 8 Dots'. */
 export function names(tiles: readonly TileId[]): string {

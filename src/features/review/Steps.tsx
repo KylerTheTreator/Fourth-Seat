@@ -39,7 +39,7 @@ export function Steps({ review, at, onMove, onSummary }: { review: Review; at: n
       </main>
       <footer className="rev-dock is-steps">
         <Button variant="quiet" disabled={at === 0} onClick={() => onMove(at - 1)}>
-          Back
+          Previous
         </Button>
         <Button variant="plain" disabled={nextWeak < 0} onClick={() => onMove(nextWeak)}>
           Next mistake
@@ -110,7 +110,7 @@ function Rack({ move }: { move: ReviewMove }) {
   const hintFor = (id: TileId): string | undefined =>
     [mine.includes(id) && 'your move', best.includes(id) && 'the better move'].filter(Boolean).join(', ') || undefined;
   return (
-    <section className={`rev-rack is-${move.rating}`} aria-label="Your tiles at that moment">
+    <section className={`rev-rack${weak(move) ? ' is-weak' : ''}`} aria-label="Your tiles at that moment">
       {offered !== null && (
         <div className="rev-offer">
           <Tile kind={kindOf(offered)} id={offered} />
@@ -119,7 +119,10 @@ function Rack({ move }: { move: ReviewMove }) {
       )}
       <div className="rev-rack-tiles">
         {view.rack.map((id) => (
-          <Tile key={id} kind={kindOf(id)} id={id} highlighted={best.includes(id)} hint={hintFor(id)} className={mine.includes(id) ? 'rev-mine' : undefined} />
+          <span key={id} className="rev-tile">
+            <Tile kind={kindOf(id)} id={id} highlighted={best.includes(id)} hint={hintFor(id)} className={mine.includes(id) ? 'rev-mine' : undefined} />
+            {mine.includes(id) ? <RatingMark rating={move.rating} /> : best.includes(id) && <RatingMark rating="best" />}
+          </span>
         ))}
       </div>
       {exposures.length > 0 && (
@@ -132,8 +135,14 @@ function Rack({ move }: { move: ReviewMove }) {
       )}
       {best.length > 0 && (
         <p className="rev-legend">
-          {mine.length > 0 && <span className="is-mine">Your move</span>}
-          <span className="is-better">Better</span>
+          {mine.length > 0 && (
+            <span>
+              <RatingMark rating={move.rating} /> Your move
+            </span>
+          )}
+          <span>
+            <RatingMark rating="best" /> Better
+          </span>
         </p>
       )}
       {move.target && (
