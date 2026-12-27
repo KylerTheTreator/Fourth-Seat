@@ -1,0 +1,43 @@
+Game 6
+======
+
+Card: Practice Card. Four players, called by their seat. Everything here could be seen by anybody at the table.
+Tiles: 1B-9B bams, C cracks, D dots, N E W S winds, RD GD WD dragons, F flower, J joker. (1.5 s) = pause before the move.
+
+CHARLESTON
+Round 1, right: everybody passes three.
+Round 1, across: everybody passes three.
+Round 1, left: everybody passes three (West 1 unseen).
+Everybody wants a second round.
+Round 2, left: everybody passes three.
+Round 2, across: everybody passes three.
+Round 2, right: everybody passes three.
+Courtesy: East and West swap 2, South and North swap 3.
+
+PLAY (number = tiles left in the wall)
+99  East  throws E  (1.5 s)
+98  South draws, throws 9B  (1.5 s)
+97  West  draws, throws 4D  (1.5 s)
+96  North draws, throws S  (1.5 s)
+95  East  draws, throws 9C  (1.5 s)
+94  South draws, throws 7C  (1.5 s)
+93  West  draws, throws GD  (1.5 s)
+92  North draws, throws 6D  (1.5 s)
+91  East  draws, throws E  (1.5 s)
+90  South draws, throws 9C  (1.5 s)
+89  West  draws, throws W  (1.5 s)
+88  North draws, throws 5D  (1.5 s)
+87  East  draws, throws 4B  (1.5 s)
+86  South draws, throws 9B  (1.5 s)
+85  West  draws, throws 9D  (1.5 s)
+84  North draws, throws 6C  (1.5 s)
+83  East  draws, throws E  (1.5 s)
+82  South draws, throws 9D  (1.5 s)
+
+MAHJONG by West, self-drawn: 1111 11 1111 NNNN, 30 points.
+
+HANDS AT THE END (shown groups in brackets)
+East  5B 5B 5B 6B 9B 3C 5C 6C 6C 6C 4D 6D 7D
+South 4B 6B 6B 4C 5C 5C 8C 5D 7D 7D 9D F J
+West  8B 8B 8C 8C 8D 8D 8D N N N N J J J
+North 1B 2B 2B 3B 4B 1D 2D WD WD F F F J

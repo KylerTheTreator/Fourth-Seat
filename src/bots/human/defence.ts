@@ -10,7 +10,9 @@ import type { Mind } from './plan';
 export interface Fear {
   /** By kind index: how likely the tile gives somebody the game, 0..1. */
   danger: Float64Array;
-  /** The same for the player who seems closest to winning, whatever the tile. */
+  /** By kind index: how sure it is that somebody needs the tile, where shown groups leave only a hand or two. 0..1. */
+  read: Float64Array;
+  /** How likely the player who seems closest to winning waits for the last tile. */
   threat: number;
 }
 
@@ -19,15 +21,21 @@ const FLOWER = kindIndex('F');
 const NEARLY_GONE = 3;
 /** Tiles thrown this recently, and let go by everybody, are safe to follow. */
 const RECENT = 6;
+/** Hands left from which a player counts as read, and how likely it still misses a kind of tile that its hand has. */
+const READ = 2;
+const STILL_MISSING = 0.6;
+/** Hands this much less likely than the likeliest one do not come to mind. */
+const UNLIKELY = 0.2;
 /** From here on a strong player is careful even with those who show nothing. */
 const MIDDLE = 65;
 
-export const CALM: Fear = { danger: new Float64Array(KIND_COUNT), threat: 0 };
+export const CALM: Fear = { danger: new Float64Array(KIND_COUNT), read: new Float64Array(KIND_COUNT), threat: 0 };
 
 export function lookAround(mind: Mind): Fear {
   const { view, level, memory, persona } = mind;
   if (level.fears === Infinity) return CALM;
   const danger = new Float64Array(KIND_COUNT);
+  const read = new Float64Array(KIND_COUNT);
   let threat = 0;
   const hot = level.fears <= 1 && view.wallCount < MIDDLE ? popular(mind.card) : null;
   for (const seat of SEATS) {
@@ -45,12 +53,13 @@ export function lookAround(mind: Mind): Fear {
       if (passedUp.has(k)) continue;
       const seenOf = inSight(mind, k);
       // Nothing to go by but the card: a tile many hands want, and of which few have been seen, is the one to worry about.
-      const wanted = waits ? waits[k] : hot ? hot[k] * (1 - seenOf / (k === FLOWER ? 8 : 4)) : 0;
+      const wanted = waits ? waits.wanted[k] : hot ? hot[k] * (1 - seenOf / (k === FLOWER ? 8 : 4)) : 0;
       const sight = seenOf >= NEARLY_GONE && k !== FLOWER ? 0.3 : 1;
       danger[k] = Math.max(danger[k], near * wanted * sight);
+      if (waits?.read) read[k] = Math.max(read[k], waits.sure[k] * sight);
     }
   }
-  return { danger, threat };
+  return { danger, read, threat };
 }
 
 /** How likely a player showing this much waits for the last tile. */
@@ -97,27 +106,51 @@ function letGo({ view, level }: Mind, seat: Seat): Set<number> {
   return out;
 }
 
-/** By kind index: how likely the player needs the tile, if it is making one of the hands that fit its groups best. */
-function guess({ view, card, level, knowledge }: Mind, seat: Seat): Float64Array | null {
+interface Guess {
+  /** By kind index: how likely this is the tile it waits for. */
+  wanted: Float64Array;
+  /** By kind index: how likely the tile belongs to its hand. */
+  sure: Float64Array;
+  /** Its groups fit so few hands that anybody can look them up. */
+  read: boolean;
+}
+
+/** What the player needs, if it is making one of the hands that fit its groups best. */
+function guess({ view, card, level, knowledge }: Mind, seat: Seat): Guess | null {
   const plans = plansFor(card, view.seats[seat].exposures.map(shape));
   const thrown = new Set(view.discards.filter((d) => d.by === seat && d.claimedBy === null).map((d) => kindAt(d.tile)));
   const weights = new Float64Array(plans.count);
   const lines = new Float64Array(plans.hands.length);
+  const best = new Float64Array(plans.hands.length);
   for (let p = 0; p < plans.count; p++) {
+    const h = plans.hand[p];
     weights[p] = plausible(plans, p, knowledge.live, thrown);
-    lines[plans.hand[p]] += weights[p];
+    lines[h] += weights[p];
+    best[h] = Math.max(best[h], weights[p]);
   }
+  const top = Math.max(...best);
+  const read = best.filter((w) => w > 0 && w >= UNLIKELY * top).length <= READ;
   const likely = [...lines.keys()].filter((h) => lines[h] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, level.guesses);
   const waits = new Float64Array(KIND_COUNT);
+  const sure = new Float64Array(KIND_COUNT);
   let total = 0;
   for (let p = 0; p < plans.count; p++) {
     if (weights[p] === 0 || !likely.includes(plans.hand[p])) continue;
     total += weights[p];
     let size = 0;
     for (let e = plans.start[p]; e < plans.start[p + 1]; e++) size += plans.low[e] + plans.high[e];
-    for (let e = plans.start[p]; e < plans.start[p + 1]; e++) waits[plans.kind[e]] += (weights[p] * (1.3 * plans.low[e] + plans.high[e])) / size;
+    for (let e = plans.start[p]; e < plans.start[p + 1]; e++) {
+      const k = plans.kind[e];
+      waits[k] += (weights[p] * (1.3 * plans.low[e] + plans.high[e])) / size;
+      sure[k] += weights[p];
+    }
   }
-  return total === 0 ? null : waits.map((w) => w / total);
+  if (total === 0) return null;
+  for (let k = 0; k < KIND_COUNT; k++) {
+    sure[k] /= total;
+    waits[k] = read ? Math.max(waits[k] / total, STILL_MISSING * sure[k]) : waits[k] / total;
+  }
+  return { wanted: waits, sure, read };
 }
 
 /** Could they be making this? Not if the tiles are gone, and hardly if they threw some of it away. */

@@ -30,7 +30,7 @@ export function transcript(title: string, seed: string, chairs: readonly Chair[]
     return s === undefined ? '' : `  (${s.toFixed(1)} s)`;
   };
   let playing = false;
-  let wall = 0;
+  let wall = 99;
   let drew = '';
   for (const e of state.log) {
     switch (e.type) {
@@ -55,7 +55,7 @@ export function transcript(title: string, seed: string, chairs: readonly Chair[]
       case 'discarded':
         if (!playing) lines.push('', 'PLAY (number = tiles left in the wall)');
         playing = true;
-        lines.push(`${String(wall || 99).padStart(2)}  ${who(e.seat).padEnd(5)} ${drew}throws ${kindOf(e.tile)}${pause(e.seq)}`);
+        lines.push(`${String(wall).padStart(2)}  ${who(e.seat).padEnd(5)} ${drew}throws ${kindOf(e.tile)}${pause(e.seq)}`);
         drew = '';
         break;
       case 'exposed':

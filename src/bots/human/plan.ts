@@ -80,6 +80,8 @@ const CONCEALED = 0.7;
 /** The last copy is not one to count on; a copy that is gone needs a joker. */
 const LAST_COPY = 0.5;
 const GONE = 0.4;
+/** Everybody looks at the jokers first: a hand that cannot take one seems this much further away. */
+const IDLE_JOKER = 0.9;
 
 /** Every hand that can still be made, the most promising first. `have` may be another rack than the one held. */
 export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Array = mind.knowledge.have): Line[] {
@@ -120,9 +122,8 @@ export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Arra
       feel += level.weighsShape * (extra - EASY_GROUP * Math.min(open, missingHigh - jokers));
       feel += GONE * Math.max(0, gone - jokers);
     }
+    feel += IDLE_JOKER * (have[JOKER] - jokers);
     const h = hand[p];
-    // A common beginner's error: jokers will do for the pairs too.
-    if (persona.jokersInPairs && !level.weighsShape) feel -= 0.7 * Math.min(have[JOKER] - jokers, missingLow);
     const known = best[h];
     if (!known || feel < known.feel) best[h] = { hand: h, id: hands[h].id, away, feel, version: p };
   }
@@ -130,7 +131,7 @@ export function readLines(mind: Mind, plans: Plans = mind.plans, have: Uint8Arra
   for (const line of best) {
     if (!line) continue;
     const { section, value, concealed } = hands[line.hand];
-    line.feel -= level.greed * (value / 25) + persona.likes(section);
+    line.feel -= level.greed * (level.whim > 0 ? persona.greed : 1) * (value / 25) + level.taste * persona.likes(section) + level.whim * persona.likes(line.id);
     if (concealed) line.feel += level.weighsShape * CONCEALED;
     if (!persona.knows(section)) line.feel += level.unfamiliar;
     lines.push(line);
