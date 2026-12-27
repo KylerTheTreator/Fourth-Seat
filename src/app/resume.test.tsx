@@ -49,7 +49,7 @@ describe('resume', () => {
   it.each(['charleston', 'courtesy', 'turn', 'gameOver'])('continues an intact %s', (phase) => {
     store.set(KEY, saves.get(phase)!);
     expect(game.resumeSummary()).not.toBeNull();
-    expect(game.resumeGame(false)).toEqual({ ok: true });
+    expect(game.resumeGame()).toEqual({ ok: true });
     game.getActiveGame()!.start();
     const client = game.getActiveGame()!.client;
     expect(renderToStaticMarkup(<TableScreen client={client} onExit={() => {}} />)).not.toBe('');
@@ -73,7 +73,7 @@ describe('resume', () => {
     expect(game.resumeSummary()).toBeNull();
     expect(store.has(KEY)).toBe(false);
     expect(game.getNotice()).toBe(game.SAVE_DISCARDED);
-    expect(game.resumeGame(false)).toEqual({ ok: false, message: game.SAVE_DISCARDED });
+    expect(game.resumeGame()).toEqual({ ok: false, message: game.SAVE_DISCARDED });
   });
 
   it('says nothing when there is no save', () => {

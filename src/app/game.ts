@@ -12,11 +12,13 @@ import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSe
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
 import { toast } from '../ui/kit';
+import { createGameHints, loadGameHints } from './hints';
+import type { GameHints } from './hints';
 
 export interface ActiveGame {
   client: TableClient;
-  /** Show coach hints at this table. */
-  coach: boolean;
+  /** Who has used hints in the game being played. */
+  hints: GameHints;
   /** The record of one of its games, for the review; null online, where no records are kept. */
   replayId(gameNumber: number): string | null;
   /** Deal or continue. Call after the table has mounted; later calls do nothing. */
@@ -73,7 +75,7 @@ function handLabel(card: Card, handId: string): string | null {
 }
 
 /** Record each game that finishes from now on. `recorded` = games already counted. */
-function trackStats(client: TableClient, sessionId: string, recorded: number, session?: GameSession): void {
+function trackStats(client: TableClient, sessionId: string, recorded: number, hints: GameHints, session?: GameSession): void {
   client.subscribe(() => {
     const { history, players, card } = client.getSnapshot();
     if (history.length <= recorded) return;
@@ -81,7 +83,12 @@ function trackStats(client: TableClient, sessionId: string, recorded: number, se
       saveResult({
         sessionId,
         record,
-        players: players.map((p) => ({ name: p.name, human: p.kind !== 'bot' })),
+        players: players.map((p) => ({
+          name: p.name,
+          human: p.kind !== 'bot',
+          ...(p.difficulty && { difficulty: p.difficulty }),
+        })),
+        assisted: hints.assisted(record.gameNumber),
         cardName: card.name,
         handLabel: record.handId === null ? null : handLabel(card, record.handId),
         at: Date.now(),
@@ -93,12 +100,12 @@ function trackStats(client: TableClient, sessionId: string, recorded: number, se
   });
 }
 
-function makeActive(client: TableClient, coach: boolean, begin: () => void, seed: string | null = null): ActiveGame {
+function makeActive(client: TableClient, hints: GameHints, begin: () => void, seed: string | null = null): ActiveGame {
   let started = false;
   let suspended = false;
   return {
     client,
-    coach,
+    hints,
     replayId: (gameNumber) => seed && `${seed}:${gameNumber}`,
     start() {
       if (started) return;
@@ -131,20 +138,23 @@ function attempt(build: () => ActiveGame): StartResult {
   }
 }
 
-/** A new local game. It replaces the saved one once it starts. */
-export function startGame(config: SessionConfig & { seed: string }, coach: boolean): StartResult {
+/** A new local game. It replaces the saved one once it starts. `withHints`: agreed to on the new-game screen. */
+export function startGame(config: SessionConfig & { seed: string }, withHints = false): StartResult {
   return attempt(() => {
     const session = createSession(config, sessionDeps);
-    trackStats(session, config.seed, 0, session);
-    return makeActive(session, coach, () => {
+    const humans = ([0, 1, 2, 3] as const).filter((p) => config.players[p].kind === 'human');
+    const hints = createGameHints(config.seed, { on: withHints ? humans : [] });
+    trackStats(session, config.seed, 0, hints, session);
+    return makeActive(session, hints, () => {
       clearSavedSession();
+      hints.save();
       session.start();
     }, config.seed);
   });
 }
 
 /** Continue the game in storage (after the app was closed or reloaded). */
-export function resumeGame(coach: boolean): StartResult {
+export function resumeGame(): StartResult {
   const saved = readSaved();
   if (!saved) return { ok: false, message: notice ?? 'There is no saved game to resume.' };
   let session: GameSession;
@@ -156,22 +166,25 @@ export function resumeGame(coach: boolean): StartResult {
     return { ok: false, message: SAVE_DISCARDED };
   }
   return attempt(() => {
-    trackStats(session, saved.seed, saved.history.length, session);
-    return makeActive(session, coach, () => session.start(), saved.seed);
+    const hints = loadGameHints(saved.seed, saved.gameNumber);
+    trackStats(session, saved.seed, saved.history.length, hints, session);
+    return makeActive(session, hints, () => {
+      hints.save();
+      session.start();
+    }, saved.seed);
   });
 }
 
 /** An already-connected client, e.g. from the online lobby (which starts it itself). */
-export function adoptClient(client: TableClient, coach: boolean): StartResult {
+export function adoptClient(client: TableClient): StartResult {
   return attempt(() => {
-    trackStats(client, newSeed(), client.getSnapshot().history.length);
-    return makeActive(client, coach, () => {});
+    const { history, gameNumber } = client.getSnapshot();
+    const id = newSeed();
+    // Not saved: an online game cannot be resumed from this device's storage.
+    const hints = createGameHints(id, { since: gameNumber });
+    trackStats(client, id, history.length, hints);
+    return makeActive(client, hints, () => {});
   });
-}
-
-/** Settings turned hints on or off: that applies to the game in progress too. */
-export function setCoach(coach: boolean): void {
-  if (active) active.coach = coach;
 }
 
 /** Leave the table. The saved copy stays, so it can be resumed. */

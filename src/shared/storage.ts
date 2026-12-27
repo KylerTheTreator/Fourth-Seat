@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   tutorial: 'amj.tutorial.v1',
   /** Name and reconnect token (net). */
   net: 'amj.net.v1',
+  /** Hints used in the saved game (app). */
+  hints: 'amj.hints.v1',
 } as const;
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 

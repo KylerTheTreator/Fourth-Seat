@@ -150,3 +150,24 @@ The owner: "add a post-game breakdown feature like in chess.com. So you can go t
 - You own the new folder src/features/review. You may add record-keeping to src/session (small, tested), the button on the result screen
   (small edit in src/ui) and a route in src/app. Other sessions are editing pacing in src/session, settings and TableRoute in src/app, and the
   card sheet: keep your edits there small. Screenshots to design/shots/review-*.png. Final message: "review done" in the common format.
+
+## Addendum B (owner): how the sounds are made, and an optional soundtrack (Job 3)
+The owner: "If you want to add a soundtrack use FluidSynth. It always sounds bad when bots try to make instrument sounds by manually writing waveforms."
+This replaces "synthesised (no downloads)" in Job 3:
+- Anything with pitch or an instrument character (chimes, the Mahjong flourish, cues, any music) must be rendered with FluidSynth through a
+  real SoundFont, not built from oscillators. Percussive tile sounds may come from the SoundFont's percussion (woodblock, claves, rim,
+  castanets, temple blocks...) layered and trimmed; filtered-noise clicks are acceptable only for the smallest ticks.
+- Tooling must be project-local, never a system or user-wide install (installs from this app's shell land in a private container on this
+  machine): for example the `js-synthesizer` npm package (FluidSynth compiled to WebAssembly) run from Node as a dev dependency, or a
+  portable FluidSynth build unpacked under a git-ignored `tools/` folder. Use a SoundFont whose licence allows redistribution of rendered
+  audio (for example FluidR3_GM or GeneralUser GS); keep the .sf2 itself out of git (git-ignore it, document where it came from and its
+  licence in design/sounds/README.md, and add the credit to public/licenses.txt). Commit the generator script and the note data so the
+  sounds can be rebuilt.
+- Ship the rendered sounds as small compressed files that iOS Safari and Android Chrome both decode (MP3 or AAC/M4A; check Safari support
+  before choosing Opus), decoded once and played through WebAudio. Budget: all effects together under about 300 KB; cached by the
+  service worker for offline play.
+- Optional soundtrack, only if the effects are done and solid: one calm, unobtrusive loop of 60 to 120 seconds that suits a relaxed
+  mid-century American card-table mood (for example vibraphone or electric piano, upright bass, brushed drums; no pastiche of Chinese
+  music), written as MIDI and rendered with FluidSynth, seamless loop, under about 700 KB, loaded lazily. Settings get separate
+  "Sound effects" and "Music" volume choices; Music is OFF by default; music pauses when the tab is hidden. Nobody on the team can listen,
+  so keep the harmony and rhythm simple and conventional, check levels and the loop seam numerically, and say plainly in your report that it is unheard.

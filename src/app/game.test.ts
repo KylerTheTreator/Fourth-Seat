@@ -9,6 +9,7 @@ const session = vi.hoisted(() => ({
   restoreSession: vi.fn(),
   loadSavedSession: vi.fn(),
   clearSavedSession: vi.fn(),
+  replayOf: vi.fn(() => null),
 }));
 vi.mock('../session', () => session);
 
@@ -34,7 +35,7 @@ function fakeSession(setup: SessionConfig, history: GameRecord[] = []) {
     paused: false,
     gameNumber: 1,
     card: setup.card,
-    players: setup.players.map((p) => ({ name: p.name, kind: p.kind })),
+    players: setup.players.map((p) => ({ name: p.name, kind: p.kind, ...(p.kind === 'bot' && { difficulty: p.difficulty }) })),
   };
   return {
     state,
@@ -44,6 +45,7 @@ function fakeSession(setup: SessionConfig, history: GameRecord[] = []) {
     },
     getSnapshot: () => state as unknown as TableSnapshot,
     subscribe: (listener: () => void) => listeners.push(listener),
+    save: vi.fn(),
     start: vi.fn(),
     dispose: vi.fn(),
     setPaused: vi.fn((paused: boolean) => (state.paused = paused)),
@@ -95,7 +97,7 @@ describe('game wiring', () => {
     const intact = { options: { card: EXAMPLE_CARD }, phase: { type: 'turn' }, seats: [] };
     session.loadSavedSession.mockReturnValue({ seed: 'seed-1', history: [record(1)], game: intact } as unknown as SavedSession);
     session.restoreSession.mockReturnValue(fake);
-    expect(game.resumeGame(false)).toEqual({ ok: true });
+    expect(game.resumeGame()).toEqual({ ok: true });
     fake.finish(record(2));
     fake.finish(record(3));
     expect(stats()).toMatchObject({ gamesPlayed: 2, gamesWon: 2, sessions: [{ id: 'seed-1', games: 2 }] });

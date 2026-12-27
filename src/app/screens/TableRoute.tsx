@@ -1,23 +1,18 @@
 import { useEffect } from 'react';
-import { STORAGE_KEYS, getSettings, loadJson, navigate, saveJson } from '../../shared';
-import { TableScreen } from '../../ui';
-import type { TableScreenProps } from '../../ui';
-import { Coach } from '../components/lazy';
-import { endGame, getActiveGame, resumeGame, setCoach, useActiveGame } from '../game';
-import { applyDefaults, parseChoices } from '../newGame';
 import { hasReplay } from '../../features/review/records';
+import { navigate } from '../../shared';
+import { AssistedContext, TableScreen } from '../../ui';
+import type { TableScreenProps } from '../../ui';
+import { HintsContext } from '../../ui/hintsContract';
+import { Coach } from '../components/lazy';
+import { endGame, getActiveGame, resumeGame, useActiveGame } from '../game';
+import type { ActiveGame } from '../game';
 import { goBack, replaceRoute } from '../router';
+import { useTableHints } from '../useTableHints';
 
 const renderCoach: TableScreenProps['renderCoach'] = (snapshot, onSuggest, selection) => (
   <Coach snapshot={snapshot} onSuggest={onSuggest} selection={selection} />
 );
-
-/** Turned on or off at the table: for this game, also when it is resumed after a reload. */
-function onCoachChange(coach: boolean): void {
-  setCoach(coach);
-  const choices = applyDefaults(loadJson(STORAGE_KEYS.newGame), { coach }, getSettings());
-  if (choices) saveJson(STORAGE_KEYS.newGame, choices);
-}
 
 /** Go over the game that has just ended, if there is a record of it. */
 const reviewFor: TableScreenProps['onReview'] = (gameNumber) => {
@@ -31,8 +26,7 @@ export function TableRoute() {
   // After a reload, or a bookmark: continue the saved game. Only on arrival, or leaving would resume it again.
   useEffect(() => {
     if (getActiveGame()) return;
-    const { coach } = parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings());
-    if (!resumeGame(coach).ok) replaceRoute({ name: 'home' });
+    if (!resumeGame().ok) replaceRoute({ name: 'home' });
   }, []);
 
   // Runs after TableScreen's own effects, so it is subscribed before the deal.
@@ -50,18 +44,28 @@ export function TableRoute() {
     };
   }, [game]);
 
-  if (!game) return null;
+  return game && <HintedTable game={game} />;
+}
+
+/** The table, with hints only for those who have agreed to them. */
+function HintedTable({ game }: { game: ActiveGame }) {
+  const hints = useTableHints(game);
   return (
-    <TableScreen
-      client={game.client}
-      onExit={() => {
-        endGame();
-        goBack();
-      }}
-      onReview={reviewFor}
-      renderCoach={renderCoach}
-      coachOn={game.coach}
-      onCoachChange={onCoachChange}
-    />
+    <HintsContext.Provider value={hints.control}>
+      <AssistedContext.Provider value={hints.assisted}>
+        <TableScreen
+          client={game.client}
+          onExit={() => {
+            endGame();
+            goBack();
+          }}
+          onReview={reviewFor}
+          renderCoach={renderCoach}
+          coachOn={hints.coach}
+          onCoachChange={hints.setCoach}
+        />
+      </AssistedContext.Provider>
+      {hints.question}
+    </HintsContext.Provider>
   );
 }
