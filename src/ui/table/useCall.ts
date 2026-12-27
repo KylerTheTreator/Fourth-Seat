@@ -2,14 +2,14 @@ import { useState } from 'react';
 import type { TileId } from '../../core';
 import type { ExposureOption } from '../../engine/types';
 import { useTable } from './context';
-import { claimRisk, claimableTiles, legalOf, optionForTiles } from './legal';
+import { claimRisk, claimableTiles, legalOf, optionForTiles, plainMix } from './legal';
 
 export interface CallState {
   tile: TileId;
   options: ExposureOption[];
   /** The option the picked tiles amount to; null = not a legal group. */
   current: ExposureOption | null;
-  /** Why the picked group would kill the hand, if it would. */
+  /** Why the picked group would kill the hand, if it would. Always null without advice: it is then up to the player. */
   risk: ReturnType<typeof claimRisk>;
   picked: ReadonlySet<TileId>;
   claimable: ReadonlySet<TileId>;
@@ -23,7 +23,7 @@ export interface CallState {
 
 /** The viewer's open decision about the latest discard, or null when there is none. */
 export function useCall(): CallState | null {
-  const { client, snapshot, passAndPlay, act, ask } = useTable();
+  const { client, snapshot, passAndPlay, act, ask, advice } = useTable();
   const [choice, setChoice] = useState<{ tile: TileId; tiles: readonly TileId[] } | null>(null);
   const { view } = snapshot;
   const phase = view?.phase;
@@ -33,10 +33,11 @@ export function useCall(): CallState | null {
   if (!legal && !(passAndPlay && phase.discarder !== view.seat)) return null;
 
   const { tile } = phase;
-  const options = legal?.exposures ?? [];
+  const offered = legal?.exposures ?? [];
+  const options = advice ? offered : offered.map((option) => plainMix(option, view.rack));
   const tiles = choice?.tile === tile && choice.tiles.every((id) => view.rack.includes(id)) ? choice.tiles : (options[0]?.tiles ?? []);
   const current = optionForTiles(options, tiles);
-  const risk = current && claimRisk(current, tiles);
+  const risk = advice && current ? claimRisk(current, tiles) : null;
   const strict = view.rules.mahjongMode === 'strict';
   const canWin = !!legal?.mahjong?.length;
   const claim = (body: { type: 'mahjong' } | { type: 'expose'; tiles: TileId[] }) =>
