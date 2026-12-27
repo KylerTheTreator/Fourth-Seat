@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../shared';
 import { TableScreen } from '../../ui';
+import { HintsContext } from '../../ui/hintsContract';
 import { Coach, TutorialScreen } from './index';
 import { LESSONS } from './lessons';
 import { getProgress, markDone, parseProgress, saveStep } from './progress';
@@ -30,11 +31,21 @@ describe('screens', () => {
     expect(renderToStaticMarkup(<Coach snapshot={{ ...table.getSnapshot(), view: null }} onSuggest={() => {}} />)).toBe('');
     expect(LEARNER).toBe(1);
   });
-  it.each([true, false])('has a coach button at a table that starts with the coach on: %s', (on) => {
+  it.each([
+    { coachOn: true, allowed: true, shown: true },
+    { coachOn: false, allowed: true, shown: false },
+    // Without consent the coach never speaks, whatever was asked for.
+    { coachOn: true, allowed: false, shown: false },
+  ])('has a coach button; the coach shows: %o', ({ coachOn, allowed, shown }) => {
     const table = new ScriptedTable(rigGame({ start: 'charleston', racks: {} }, 'ui'));
-    const html = renderToStaticMarkup(<TableScreen client={table} onExit={() => {}} renderCoach={() => 'a hint'} coachOn={on} />);
-    expect(html).toContain(`aria-label="Coach" aria-pressed="${on}"`);
-    expect(html.includes('a hint')).toBe(on);
+    const hints = { allowed, request: async () => allowed, cardMarks: false, setCardMarks: () => {} };
+    const html = renderToStaticMarkup(
+      <HintsContext.Provider value={hints}>
+        <TableScreen client={table} onExit={() => {}} renderCoach={() => 'a hint'} coachOn={coachOn} />
+      </HintsContext.Provider>,
+    );
+    expect(html).toContain(`aria-label="Coach" aria-pressed="${shown}"`);
+    expect(html.includes('a hint')).toBe(shown);
   });
 });
 
