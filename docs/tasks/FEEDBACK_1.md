@@ -79,3 +79,74 @@ can pin those so you can easily open up the card and see."
   With no pins, show a one-line tip in the sheet the first few times ("Tap the pin to keep a hand at the top").
 - Screenshots to design/shots/pins-*.png. You own src/ui/cardview and the table's card sheet in src/ui for this job. Another session is
   changing hints defaults ("N away" marks follow the hints switch): do not change that logic.
+
+## Addendum A (owner, a few minutes later): more hints, and a shared contract for Jobs 4 and 5
+The owner added: "the feature on the card where it crosses out impossible hands and tallies tiles you have in each hand should be off by
+default and count as a kind of hint. And there should be a kind of hint in the card where it pins the closest hands for you."
+(His pin sentence ended: "...so you can easily open up the card and see what hands you are going for.")
+
+So there are three kinds of hint, all off by default, all behind the same once-per-game "are you sure", all marking the game as played with hints:
+the coach; the card marks (crossed-out impossible hands, tile tallies, "N away", meters); and "Pin the closest hands for me".
+
+Shared contract: BOTH sessions create the file `src/ui/hintsContract.ts` with EXACTLY this content (byte for byte, so the two branches merge cleanly):
+
+```ts
+import { createContext, useContext } from 'react';
+
+/**
+ * Hints control for one player in one game. Provided by the app (src/app TableRoute); read by the table and the card sheet.
+ * "Hints" are: the coach, the card marks (crossed-out impossible hands, tile tallies / "N away"), and "pin the closest hands".
+ * All are off by default. The first time any of them is wanted in a game, call request(): it shows the "are you sure" dialog
+ * (once per game) and marks the game as played with hints.
+ */
+export interface HintsControl {
+  /** True once the player has agreed to use hints in this game. */
+  allowed: boolean;
+  /** Ask to use hints now. Shows the confirm dialog the first time in a game. Resolves true if hints may be used. */
+  request: () => Promise<boolean>;
+  /** Whether the card marks are currently shown. Always false while allowed is false. */
+  cardMarks: boolean;
+  /** Turn the card marks on or off. Call request() first when turning them on. */
+  setCardMarks: (on: boolean) => void;
+}
+
+const off: HintsControl = { allowed: false, request: async () => false, cardMarks: false, setCardMarks: () => {} };
+
+export const HintsContext = createContext<HintsControl>(off);
+
+export function useHints(): HintsControl {
+  return useContext(HintsContext);
+}
+```
+
+- Job 4 (HINTS) provides it: wrap the table in `<HintsContext.Provider>` in src/app (TableRoute), implement request() with the kit confirm
+  dialog, keep allowed / cardMarks per player per game (saved with the game), set the assisted flag when request() resolves true, and route
+  the coach light-bulb through request() too. New-game setup gets one "Hints" switch (off by default) that asks the same question and starts
+  the game with allowed = true. Do NOT edit the card sheet; do not add props to TableScreen for this.
+- Job 5 (PINS) consumes it with `useHints()` inside the card sheet: (a) the card marks are shown only when `cardMarks` is true (replace the
+  current "marks follow the coach bulb" rule); (b) a switch in the sheet, "Show how close I am" or better words, which on turning on does
+  `if (await hints.request()) hints.setCardMarks(true)`; (c) a button "Pin the closest hands for me" which does
+  `if (await hints.request())` then pins the 3 to 5 closest hands from the card analysis (they become ordinary pins the player can remove).
+  With hints not allowed, the card is the plain printed card plus the player's own pins.
+
+## Job 6: REVIEW (new feature)
+The owner: "add a post-game breakdown feature like in chess.com. So you can go through and see which of your moves were bad and how you can improve."
+- After a game, the result screen offers "Review my game" (and Stats offers it for the last few games if cheap). The review steps through
+  every decision the player made: each Charleston pass (also blind, vote, courtesy), each discard, each call taken or passed up, joker swaps,
+  a missed Mahjong. For each one show: the rack and table as the player saw them then (only what they could know), what they did, what a strong
+  player would have done (the Expert bot's evaluation and the card analyzer), a rating (Best / Good / Inaccuracy / Mistake / Blunder, plus
+  Missed call / Missed win), and one or two plain sentences on why (which hands it kept open, tiles away before and after, dead tiles).
+  Reuse the coach's explanation logic in src/features/tutorial where it fits.
+- A summary first: an accuracy-style score, counts per rating, the three key moments to jump to, the hand they ended closest to, and two or
+  three tips that are true for this game (for example "you changed target hand five times"). Then prev / next, "next mistake", and a
+  timeline strip with coloured marks. It must work at 360x640, in landscape and in dark mode, in the app's existing look (kit, tokens).
+- Data: keep a faithful record of each finished game. Prefer deterministic replay (seed + config + the ordered actions through the real
+  engine) to rebuild the player's view at every decision; store the records of the last 10 games, bounded and versioned. Solo games first;
+  pass-and-play and online only if it stays simple and never shows one player's hidden information to another during a game.
+- A review happens after the game, so it does not count as hints.
+- Analysis runs in small slices with a progress indicator; never freeze the phone.
+- Quality bar: ratings must be defensible. Rate by how much worse the move is than the best one in the evaluation; calibrate so an Expert bot
+  reviewing its own games scores about 95% or more and a Beginner bot clearly lower, and commit a test or script that prints those numbers.
+- You own the new folder src/features/review. You may add record-keeping to src/session (small, tested), the button on the result screen
+  (small edit in src/ui) and a route in src/app. Other sessions are editing pacing in src/session, settings and TableRoute in src/app, and the
+  card sheet: keep your edits there small. Screenshots to design/shots/review-*.png. Final message: "review done" in the common format.
