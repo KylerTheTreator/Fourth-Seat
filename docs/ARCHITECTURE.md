@@ -21,6 +21,7 @@ core  <-  card  <-  engine  <-  bots  <-  session  <-  ui, features, net  <-  ap
 | `src/ui` | Tile, table screen, theme, `CardView` | core, card, session, engine types, shared |
 | `src/features/cards` | Library, editor, share and import | core, card, ui, shared |
 | `src/features/tutorial` | Lessons, coach | core, card, engine, session, bots, ui, shared |
+| `src/features/review` | Going over a finished game: replays it, judges each move with `judgeAction` (bots), explains it | core, card, engine types, bots, session, ui, shared, the coach's `read` and `advice` |
 | `src/net` | Transport, remote controller, remote client, lobby screen | core, card, session, engine types, ui, shared |
 | `src/app` | Shell: routing, home, new game, settings, PWA. Wires everything together | everything |
 
@@ -69,6 +70,7 @@ Use `src/shared/storage.ts`; never call `localStorage` directly. Treat loaded da
 | `amj.cards.v1` | User cards, `Card[]` | Card editor |
 | `amj.game.v1` | `SavedSession` (local games only) | Session |
 | `amj.stats.v1` | Results history | App |
+| `amj.replays.v1` | The last ten finished local games: seed, rules, card, actions (`src/session/replay.ts`) | Review |
 | `amj.newGame.v1` | Last new-game choices | App |
 | `amj.tutorial.v1` | Finished lessons | Tutorial |
 | `amj.net.v1` | Name, reconnect token | Multiplayer |

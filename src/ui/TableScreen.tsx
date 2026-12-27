@@ -30,6 +30,8 @@ export interface TableScreenProps {
   client: TableClient;
   /** Leave the table; the App shell disposes the client. */
   onExit: () => void;
+  /** For the results: how to go over the given game again; undefined if that is not possible. */
+  onReview?: (gameNumber: number) => (() => void) | undefined;
   /**
    * Slot for the coach (features/tutorial), supplied by the App shell when enabled. Rendered only while
    * snapshot.view is not null. Call `onSuggest` with rack tile ids to highlight. `selection` = the rack tiles
@@ -69,7 +71,7 @@ function usePrivacyCover(snapshot: TableSnapshot): [covered: boolean, reveal: ()
 }
 
 /** The whole in-game screen for every mode, including the handoff, public and results screens. */
-export function TableScreen({ client, onExit, renderCoach, coachOn = false, onCoachChange, onSelectionChange }: TableScreenProps) {
+export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = false, onCoachChange, onSelectionChange }: TableScreenProps) {
   const settings = useSettings();
   const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   const events = useTableEvents(client);
@@ -229,7 +231,7 @@ export function TableScreen({ client, onExit, renderCoach, coachOn = false, onCo
   if (handoff) screen = <HandoffScreen handoff={handoff} />;
   else if (covered && viewer !== null) screen = <PrivacyCover player={viewer} onReveal={reveal} />;
   else if (phase.type === 'gameOver' && finalBoard !== snapshot.gameNumber) {
-    screen = <Results result={phase.result} onSeeTable={() => setFinalBoard(snapshot.gameNumber)} onExit={onExit} />;
+    screen = <Results result={phase.result} onSeeTable={() => setFinalBoard(snapshot.gameNumber)} onReview={onReview?.(snapshot.gameNumber)} onExit={onExit} />;
   } else if (view && (phase.type === 'charleston' || phase.type === 'charlestonVote' || phase.type === 'courtesy')) {
     screen = <Charleston rack={rack} coach={coach} coachSlot={slot} received={events.received} passed={events.passed} />;
   } else {

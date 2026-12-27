@@ -10,6 +10,8 @@ import type { BotContext } from './types';
 
 export * from './types';
 export { prepareBots } from './prepare';
+export { judgeAction } from './judge';
+export type { Verdict } from './judge';
 
 const offered = <T extends LegalAction['type']>(view: SeatView, type: T) =>
   view.legal.find((l): l is Extract<LegalAction, { type: T }> => l.type === type);

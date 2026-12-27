@@ -229,6 +229,8 @@ export interface SavedSession {
   /** By PlayerIndex. */
   scores: [number, number, number, number];
   history: GameRecord[];
+  /** Every action of this game so far, in order (see replay.ts). Missing in saves from before there were reviews. */
+  actions?: Action[];
   savedAt: number;
 }
 

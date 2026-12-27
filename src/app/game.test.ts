@@ -9,6 +9,7 @@ const session = vi.hoisted(() => ({
   restoreSession: vi.fn(),
   loadSavedSession: vi.fn(),
   clearSavedSession: vi.fn(),
+  replayOf: vi.fn(() => null),
 }));
 vi.mock('../session', () => session);
 
@@ -44,6 +45,7 @@ function fakeSession(setup: SessionConfig, history: GameRecord[] = []) {
     },
     getSnapshot: () => state as unknown as TableSnapshot,
     subscribe: (listener: () => void) => listeners.push(listener),
+    save: vi.fn(),
     start: vi.fn(),
     dispose: vi.fn(),
     setPaused: vi.fn((paused: boolean) => (state.paused = paused)),
