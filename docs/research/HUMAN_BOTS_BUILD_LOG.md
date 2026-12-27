@@ -279,7 +279,7 @@ Nothing was slowed down.
 - **Review scores were measured on other bots than the ones people play.** `src/features/review/testing/botGames.ts` calls the bots without their memory, so in
   `calibration.test.ts`, and in every review score quoted in this log, they make a new plan at every move. That way it gives 95.3 for the Expert and 91.9 for the
   Intermediate (24 games). A scratch run with memory gave 93.0, 91.8 and 67.6 for the Beginner: Expert and Intermediate are then 1.2 apart, and the test asks for 2.
-  Not changed, because the review is another area; whether the helper should pass the memory is the lead's decision. The Expert loses points mostly because the
+  Settled by the lead afterwards: the judge's limits are checked against the classic bots (Expert 99.8, floor 95 again), and a second check plays the human bots with their memory. The Expert loses points mostly because the
   judge wants early calls that show a joker, which the Expert now declines on purpose.
 - Two tests of other areas depended on how one deal runs and were adapted: `src/net/idle.test.ts` allows 2,500 steps (that game now ends after 1,535, without a winner),
   `src/session/replay.test.ts` uses another seed (in the old deal the viewer was never offered a call).
