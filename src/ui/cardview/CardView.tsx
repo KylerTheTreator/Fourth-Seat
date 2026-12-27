@@ -1,10 +1,19 @@
-import { Fragment, memo, useCallback, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { handNotation, handNote } from '../../card';
+import { Fragment, memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { handNotation, handNote, handText } from '../../card';
 import type { Card, CardHand, HandAnalysis } from '../../card';
+import { Icon } from '../kit/Icon';
 import { Tile } from '../Tile';
 import { laidOutHand } from './layout';
 import './CardView.css';
+
+/** Lets the player keep hands at the top of the card. */
+export interface CardPins {
+  /** Hand ids in the order pinned. */
+  ids: readonly string[];
+  onToggle: (handId: string) => void;
+  onClear: () => void;
+}
 
 export interface CardViewProps {
   card: Card;
@@ -24,6 +33,10 @@ export interface CardViewProps {
   filterable?: boolean;
   /** Tapping a hand opens its 14 tiles. Default true. */
   expandable?: boolean;
+  /** Gives every hand a pin, and the card a "Pinned" group at the top. */
+  pins?: CardPins;
+  /** Shown between the pinned hands and the card, while no section filter is on. */
+  children?: ReactNode;
 }
 
 /** A hand as 14 tiles, one cluster per group; missing ones faded. Nothing for a hand that cannot be built. */
@@ -91,11 +104,14 @@ interface HandRowProps {
   analysis?: HandAnalysis;
   /** Stable, like every other prop of an unchanged hand. Undefined: the hand cannot be tapped. */
   onTap?: (hand: CardHand) => void;
+  pinned?: boolean;
+  /** Undefined: no pin. Stable. */
+  onPin?: (hand: CardHand, button: HTMLElement) => void;
 }
 
 /** One line of the card. Redrawn only when something about this hand changes. */
 const HandRow = memo(function HandRow(props: HandRowProps) {
-  const { hand, dead, away, highlighted, expandable, open, analysis, onTap } = props;
+  const { hand, dead, away, highlighted, expandable, open, analysis, onTap, pinned = false, onPin } = props;
   const classes = ['cv-hand'];
   if (highlighted) classes.push('cv-highlight');
   if (dead) classes.push('cv-dead');
@@ -124,7 +140,7 @@ const HandRow = memo(function HandRow(props: HandRowProps) {
     </>
   );
   return (
-    <li>
+    <li className={onPin && (pinned ? 'cv-pinnable cv-pinned' : 'cv-pinnable')}>
       {onTap ? (
         <button
           type="button"
@@ -137,10 +153,28 @@ const HandRow = memo(function HandRow(props: HandRowProps) {
       ) : (
         <div className={classes.join(' ')}>{body}</div>
       )}
+      {onPin && (
+        <button
+          type="button"
+          className="cv-pin"
+          aria-pressed={pinned}
+          aria-label={`Pin ${handText(hand)}`}
+          onClick={(event) => onPin(hand, event.currentTarget)}
+        >
+          <Icon name="pin" />
+        </button>
+      )}
       {open && <HandDetail hand={hand} analysis={analysis} />}
     </li>
   );
 });
+
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
+}
 
 /** Read-only paper-style card, shared by table, library, editor and tutorial. Owner: Card editor team. */
 export const CardView = memo(function CardView({
@@ -152,9 +186,12 @@ export const CardView = memo(function CardView({
   tilesAway,
   filterable = false,
   expandable = true,
+  pins,
+  children,
 }: CardViewProps) {
   const [filter, setFilter] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  /** A pinned hand is on screen twice; only the one tapped opens. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const analyses = new Map((analysis ?? []).map((a) => [a.handId, a]));
 
   const used = card.sections
@@ -163,12 +200,51 @@ export const CardView = memo(function CardView({
   const active = used.some((s) => s.section.id === filter) ? filter : null;
   const shown = active ? used.filter((s) => s.section.id === active) : used;
   const tappable = expandable || !!onSelectHand;
-  const tapped = useRef((_hand: CardHand) => {});
-  tapped.current = (hand) => {
-    if (expandable) setOpenId(openId === hand.id ? null : hand.id);
+  const tapped = useRef((_hand: CardHand, _key: string) => {});
+  tapped.current = (hand, key) => {
+    if (expandable) setOpenKey(openKey === key ? null : key);
     onSelectHand?.(hand);
   };
-  const onTap = useCallback((hand: CardHand) => tapped.current(hand), []);
+  const onTap = useCallback((hand: CardHand) => tapped.current(hand, `card:${hand.id}`), []);
+  const onTapPinned = useCallback((hand: CardHand) => tapped.current(hand, `pin:${hand.id}`), []);
+
+  const pinned = (pins?.ids ?? []).flatMap((id) => card.hands.find((hand) => hand.id === id) ?? []);
+  /** The pin just tapped and where it was: the Pinned group grows above it, and the card must not jump. */
+  const held = useRef<{ button: HTMLElement; top: number } | null>(null);
+  const togglePin = useRef(pins?.onToggle);
+  togglePin.current = pins?.onToggle;
+  const onPin = useCallback((hand: CardHand, button: HTMLElement) => {
+    held.current = { button, top: button.getBoundingClientRect().top };
+    togglePin.current?.(hand.id);
+  }, []);
+  useLayoutEffect(() => {
+    const { button, top } = held.current ?? {};
+    held.current = null;
+    // Unpinned from the Pinned group: that row is gone, and what is below moves up.
+    if (!button?.isConnected || top === undefined || button.closest('.cv-pins')) return;
+    const moved = button.getBoundingClientRect().top - top;
+    if (moved) scrollerOf(button)?.scrollBy({ top: moved, behavior: 'instant' });
+  }, [pins?.ids]);
+
+  const row = (hand: CardHand, inPins: boolean) => {
+    const open = expandable && openKey === `${inPins ? 'pin' : 'card'}:${hand.id}`;
+    const mine = analyses.get(hand.id);
+    return (
+      <HandRow
+        key={hand.id}
+        hand={hand}
+        dead={mine?.possible === false || !!dimmed?.includes(hand.id)}
+        away={mine?.distance ?? tilesAway?.[hand.id]}
+        highlighted={!!highlight?.includes(hand.id)}
+        expandable={expandable}
+        open={open}
+        analysis={open ? mine : undefined}
+        onTap={tappable ? (inPins ? onTapPinned : onTap) : undefined}
+        pinned={!!pins?.ids.includes(hand.id)}
+        onPin={pins && onPin}
+      />
+    );
+  };
 
   return (
     <section className="cv-card" aria-label={card.name}>
@@ -190,29 +266,25 @@ export const CardView = memo(function CardView({
           ))}
         </div>
       )}
+      {!active && pins && pinned.length > 0 && (
+        <div className="cv-paper cv-pins">
+          <div className="cv-pins-head">
+            <h3 className="cv-heading">Pinned</h3>
+            <button type="button" className="cv-unpin" onClick={pins.onClear}>
+              Unpin all
+            </button>
+          </div>
+          <ul className="cv-hands">{pinned.map((hand) => row(hand, true))}</ul>
+        </div>
+      )}
+      {!active && children}
       <div className="cv-paper">
         {used.length === 0 && <p className="cv-empty">No hands on this card yet.</p>}
         {shown.map(({ section, hands }) => (
           <div key={section.id} className="cv-section">
             <h3 className="cv-heading">{section.name}</h3>
             <ul className="cv-hands">
-              {hands.map((hand) => {
-                const open = expandable && openId === hand.id;
-                const mine = analyses.get(hand.id);
-                return (
-                  <HandRow
-                    key={hand.id}
-                    hand={hand}
-                    dead={mine?.possible === false || !!dimmed?.includes(hand.id)}
-                    away={mine?.distance ?? tilesAway?.[hand.id]}
-                    highlighted={!!highlight?.includes(hand.id)}
-                    expandable={expandable}
-                    open={open}
-                    analysis={open ? mine : undefined}
-                    onTap={tappable ? onTap : undefined}
-                  />
-                );
-              })}
+              {hands.map((hand) => row(hand, false))}
             </ul>
           </div>
         ))}

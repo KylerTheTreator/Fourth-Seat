@@ -8,5 +8,15 @@
 .tbl-pick.is-small { --tw: 34px; gap: 9px 5px; padding: 0 0 4px; }
 .tbl-pick:not(.is-small) { --tw: 45px; display: flex; flex-wrap: wrap; gap: 12px 7px; padding: 6px 0 10px; }
 .tbl-rules p { margin: 0 0 10px; line-height: 1.5; } .tbl-rules h3 .tile { vertical-align: -7px; margin-left: 6px; }
-.tbl-card-sheet .ui-sheet-body { padding-inline: 10px; }
+/* The card moves by hand when a pin is added above it (CardView), so the browser must not do it as well. */
+.tbl-card-sheet .ui-sheet-body { padding-inline: 10px; overflow-anchor: none; }
+/* The section buttons stay in reach on a long card. */
+.tbl-card-sheet .cv-filters { position: sticky; top: 0; z-index: 1; margin-inline: -2px; padding-inline: 2px; background: var(--surface); }
+.tbl-card-hints { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 14px; }
+.tbl-card-hints > .ui-row { gap: 8px; min-height: 52px; padding: 4px 10px; border-radius: 14px; background: var(--surface-2); }
+.tbl-card-hints > .ui-btn { min-height: 52px; padding-inline: 10px; white-space: normal; text-align: left; }
+.tbl-card-hints :is(.ui-row-text b, .ui-btn) { font-size: var(--text-sm); line-height: 1.2; }
+.tbl-card-tip { margin: 0 4px 10px; font-size: var(--text-sm); color: var(--text-2); } .tbl-card-tip .ui-icon { width: 18px; height: 18px; vertical-align: -4px; }
+.tbl-card-note { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 4px 0; padding-left: 13px; border-radius: 12px; background: var(--surface-2); font-size: var(--text-sm); }
+.tbl-card-note button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .tbl-rules ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }

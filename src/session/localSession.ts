@@ -806,6 +806,7 @@ export class LocalSession implements GameSession {
       playerAtSeat: playersBySeat(this.dealer),
       card: this.config.card,
       gameNumber: this.gameNumber,
+      gameId: createRng(`${this.seed}:${this.gameNumber}:id`).int(2 ** 32).toString(36),
       timer:
         timed && countdown && countdown.endsAt !== null
           ? { endsAt: countdown.endsAt, durationMs: countdown.durationMs }
