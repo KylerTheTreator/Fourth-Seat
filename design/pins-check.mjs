@@ -56,6 +56,10 @@ try {
     check('tip gone', (await page.locator('.tbl-card-tip').count()) === 0);
     await shot(page, '360x640');
     check('no sideways scroll', !(await sideways(page)));
+    await page.locator('.cv-chip').nth(2).tap();
+    check('pinned hands stay with a section filter on', (await pinned(page)).join() === order.join() && (await page.locator('.cv-section').count()) === 1);
+    await shot(page, 'filter-360x640');
+    await page.locator('.cv-chip').first().tap();
     await page.locator('.cv-pins .cv-hand').first().tap();
     check('only the tapped copy opens', (await page.locator('.cv-detail').count()) === 1);
     await shot(page, 'open-hand-360x640');
