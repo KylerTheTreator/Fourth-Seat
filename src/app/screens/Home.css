@@ -141,7 +141,32 @@
   width: 24px;
   height: 24px;
 }
-.app-home-resume,
+.app-slab-wide {
+  grid-column: 1 / -1;
+}
+/* A brass button among the tiles. (Three classes, to outweigh the dark theme's tile rule.) */
+.app-home-menu .app-slab.app-slab-continue {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--on-brass);
+  background: linear-gradient(168deg, var(--brass-hi), var(--brass) 70%);
+  box-shadow:
+    0 3px 0 var(--brass-lo),
+    0 7px 0 var(--tile-base),
+    0 12px 18px var(--shadow-cast);
+}
+.app-slab-continue small {
+  color: var(--on-brass);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.app-slab-continue .app-slab-go {
+  color: var(--brass-hi);
+  background: var(--on-brass);
+  box-shadow: none;
+}
 .app-home-link {
   display: flex;
   flex-direction: column;
@@ -157,20 +182,13 @@
   text-decoration: none;
   cursor: pointer;
 }
-.app-home-resume {
-  grid-column: 1 / -1;
-}
-.app-home-resume small {
-  font-weight: 400;
-  color: var(--on-felt-2);
-}
 .app-home-menu .app-error {
   grid-column: 1 / -1;
 }
 .app-home-link {
   background: var(--felt-well);
 }
-:is(.app-slab, .app-home-resume, .app-home-link, .app-home-settings):focus-visible {
+:is(.app-slab, .app-home-link, .app-home-settings):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

@@ -11,19 +11,20 @@ import type { SeatAction, SeatView } from '../../engine';
 import { playBack } from '../../session';
 import type { GameReplay, PlayerIndex, ReplayDecision } from '../../session';
 import { nameOfWin, targetOf } from '../tutorial/coach/advice';
-import { advise, calledTile, describe, explain, nameOf, outcomeOf, worstThreat } from './explain';
+import { advise, calledTile, describe, explain, explainFine, nameOf, outcomeOf, worstThreat } from './explain';
 import type { Names } from './explain';
-import { afterCall, position } from './position';
+import { afterCall, position, usersOf } from './position';
 import type { Position } from './position';
-import { LIMITS, accuracyOf, rate } from './rate';
+import { LIMITS, accuracyOf, mattered, rate } from './rate';
+import type { Weighed } from './rate';
 import { targetChanges, tipsFor } from './tips';
 import type { KeyMoment, MoveKind, Part, Rating, Review, ReviewMove } from './types';
 import { RATINGS } from './types';
 
 const PASS_NAMES = { right: 'to the right', across: 'across', left: 'to the left' } as const;
 
-/** Letting a tile go when that is plainly right says less about a player than the other decisions. */
-const EASY = 0.4;
+/** Letting a tile go is what happens when nobody does anything, so doing it rightly counts for little. */
+const EASY = 0.2;
 /** Further away than this there is no hand to speak of that could be changed. */
 const SETTLED = 6;
 
@@ -47,7 +48,7 @@ function limitOf(p: Position, action: SeatAction, { because, best }: Verdict): n
 export function* analyse(replay: GameReplay, player: PlayerIndex): Generator<number, Review, void> {
   const who = namesOf(replay, player);
   const moves: ReviewMove[] = [];
-  const weights: number[] = [];
+  const weighed: Weighed[] = [];
   const finds: number[] = [];
   /** The closest hands at each of the player's discards, by id. */
   const aims: string[][] = [];
@@ -69,11 +70,13 @@ export function* analyse(replay: GameReplay, player: PlayerIndex): Generator<num
       const verdict = judgeAction(decision.view, replay.card, decision.action);
       if (!verdict) continue;
       const p = position(decision.view, replay.card);
-      verdict.loss = Math.min(verdict.loss, limitOf(p, decision.action, verdict));
+      const limit = limitOf(p, decision.action, verdict);
+      verdict.loss = Math.min(verdict.loss, limit);
+      verdict.typical = Math.min(verdict.typical, limit);
       const move = moveOf(p, decision, verdict, who, turn + (decision.action.type.startsWith('exchange') ? 1 : 0));
       moves.push(move);
       if (move.kind === 'discard' && p.now.away <= SETTLED) aims.push(p.now.hands.filter((h) => h.distance === p.now.away).map((h) => h.handId));
-      weights.push(move.kind === 'letGo' && move.rating === 'best' ? EASY : 1);
+      weighed.push({ loss: move.loss, typical: verdict.typical * (move.kind === 'letGo' && move.better === null ? EASY : 1) });
       finds.push(goodFind(move, verdict));
       yield Math.min(0.99, done / replay.actions.length);
       continue;
@@ -85,7 +88,7 @@ export function* analyse(replay: GameReplay, player: PlayerIndex): Generator<num
     const closest = closestAtEnd(view, replay, won);
     const review: Review = {
       id: replay.id,
-      accuracy: Math.round(accuracyOf(moves.map((m, i) => ({ loss: m.loss, weight: weights[i] }))) ?? 100),
+      accuracy: Math.round(accuracyOf(weighed) ?? 100),
       parts: { charleston: null, discards: null, calls: null },
       counts: Object.fromEntries(RATINGS.map((r) => [r, moves.filter((m) => m.rating === r).length])) as Record<Rating, number>,
       moves,
@@ -98,7 +101,7 @@ export function* analyse(replay: GameReplay, player: PlayerIndex): Generator<num
       names: [...who],
     };
     for (const part of Object.keys(review.parts) as Part[]) {
-      const score = accuracyOf(moves.map((m, i) => ({ loss: m.loss, weight: weights[i], part: m.part })).filter((m) => m.part === part));
+      const score = accuracyOf(weighed.filter((_, i) => moves[i].part === part));
       review.parts[part] = score === null ? null : Math.round(score);
     }
     review.tips = tipsFor(review, targetChanges(aims));
@@ -123,12 +126,42 @@ const kindOfMove = (action: SeatAction): MoveKind =>
 const partOf = (action: SeatAction): Part =>
   action.type === 'claim' ? 'calls' : action.type === 'pass' || action.type === 'charlestonVote' || action.type === 'courtesy' ? 'charleston' : 'discards';
 
+/** Could the player have gone wrong here, and was it not plain what to do? */
+function realChoice(p: Position, action: SeatAction, verdict: Verdict): boolean {
+  switch (action.type) {
+    case 'mahjong':
+      return true;
+    case 'exchangeJoker':
+    case 'charlestonVote':
+      return verdict.nextBest > LIMITS.good;
+    case 'claim': {
+      if (action.claim.type === 'mahjong') return true;
+      if (verdict.nextBest <= LIMITS.good) return false;
+      if (action.claim.type === 'expose') return true;
+      // Letting go is only a find when the call was tempting: it would have brought the hand closer.
+      const offers = p.view.legal.flatMap((l) => (l.type === 'claim' ? l.exposures.filter((o) => o.fitsCard) : []));
+      return offers.some((o) => afterCall(p, calledTile(p.view)!, o.tiles).away < p.now.away);
+    }
+    default:
+      return mattered(verdict);
+  }
+}
+
+/** Three or more of a kind that one of the closest hands was using as they are. */
+function breaksGroup(p: Position, tile: TileId): boolean {
+  const kind = kindOf(tile);
+  const have = p.view.rack.filter((t) => kindOf(t) === kind).length;
+  return have >= 3 && usersOf(p, kind, p.now.hands.filter((h) => h.distance === p.now.away)).length > 0;
+}
+
 function moveOf(p: Position, { view, action, timedOut }: ReplayDecision, verdict: Verdict, who: Names, turn: number): ReviewMove {
   const { best, because } = verdict;
   const missedCall = action.type === 'claim' && action.claim.type === 'pass' && best.type === 'claim' && best.claim.type === 'expose';
-  const rating = rate(verdict.loss, because, missedCall);
+  let rating = rate(verdict.loss, because, missedCall, realChoice(p, action, verdict));
+  // Now and then a made group is the right thing to break, but that is no moment for a star.
+  if (rating === 'best' && action.type === 'discard' && breaksGroup(p, action.tile)) rating = 'good';
   // Equal moves are not worth arguing about: then the player's own is the best one.
-  const ok = rating === 'best';
+  const ok = rating === 'best' || rating === 'fine' || verdict.loss <= LIMITS.best;
   const { why, away } = explain(p, action, ok && because !== 'none' ? { ...verdict, because: 'none', best: action } : verdict, ok, who);
   const kind = kindOfMove(action);
   const did = describe(action, view, who);
@@ -144,7 +177,7 @@ function moveOf(p: Position, { view, action, timedOut }: ReplayDecision, verdict
     moment: momentOf(view, turn),
     did: timedOut ? `The time to call ${nameOf(calledTile(view)!)} ran out` : `You ${did}`,
     better: ok ? null : advise(best, view, who),
-    why,
+    why: rating === 'fine' ? explainFine(p, action, verdict, why) : why,
     outcome: null,
     mine: tilesOf(action),
     best: ok ? [] : tilesOf(best),

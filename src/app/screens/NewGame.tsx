@@ -7,10 +7,12 @@ import type { GameSpeed } from '../../session/types';
 import { STORAGE_KEYS, getSettings, href, loadJson, saveJson, updateSettings, useSettings } from '../../shared';
 import { Avatar, Button, Icon, IconButton, ListRow } from '../../ui';
 import { useConfirm } from '../components/confirm';
+import { GameGoing } from '../components/GameGoing';
+import type { GameGoingChoice } from '../components/GameGoing';
 import { Segmented, Toggle } from '../components/controls';
 import { Section, SelectField, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
-import { newSeed, resumeSummary, startGame } from '../game';
+import { continueGame, newSeed, resumeSummary, startGame } from '../game';
 import { HINTS_QUESTION } from '../hints';
 import { DIFFICULTY_OPTIONS, SPEED_OPTIONS, speedHelp } from '../labels';
 import {
@@ -20,8 +22,6 @@ import {
 import type { GameMode, NewGameAction, NewGameChoices } from '../newGame';
 import { replaceRoute } from '../router';
 
-const LOSE_GAME = { title: 'Start a new game?', text: 'The game in progress will be lost.', yes: 'New game', no: 'Keep it', danger: true };
-
 export function NewGame({ mode }: { mode: GameMode }) {
   const settings = useSettings();
   const [initial] = useState(() => parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings()));
@@ -30,6 +30,8 @@ export function NewGame({ mode }: { mode: GameMode }) {
   // Not remembered: hints are asked for in each game.
   const [hints, setHints] = useState(false);
   const [ask, question] = useConfirm();
+  /** The game a new deal would replace, while we ask what to do about it. */
+  const [going, setGoing] = useState<string | null>(null);
   // Saved only once touched, so that untouched screens keep following the defaults in Settings.
   useEffect(() => {
     if (choices !== initial) saveJson(STORAGE_KEYS.newGame, choices);
@@ -43,11 +45,26 @@ export function NewGame({ mode }: { mode: GameMode }) {
   const needsBots = bots > 0;
   useEffect(() => (card && needsBots ? prepareBots(card) : undefined), [card, needsBots]);
 
-  const start = async () => {
-    if (!card) return setError('Add a card first.');
-    if (resumeSummary() && !(await ask(LOSE_GAME))) return;
+  const deal = () => {
+    if (!card) return;
     saveJson(STORAGE_KEYS.newGame, choices);
     const result = startGame(buildSessionConfig({ mode, choices, card, settings, seed: newSeed() }), hints);
+    if (result.ok) replaceRoute({ name: 'table' });
+    else setError(result.message);
+  };
+
+  const start = () => {
+    if (!card) return setError('Add a card first.');
+    const waiting = resumeSummary();
+    if (waiting) setGoing(waiting.line);
+    else deal();
+  };
+
+  const onChoose = (choice: GameGoingChoice) => {
+    setGoing(null);
+    if (choice === 'new') deal();
+    if (choice !== 'continue') return;
+    const result = continueGame();
     if (result.ok) replaceRoute({ name: 'table' });
     else setError(result.message);
   };
@@ -122,6 +139,7 @@ export function NewGame({ mode }: { mode: GameMode }) {
 
       <HouseRuleToggles rules={choices.rules} dispatch={dispatch} />
       {question}
+      {going !== null && <GameGoing line={going} onChoose={onChoose} />}
     </Screen>
   );
 }

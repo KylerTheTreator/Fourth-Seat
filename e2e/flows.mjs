@@ -31,7 +31,7 @@ const flows = {
     await page.goto(url);
     await page.reload();
     await check('resume-home');
-    await page.getByRole('button', { name: /Resume your game/ }).click();
+    await page.getByRole('button', { name: /Continue game/ }).click();
     await page.waitForSelector('[data-anchor="rack"]');
     await page.waitForTimeout(500);
     expect((await rack()) === before, 'the rack changed across a reload');
@@ -40,24 +40,80 @@ const flows = {
     await check('resume-reload-on-table');
   },
 
+  // The owner's way: leave the table from its menu, then look for the game again, on Home and behind "Play vs Bots".
+  async leave({ page, url, check, expect }) {
+    const rack = () => page.$$eval('[data-anchor="rack"] [data-tile-id]', (tiles) => tiles.map((t) => t.dataset.tileId).sort().join());
+    const atTable = async () => {
+      await page.waitForSelector('[data-anchor="rack"]');
+      await page.waitForTimeout(500);
+    };
+    const leave = async () => {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('button', { name: /Leave the table/ }).click();
+      await page.waitForSelector('.app-home-menu');
+    };
+    const carryOn = page.getByRole('button', { name: /Continue game/ });
+    const newDeal = async () => {
+      await page.getByRole('link', { name: /Play vs Bots/ }).click();
+      await page.getByRole('button', { name: 'Deal the tiles' }).click();
+    };
+
+    await startSolo(page, url);
+    await atTable();
+    const before = await rack();
+    await leave();
+    await check('leave-home');
+    const first = await page.locator('.app-home-menu > *').first().innerText();
+    expect(/Continue game/.test(first) && /vs 3 bots/.test(first), `Continue is not the first thing on Home: "${first}"`);
+    const box = await carryOn.boundingBox();
+    expect(box.y + box.height <= page.viewportSize().height && box.height >= 60, 'the Continue button is small or off screen');
+    await carryOn.click();
+    await atTable();
+    expect((await rack()) === before, 'Continue on Home did not bring back the same rack');
+
+    await leave();
+    await newDeal();
+    await check('leave-new-game-warning');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    expect((await page.getByRole('button', { name: 'Deal the tiles' }).count()) === 1, 'Cancel left the setup screen');
+    await page.getByRole('button', { name: 'Deal the tiles' }).click();
+    await page.getByRole('button', { name: 'Continue that game' }).click();
+    await atTable();
+    expect((await rack()) === before, '"Continue that game" did not bring back the same rack');
+
+    await leave();
+    await newDeal();
+    await page.getByRole('button', { name: 'Start a new one' }).click();
+    await atTable();
+    expect((await rack()) !== before, '"Start a new one" kept the old game');
+  },
+
   async damaged({ page, url, check, expect }) {
     await page.goto(url);
     await page.evaluate((key) => localStorage.setItem(key, '{"version":1,"game":{'), SAVE_KEY);
     await page.reload();
     await check('damaged-save');
-    expect((await page.getByRole('button', { name: /Resume your game/ }).count()) === 0, 'a damaged save is offered');
+    expect((await page.getByRole('button', { name: /Continue game/ }).count()) === 0, 'a damaged save is offered');
     await page.goto(`${url}#/table`);
     await page.waitForTimeout(400);
     await check('table-without-a-game');
   },
 
-  async party({ page, url, check, report }) {
+  async party({ page, url, check, report, expect }) {
     await page.goto(`${url}#/new/party`);
     await page.getByLabel('Player 1 name').fill('Ada');
     await page.getByLabel('Player 2 name').fill('Bea');
     await page.locator('.app-seg label', { hasText: 'Instant' }).click();
     await check('party-setup');
     await page.getByRole('button', { name: 'Deal the tiles' }).click();
+    // Part way through, leave from the table's menu: a pass-and-play game can be picked up again as well.
+    await playGame(page, { report, label: 'party', stopWhen: (state, moves) => moves >= 3 && state.at === 'pass' });
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: /Leave the table/ }).click();
+    const carryOn = page.getByRole('button', { name: /Continue game/ });
+    expect((await carryOn.innerText()).includes('Pass & Play'), 'Home does not offer the pass-and-play game');
+    await check('party-continue');
+    await carryOn.click();
     const game = await playGame(page, { report, label: 'party', maxMoves: 400 });
     console.log(`  party: finished=${game.done} moves=${game.moves} states=${[...game.seen]}`);
   },
