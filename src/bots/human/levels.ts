@@ -63,9 +63,9 @@ export const LEVELS: Record<BotDifficulty, Level> = {
   },
   intermediate: {
     sense: { ...PROFILES.intermediate, taste: 0 },
-    hands: { explore: 4, lean: 2, committed: 2 }, watches: true, weighsShape: 0.35,
+    hands: { explore: 6, lean: 3, committed: 2 }, watches: true, weighsShape: 0.35,
     faint: 0.15, attached: 0.4, greed: 0.35, seesCalls: 1, unfamiliar: 0,
-    margin: 2.5, stalledMargin: 1.4, patience: 7, denial: 0, callsFrom: 8, callGain: 0.8, callEdge: null, seesSwaps: true, fears: 2, care: 0.35, guesses: 1,
+    margin: 2.5, stalledMargin: 1.4, patience: 7, denial: 0, callsFrom: 8, callGain: 0.4, callEdge: null, seesSwaps: true, fears: 2, care: 0.35, guesses: 1,
     blindAt: 0.3, stopAt: 0.5, courtesyAt: 0.2, vigilance: 0.7, openFace: 1,
   },
   expert: {
