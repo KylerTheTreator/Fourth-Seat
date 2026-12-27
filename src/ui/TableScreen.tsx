@@ -170,6 +170,7 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
   }, []);
 
   const coached = renderCoach !== undefined && coachOpen;
+  const advice = hints.allowed && (coached || hints.cardMarks);
   const value = useMemo<TableContextValue>(
     () => ({
       client,
@@ -182,9 +183,10 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
       openSheet,
       suggested,
       coached,
+      advice,
       reportSelection,
     }),
-    [client, snapshot, act, openSheet, suggested, coached, reportSelection],
+    [client, snapshot, act, openSheet, suggested, coached, advice, reportSelection],
   );
 
   const suggest = useCallback((tiles: number[]) => {
