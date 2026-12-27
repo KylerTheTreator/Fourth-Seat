@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run --pool=forks --maxWorkers=1",
     "typecheck": "tsc --noEmit",
-    "e2e": "vite build && node e2e/solo.mjs && node e2e/solo.mjs tall && node e2e/flows.mjs && node e2e/subpath.mjs"
+    "e2e": "vite build && node e2e/solo.mjs && node e2e/solo.mjs tall && node e2e/flows.mjs && node e2e/subpath.mjs && node e2e/sound.mjs"
   },
   "dependencies": {
     "peerjs": "^1.5.5",

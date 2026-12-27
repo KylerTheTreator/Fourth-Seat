@@ -1,6 +1,6 @@
 /** Sound and vibration for the whole app, following the player's settings. */
-import { getSettings, subscribeSettings } from '../shared';
-import type { SoundVolume } from '../shared';
+import { getSettings, subscribeSettings, updateSettings } from '../shared';
+import type { Settings, SoundVolume } from '../shared';
 import { SoundEngine } from './sound/engine';
 import { MUSIC_LOOP } from './sound/musicLoop';
 import { SOUND_FILES, SOUND_NAMES } from './sound/sounds';
@@ -48,7 +48,7 @@ function createEngine(): SoundEngine<SoundName> | null {
   subscribeSettings(() => {
     follow();
     // Sound is switched on by a tap, whose own events came too early.
-    engine.gesture();
+    if (navigator.userActivation?.isActive !== false) engine.gesture();
   });
 
   // Which of these counts as "the user did something" differs per browser, and iOS wants the end of the touch.
@@ -68,6 +68,19 @@ const engine = createEngine();
 /** Play a sound at the volume the player chose. Silently does nothing where audio is unavailable. */
 export function playSound(name: SoundName): void {
   engine?.play(name);
+}
+
+/** Choices for both volume settings. */
+export const VOLUMES: readonly { value: SoundVolume; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'quiet', label: 'Quiet' },
+  { value: 'normal', label: 'Normal' },
+];
+
+/** Store a volume the player picked, and let them hear what they picked. */
+export function changeVolume(patch: Partial<Pick<Settings, 'soundVolume' | 'musicVolume'>>): void {
+  updateSettings(patch);
+  if (patch.soundVolume) playSound('discard');
 }
 
 /** Short vibration if the player has it on (Android only; iOS browsers offer none). */

@@ -4,6 +4,7 @@
 //   2. audio comes back after the tab was hidden
 //   3. the iOS fault (WebKit bug 276016): after a lock or an app switch the context says "running" but its clock stands
 //      still. Sounds started then all wait for the same instant, and burst out together when the clock moves again.
+//   4. the volume settings: off is silent, and the music loads, plays and stops
 //   node e2e/sound.mjs [folder of another build, default dist]
 import { failed, withBrowser } from './harness.mjs';
 import { playGame, startSolo } from './player.mjs';
@@ -91,6 +92,8 @@ const findings = await withBrowser(
     now = await read(page);
     console.log('  game', JSON.stringify(now));
     expect(now.sounds >= 15, `sounds all through a game (${now.sounds})`);
+    const kinds = Object.keys(now.named);
+    expect(['pass', 'yourTurn', 'draw', 'discard', 'discardOther'].every((name) => kinds.includes(name)), `every kind of move heard (${kinds.join(', ')})`);
     expect(now.loudest <= -6, `never above -6 dBFS (${now.loudest})`);
 
     await hide(page, true);
@@ -117,6 +120,42 @@ const findings = await withBrowser(
     await play(10);
     now = await read(page);
     expect(now.contexts.at(-1) === 'running' && now.loudest > -60, `taps repair a frozen clock ${JSON.stringify(now)}`);
+
+    // Settings from the home screen, in the same page: the context lives on.
+    const choose = async (group, value) => {
+      await page.locator('.app-seg', { hasText: group }).locator('label', { hasText: value }).tap();
+      await page.waitForTimeout(700);
+    };
+    await thaw(page);
+    await page.evaluate(() => (location.hash = '#/settings'));
+    await page.waitForSelector('.app-seg');
+    await page.locator('.app-seg', { hasText: 'Music' }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'design/shots/sound-settings-360x640.png' });
+    await read(page);
+    await choose('Sound effects', 'Quiet');
+    now = await read(page);
+    expect(now.sounds >= 1 && now.loudest < -12, `a quiet sample when choosing Quiet (${now.loudest} dBFS)`);
+    await choose('Music', 'Normal');
+    await page.waitForTimeout(4000);
+    now = await read(page);
+    expect(now.named.music === 1 && now.loudest > -40 && now.loudest < -12, `music plays (${now.loudest} dBFS)`);
+    await hide(page, true);
+    await page.waitForTimeout(600);
+    await read(page);
+    await page.waitForTimeout(800);
+    now = await read(page);
+    expect(now.loudest === null || now.loudest === -Infinity, `music stops while the tab is hidden (${now.loudest})`);
+    await hide(page, false);
+    await page.waitForTimeout(800);
+    now = await read(page);
+    expect(now.loudest > -40, `and goes on afterwards (${now.loudest} dBFS)`);
+    await choose('Music', 'Off');
+    await choose('Sound effects', 'Off');
+    await read(page);
+    await page.locator('.app-seg', { hasText: 'Theme' }).locator('label', { hasText: 'Dark' }).tap();
+    await page.waitForTimeout(500);
+    now = await read(page);
+    expect(now.sounds === 0 && !(now.loudest > -100) && now.contexts.at(-1) !== 'running', `off is silent ${JSON.stringify(now)}`);
   },
   { launch: { args: ['--autoplay-policy=document-user-activation-required'] }, outDir },
 );

@@ -70,9 +70,8 @@ function song() {
       hand.split(' ').forEach((note, i) => add(bar, start, 0, note, 44 + uneven(bar + i) / 2, split ? 1.7 : bar % 2 ? 2.2 : 3.4));
       if (!split && bar % 2) hand.split(' ').forEach((note, i) => add(bar, 3.5, 0, note, 34 + uneven(bar + i) / 2, 0.9));
     });
-    // Brushes: a quiet stroke on every beat, a tap on two and four, the ride only as air.
+    // Brushes: a closed hi-hat on two and four, the ride only as air (the strokes come in below).
     for (let beat = 1; beat <= 4; beat++) {
-      add(bar, beat, DRUMS, 40, 32 + (beat % 2 ? 0 : 8) + uneven(bar + beat) / 2, 0.9);
       if (beat % 2 === 0) add(bar, beat, DRUMS, 44, 42, 0.5);
       add(bar, beat, DRUMS, 51, 34 + uneven(beat + bar) / 2, 0.9);
       if (beat % 2 === 0) add(bar, beat + 0.5, DRUMS, 51, 24, 0.4);
@@ -100,6 +99,15 @@ export async function buildMusic(render, { FILES, PREVIEW }) {
     seconds: LOOP * 2 + MARGIN + 0.1,
     room: 0.35,
   });
+  // The font's brush stroke is an endless loop that ignores the end of its note, so it is shaped here: one soft
+  // stroke per beat, longer and a little stronger on two and four.
+  const long = await render({ instruments: { [DRUMS]: { program: BRUSHES } }, notes: [{ at: 0, channel: DRUMS, key: 40, velocity: 60, length: 1 }], seconds: BEAT });
+  const stroke = long.map((value, i) => value * Math.sin(Math.PI * (i / long.length) ** 0.8) ** 2);
+  for (let beat = 0; (beat + 1) * BEAT * RATE < all.length; beat++) {
+    const start = Math.round(beat * BEAT * RATE);
+    const gain = beat % 2 ? 0.42 : 0.28;
+    for (let i = 0; i < stroke.length; i++) all[start + i] += stroke[i] * gain;
+  }
   const from = Math.round((LOOP - MARGIN) * RATE);
   const cut = pass('low', 9000, pass('high', 45, all)).slice(from, from + Math.round((LOOP + 2 * MARGIN) * RATE));
   // Well under the effects: it must never cover a tile.

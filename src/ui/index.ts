@@ -6,7 +6,7 @@ export { AssistedContext } from './table/assisted';
 export type { TableScreenProps, TableSelection } from './TableScreen';
 export { CardView } from './cardview/CardView';
 export type { CardViewProps } from './cardview/CardView';
-export { playSound, vibrate } from './feedback';
+export { VOLUMES, changeVolume, playSound, vibrate } from './feedback';
 export type { SoundName } from './feedback';
 export * from './kit';
 export { HandNotationLine } from './cardview/CardView';

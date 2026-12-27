@@ -2,13 +2,17 @@
 import { useSyncExternalStore } from 'react';
 import { STORAGE_KEYS, loadJson, removeKey, saveJson } from './storage';
 
+export type SoundVolume = 'off' | 'quiet' | 'normal';
+
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Larger tiles with bold numerals. */
   largeTiles: boolean;
   /** Show small number/letter marks in tile corners. */
   tileLabels: boolean;
-  sound: boolean;
+  soundVolume: SoundVolume;
+  /** Background music. */
+  musicVolume: SoundVolume;
   haptics: boolean;
   /** true = no animation. Also respects the system prefers-reduced-motion setting. */
   reducedMotion: boolean;
@@ -26,7 +30,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   theme: 'system',
   largeTiles: false,
   tileLabels: true,
-  sound: true,
+  soundVolume: 'normal',
+  musicVolume: 'off',
   haptics: true,
   reducedMotion: false,
   animationSpeed: 'normal',
@@ -43,6 +48,8 @@ const ALLOWED = {
   animationSpeed: ['normal', 'fast'],
   botDifficulty: ['beginner', 'intermediate', 'expert'],
   botSpeed: ['slow', 'normal', 'fast', 'instant'],
+  soundVolume: ['off', 'quiet', 'normal'],
+  musicVolume: ['off', 'quiet', 'normal'],
 } as const;
 
 /** Defaults overlaid with those stored values whose type is right. */
@@ -57,6 +64,8 @@ export function parseSettings(stored: unknown): Settings {
   for (const [key, values] of Object.entries(ALLOWED)) {
     if (!(values as readonly unknown[]).includes(target[key])) target[key] = DEFAULT_SETTINGS[key as keyof Settings];
   }
+  // Before there were volumes, sound was a switch.
+  if (source.sound === false && source.soundVolume === undefined) merged.soundVolume = 'off';
   // null is a real value here, so the typeof test above cannot handle it.
   const timer = source.callTimerMs as number | null;
   merged.callTimerMs = CALL_TIMER_CHOICES.includes(timer) ? timer : DEFAULT_SETTINGS.callTimerMs;

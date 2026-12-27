@@ -23,7 +23,7 @@ const root = document.documentElement;
 root.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
 if (params.has('legible')) root.dataset.legible = 'on';
 if (params.has('motion')) root.dataset.motion = 'off';
-updateSettings({ tileLabels: params.get('labels') !== 'off', largeTiles: params.has('legible'), sound: params.has('sound') });
+updateSettings({ tileLabels: params.get('labels') !== 'off', largeTiles: params.has('legible'), soundVolume: params.has('sound') ? 'normal' : 'off' });
 
 /** Stand-in for the coach: points at one tile. */
 function DemoCoach({ snapshot, onSuggest }: { snapshot: TableSnapshot; onSuggest: (tiles: number[]) => void }) {

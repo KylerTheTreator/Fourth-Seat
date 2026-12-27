@@ -28,7 +28,7 @@ export async function openSynth(soundFont) {
   return async function render({ instruments, notes, seconds, room = 0.2, reverbLevel = 0.5 }) {
     const synth = new Synthesizer();
     // No chorus: its slow swing would not repeat with the music loop.
-    synth.init(RATE, { chorusActive: false, reverbActive: true, polyphony: 1024 });
+    synth.init(RATE, { chorusActive: false, reverbActive: true, polyphony: 256 });
     const font = await synth.loadSFont(bytes);
     synth.setReverb(room, 0.4, 0.6, reverbLevel);
     synth.setGain(0.6);
@@ -46,6 +46,7 @@ export async function openSynth(soundFont) {
       ])
       // A note that ends where the same one starts again must end first.
       .map((event) => ({ ...event, frame: Math.round(event.at * RATE) }))
+      .filter((event) => event.frame < seconds * RATE)
       .sort((a, b) => a.frame - b.frame || Number(a.on) - Number(b.on));
     const total = Math.round(seconds * RATE);
     const left = new Float32Array(total);
