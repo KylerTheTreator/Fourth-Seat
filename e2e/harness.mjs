@@ -46,7 +46,7 @@ async function previewServer() {
  * `report` collects findings; page errors and console errors land there by themselves.
  * `serve` replaces the preview server: it gets `report` and returns `{ url, close }`.
  */
-export async function withBrowser(scenario, { serve = previewServer } = {}) {
+export async function withBrowser(scenario, { serve = previewServer, launch = {} } = {}) {
   const slots = [process.env.BROWSER_LOCK, process.env.BROWSER_LOCK2].filter(Boolean);
   const lock = slots.length ? await takeLock(slots) : null;
   let server;
@@ -64,7 +64,7 @@ export async function withBrowser(scenario, { serve = previewServer } = {}) {
     mkdirSync(SHOTS, { recursive: true });
     server = await serve(report);
     const { url } = server;
-    browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true });
+    browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true, ...launch });
     const newPage = async (size = 'small', options = {}) => {
       const context = await browser.newContext({
         viewport: VIEWPORTS[size],
