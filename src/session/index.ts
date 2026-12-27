@@ -9,7 +9,7 @@ export type { BotControllerOptions, RemoteSeatController } from './controllers';
 export { createRemoteClient } from './remoteClient';
 export type { RemoteLink, RemoteTableClient } from './remoteClient';
 export { clearSavedSession, loadSavedSession } from './persistence';
-export { BOT_DELAY_MS } from './speed';
+export { BOT_DELAY_MS, CALL_WINDOW_MS, DISCARD_BEAT_MS } from './speed';
 export { HOLD_CAP_MS } from './localSession';
 
 /** Create a session; call `start()` after subscribing. */

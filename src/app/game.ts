@@ -9,8 +9,10 @@ import { handNotation } from '../card';
 import type { Card } from '../card/types';
 import { clearSavedSession, createSession, loadSavedSession, restoreSession } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
-import { STORAGE_KEYS, hasItem, saveResult } from '../shared';
+import { STORAGE_KEYS, getSettings, hasItem, saveResult, subscribeSettings } from '../shared';
+import type { Settings } from '../shared';
 import { toast } from '../ui/kit';
+import { timingFor } from './newGame';
 
 export interface ActiveGame {
   client: TableClient;
@@ -22,6 +24,8 @@ export interface ActiveGame {
   suspend(): void;
   /** Undo suspend(), leaving a pause the player chose alone. */
   unsuspend(): void;
+  /** Settings changed: speed and call time apply to this game at once. */
+  retime(settings: Settings): void;
 }
 
 export type StartResult = { ok: true } | { ok: false; message: string };
@@ -41,6 +45,9 @@ const subscribe = (listener: () => void) => {
 };
 export const getActiveGame = (): ActiveGame | null => active;
 export const useActiveGame = (): ActiveGame | null => useSyncExternalStore(subscribe, getActiveGame, getActiveGame);
+
+// One listener for every settings change, wherever it is made: the settings screen, new game, or the table's menu.
+subscribeSettings(() => active?.retime(getSettings()));
 
 function setActive(next: ActiveGame | null): void {
   active = next;
@@ -88,12 +95,18 @@ function trackStats(client: TableClient, sessionId: string, recorded: number): v
   });
 }
 
-function makeActive(client: TableClient, coach: boolean, begin: () => void): ActiveGame {
+function makeActive(
+  client: TableClient,
+  coach: boolean,
+  begin: () => void,
+  retime: ActiveGame['retime'],
+): ActiveGame {
   let started = false;
   let suspended = false;
   return {
     client,
     coach,
+    retime,
     start() {
       if (started) return;
       begin();
@@ -125,15 +138,23 @@ function attempt(build: () => ActiveGame): StartResult {
   }
 }
 
+/** A game on this device follows Settings. (Both calls do nothing when nothing changed.) */
+const followSettings = (session: GameSession): ActiveGame['retime'] => (settings) => {
+  const { speed, callTimerMs } = timingFor(session.getSnapshot().players, settings);
+  session.setSpeed(speed);
+  session.setCallTimer(callTimerMs);
+};
+
 /** A new local game. It replaces the saved one once it starts. */
 export function startGame(config: SessionConfig & { seed: string }, coach: boolean): StartResult {
   return attempt(() => {
     const session = createSession(config, sessionDeps);
     trackStats(session, config.seed, 0);
-    return makeActive(session, coach, () => {
+    const begin = () => {
       clearSavedSession();
       session.start();
-    });
+    };
+    return makeActive(session, coach, begin, followSettings(session));
   });
 }
 
@@ -143,7 +164,9 @@ export function resumeGame(coach: boolean): StartResult {
   if (!saved) return { ok: false, message: notice ?? 'There is no saved game to resume.' };
   let session: GameSession;
   try {
-    session = restoreSession(saved, sessionDeps);
+    // Settings may have changed since this was saved; the game takes the new ones.
+    const config = { ...saved.config, ...timingFor(saved.config.players, getSettings()) };
+    session = restoreSession({ ...saved, config }, sessionDeps);
   } catch (error) {
     console.error(error);
     dropSaved();
@@ -151,7 +174,7 @@ export function resumeGame(coach: boolean): StartResult {
   }
   return attempt(() => {
     trackStats(session, saved.seed, saved.history.length);
-    return makeActive(session, coach, () => session.start());
+    return makeActive(session, coach, () => session.start(), followSettings(session));
   });
 }
 
@@ -159,7 +182,12 @@ export function resumeGame(coach: boolean): StartResult {
 export function adoptClient(client: TableClient, coach: boolean): StartResult {
   return attempt(() => {
     trackStats(client, newSeed(), client.getSnapshot().history.length);
-    return makeActive(client, coach, () => {});
+    // Online, the lobby chose speed and call time; only a later change of speed is passed on (a guest's does nothing).
+    let speed = getSettings().botSpeed;
+    const retime = (settings: Settings) => {
+      if (settings.botSpeed !== speed) client.setSpeed((speed = settings.botSpeed));
+    };
+    return makeActive(client, coach, () => {}, retime);
   });
 }
 

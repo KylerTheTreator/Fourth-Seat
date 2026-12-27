@@ -94,7 +94,7 @@ export const calling: Lesson = {
     },
     { text: 'To call for a group you need at least two tiles from your rack to go with the discard: matching tiles or Jokers.' },
     { text: 'If two players want a tile, Mahjong wins. Otherwise the next in turn gets it.' },
-    { text: 'In a real game a countdown shows how long you have to call. When it runs out, you pass. You can change the time in **Settings**.' },
+    { text: 'Against bots, a real game waits for your answer. If you would rather have a countdown, turn it on in **Settings**: when it runs out, you pass.' },
     { text: 'The call panel opens whenever you **could** call. Often you shouldn’t: if the group doesn’t help your hand, tap **Pass**.' },
   ],
   check: [

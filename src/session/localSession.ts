@@ -209,6 +209,18 @@ export class LocalSession implements GameSession {
     this.commit();
   };
 
+  readonly setCallTimer = (callTimerMs: number | null): void => {
+    if (this.disposed || callTimerMs === this.config.callTimerMs) return;
+    this.config.callTimerMs = callTimerMs;
+    const window = this.window;
+    // A player who is building a claim keeps their stopped clock; a window that is closing is past caring.
+    if (window && !window.closing && (callTimerMs === null || !window.held)) {
+      window.countdown?.cancel();
+      window.countdown = callTimerMs !== null && this.waitsForPeople(window.prompt !== null) ? this.countdownFor(window.key, callTimerMs) : null;
+    }
+    this.commit();
+  };
+
   readonly nextGame = (): void => {
     const { phase } = this.game;
     if (this.disposed || !this.started || phase.type !== 'gameOver') return;
@@ -452,6 +464,11 @@ export class LocalSession implements GameSession {
     for (const player of PLAYERS) this.withdraw(player);
   }
 
+  /** Is anyone but a bot still to answer the open call window? */
+  private waitsForPeople(prompting: boolean): boolean {
+    return prompting || pendingSeats(this.game).some((s) => !this.isBot(this.playerAt(s)));
+  }
+
   private countdownFor(key: string, durationMs: number): Countdown {
     return new Countdown(this.clock, durationMs, () => this.expireWindow(key));
   }
@@ -473,7 +490,7 @@ export class LocalSession implements GameSession {
           return seat !== phase.discarder && !this.game.seats[seat].dead && phase.responses[seat] === null;
         })
       : [];
-    const waitsForPeople = askable.length > 0 || pendingSeats(this.game).some((s) => !this.isBot(this.playerAt(s)));
+    const waitsForPeople = this.waitsForPeople(askable.length > 0);
     const { callTimerMs } = this.config;
     this.window = {
       key,

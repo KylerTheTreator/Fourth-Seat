@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, href, loadJson, parseHash, parseSettings, saveJson, STORAGE_KEYS } from './index';
 import type { Route } from './index';
 
@@ -29,14 +29,52 @@ describe('settings', () => {
       haptics: false,
     });
   });
-  it('keeps "wait for me" and drops unknown choices', () => {
-    expect(parseSettings({ callTimerMs: null }).callTimerMs).toBeNull();
-    expect(parseSettings({ callTimerMs: 3000 }).callTimerMs).toBe(3000);
-    expect(parseSettings({ callTimerMs: 17 }).callTimerMs).toBe(DEFAULT_SETTINGS.callTimerMs);
+  it('waits for a lone player unless they chose a countdown, also with settings from before that switch', () => {
+    const wait = (stored: unknown) => {
+      const { callWait, partyCallWait } = parseSettings(stored);
+      return [callWait, partyCallWait];
+    };
+    expect(wait({})).toEqual([true, false]);
+    // 5 s was the default, saved along with anything else the player changed.
+    expect(wait({ callTimerMs: 5000 })).toEqual([true, false]);
+    expect(wait({ callTimerMs: 3000 })).toEqual([false, false]);
+    expect(wait({ callTimerMs: 10_000 })).toEqual([false, false]);
+    expect(wait({ callTimerMs: null })).toEqual([true, true]);
+    // Once the new switch is stored, the old value says nothing.
+    expect(wait({ callTimerMs: 3000, callWait: true, partyCallWait: false })).toEqual([true, false]);
+  });
+  it('drops unknown choices', () => {
     expect(parseSettings({ botSpeed: 'ludicrous', botDifficulty: 'expert', animationSpeed: 4 })).toEqual({
       ...DEFAULT_SETTINGS,
       botDifficulty: 'expert',
     });
+  });
+});
+
+describe('the speed the new-game screen used to keep', () => {
+  const stored = new Map<string, string>();
+  const load = async (settings: object | null, newGame: object | null) => {
+    stored.clear();
+    if (settings) stored.set(STORAGE_KEYS.settings, JSON.stringify(settings));
+    if (newGame) stored.set(STORAGE_KEYS.newGame, JSON.stringify(newGame));
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    });
+    vi.resetModules();
+    const { getSettings } = await import('./settings');
+    const speed = getSettings().botSpeed;
+    vi.unstubAllGlobals();
+    return speed;
+  };
+
+  it('is taken over once', async () => {
+    expect(await load(null, { speed: 'slow' })).toBe('slow');
+    expect(JSON.parse(stored.get(STORAGE_KEYS.settings)!).botSpeed).toBe('slow');
+    expect(await load({ botSpeed: 'normal', callTimerMs: 5000 }, { speed: 'fast' })).toBe('fast');
+    expect(await load({ botSpeed: 'normal', callWait: true }, { speed: 'fast' })).toBe('normal');
+    expect(await load(null, { speed: 'warp' })).toBe('normal');
   });
 });
 

@@ -78,7 +78,10 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           <SegmentedControl<GameSpeed>
             label="Bot speed"
             value={snapshot.speed}
-            onChange={client.setSpeed}
+            onChange={(speed) => {
+              updateSettings({ botSpeed: speed }); // remembered: a resumed game takes its speed from Settings
+              client.setSpeed(speed);
+            }}
             options={[
               { value: 'slow', label: 'Slow' },
               { value: 'normal', label: 'Normal' },

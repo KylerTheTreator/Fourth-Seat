@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../engine/types';
-import { BOT_DELAY_MS, createSession } from './index';
+import { BOT_DELAY_MS, DISCARD_BEAT_MS, createSession } from './index';
 import type { GameSession, SeatController, TableUpdate } from './index';
 import { bots, fallbackAction, preparing } from './testing/fakeBots';
 import { resetScript, script } from './testing/fakeEngine';
@@ -105,6 +105,31 @@ describe('pacing', () => {
     expect(ready()).toBe(3);
   });
 
+  it('takes about half a second, a second and a half and three and a half to move', () => {
+    expect([BOT_DELAY_MS.fast, BOT_DELAY_MS.normal, BOT_DELAY_MS.slow]).toEqual([500, 1500, 3500]);
+  });
+
+  it.each(['fast', 'normal', 'slow'] as const)('rests on a discard at %s speed before the game moves on', async (speed) => {
+    open(config({ speed }));
+    for (let i = 0; i < 2; i++) {
+      await play(session);
+      await advance(10_000);
+    }
+    await play(session); // nobody can use it
+    await advance(DISCARD_BEAT_MS[speed] * 0.7);
+    expect(phase().type).toBe('callWindow');
+    await advance(DISCARD_BEAT_MS[speed] * 0.6);
+    expect(phase().type).not.toBe('callWindow');
+  });
+
+  it('takes a new speed in mid-game from the next move on', async () => {
+    open(config({ speed: 'slow' }));
+    session.setSpeed('fast');
+    await play(session);
+    expect(session.getSnapshot().speed).toBe('fast');
+    expect(session.save().config.speed).toBe('fast');
+  });
+
   it('needs no waiting at instant speed', async () => {
     open(config({ speed: 'instant' }));
     await advance(1);
@@ -169,6 +194,32 @@ describe('call window', () => {
     expect(phase().type).toBe('callWindow');
     await play(session);
     expect(phase().type).not.toBe('callWindow');
+  });
+
+  it('stops an open countdown when the player asks to be waited for, and starts one when they stop asking', async () => {
+    await offered();
+    await advance(2000);
+    session.setCallTimer(null);
+    expect(session.getSnapshot().timer).toBeNull();
+    expect(session.save().config.callTimerMs).toBeNull();
+    await advance(600_000);
+    expect(phase().type).toBe('callWindow');
+    session.setCallTimer(20_000);
+    const { timer } = session.getSnapshot();
+    expect(timer?.durationMs).toBe(20_000);
+    await advance(19_999);
+    expect(phase().type).toBe('callWindow');
+    await advance(2);
+    expect(phase().type).not.toBe('callWindow');
+  });
+
+  it('keeps the clock stopped for a player who is building a claim', async () => {
+    await offered();
+    session.holdTimer();
+    session.setCallTimer(20_000);
+    expect(session.getSnapshot().timer).toBeNull();
+    await advance(600_000);
+    expect(phase().type).toBe('callWindow');
   });
 
   it('stops counting down once the player starts to call', async () => {

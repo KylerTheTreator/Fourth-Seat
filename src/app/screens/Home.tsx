@@ -4,7 +4,7 @@ import redDragon from '../../assets/tiles/dragon-red.svg';
 import flower from '../../assets/tiles/flower-1.svg';
 import joker from '../../assets/tiles/joker.svg';
 import { listCards } from '../../features/cards';
-import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate } from '../../shared';
+import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate, useSettings } from '../../shared';
 import type { Route } from '../../shared';
 import { clearNotice, getActiveGame, getNotice, resumeGame, resumeSummary, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
@@ -22,6 +22,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function Home() {
   useActiveGame();
+  const { botSpeed } = useSettings();
   // Reads the saved game, so it comes before the notice about it.
   const resume = resumeSummary();
   const choices = parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings());
@@ -78,7 +79,7 @@ export function Home() {
           <a className="app-slab app-slab-big" href={href({ name: 'newGame' })}>
             <b>Play vs Bots</b>
             <small>
-              {skill.charAt(0).toUpperCase() + skill.slice(1)}, {choices.speed} speed
+              {skill.charAt(0).toUpperCase() + skill.slice(1)}, {botSpeed} speed
             </small>
             <span className="app-slab-go" aria-hidden="true">
               <svg viewBox="0 0 24 24">

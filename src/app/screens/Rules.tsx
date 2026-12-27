@@ -157,7 +157,7 @@ export function Rules() {
       </Topic>
 
       <Topic title="Calling a discard">
-        <p>Only the latest discard can be called, and only until the countdown ends. No answer counts as a pass.</p>
+        <p>Only the latest discard can be called, before the next player draws. If a countdown is on and runs out, you have passed.</p>
         <ul>
           <li>
             <strong>To show a group</strong> (pung, kong, quint, sextet): you need at least two matching tiles or jokers

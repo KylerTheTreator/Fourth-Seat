@@ -9,8 +9,8 @@ import { Segmented, Toggle } from '../components/controls';
 import { LinkRow, Section, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
 import { discardGame, resumeSummary, setCoach } from '../game';
-import { CALL_TIMER_OPTIONS, DIFFICULTY_OPTIONS, SPEED_OPTIONS } from '../labels';
-import { NAME_LIMIT, applyDefaults } from '../newGame';
+import { CALL_WAIT_OPTIONS, DIFFICULTY_OPTIONS, SPEED_OPTIONS, speedHelp } from '../labels';
+import { NAME_LIMIT, PARTY_CALL_MIN_MS, applyDefaults } from '../newGame';
 import { isInstalled, promptInstall, usePwa } from '../pwa/register';
 
 const THEMES = [
@@ -80,7 +80,7 @@ export function Settings() {
         />
       </Section>
 
-      <Section title="Game defaults" note="Call time applies from the next new game. Pass & Play always gives at least 15 seconds.">
+      <Section title="Game defaults" note="Speed and call time apply at once, also to a game you have already started.">
         <TextField
           label="Your name"
           value={settings.playerName}
@@ -98,14 +98,37 @@ export function Settings() {
           legend="Bot speed"
           value={settings.botSpeed}
           options={SPEED_OPTIONS}
-          onChange={(botSpeed) => setDefault({ botSpeed }, settings)}
+          onChange={(botSpeed) => updateSettings({ botSpeed })}
         />
+        <ul className="app-help">
+          {SPEED_OPTIONS.map(({ value, label }) => (
+            <li key={value} className={value === settings.botSpeed ? 'is-on' : undefined}>
+              <b>{label}:</b> {speedHelp(value)}
+            </li>
+          ))}
+        </ul>
         <Segmented
           legend="Time to call a discard"
-          value={settings.callTimerMs}
-          options={CALL_TIMER_OPTIONS}
-          onChange={(callTimerMs) => updateSettings({ callTimerMs })}
+          value={settings.callWait ? 'wait' : 'timed'}
+          options={CALL_WAIT_OPTIONS}
+          onChange={(value) => updateSettings({ callWait: value === 'wait' })}
         />
+        <p className="app-help">
+          {settings.callWait
+            ? 'No countdown: the game waits until you tap Pass or Call.'
+            : 'A countdown, as long as the speed says. If it runs out, you have passed.'}
+        </p>
+        <Segmented
+          legend="Time to call in Pass & Play"
+          value={settings.partyCallWait ? 'wait' : 'timed'}
+          options={CALL_WAIT_OPTIONS}
+          onChange={(value) => updateSettings({ partyCallWait: value === 'wait' })}
+        />
+        <p className="app-help">
+          {settings.partyCallWait
+            ? 'No countdown: the table waits until someone answers.'
+            : `A countdown of at least ${PARTY_CALL_MIN_MS / 1000} seconds, since others are waiting.`}
+        </p>
         <Toggle
           label="Coach"
           hint="Offer hints during games"
