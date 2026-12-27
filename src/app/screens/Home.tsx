@@ -37,7 +37,7 @@ export function Home() {
 
   const onResume = () => {
     if (!getActiveGame()) {
-      const result = resumeGame(choices.coach);
+      const result = resumeGame();
       if (!result.ok) return setError(result.message);
     }
     navigate({ name: 'table' });

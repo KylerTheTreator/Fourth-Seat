@@ -43,7 +43,7 @@ describe('settings and the game in progress', () => {
   it('a resumed game takes the settings as they are now', async () => {
     leaveASave();
     updateSettings({ botSpeed: 'normal' });
-    expect(game.resumeGame(false)).toEqual({ ok: true });
+    expect(game.resumeGame()).toEqual({ ok: true });
     game.getActiveGame()!.start();
     expect(running().getSnapshot().speed).toBe('normal');
     await advance(1000);
@@ -53,7 +53,7 @@ describe('settings and the game in progress', () => {
   it.each(['fast', 'slow'] as const)('a resumed %s game counts down for as long as that speed says', async (botSpeed) => {
     leaveASave();
     updateSettings({ botSpeed, callWait: false });
-    game.resumeGame(false);
+    game.resumeGame();
     game.getActiveGame()!.start();
     await advance(1000);
     expect(saved()).toMatchObject({ speed: botSpeed, callTimerMs: botSpeed === 'fast' ? 6000 : 20_000 });

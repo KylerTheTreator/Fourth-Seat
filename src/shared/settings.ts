@@ -21,8 +21,6 @@ export interface Settings {
   callWait: boolean;
   /** The same in Pass & Play. Off unless asked for, since other people are waiting. */
   partyCallWait: boolean;
-  /** In-game hints available. */
-  coach: boolean;
   playerName: string;
 }
 
@@ -38,7 +36,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   botSpeed: 'normal',
   callWait: true,
   partyCallWait: false,
-  coach: true,
   playerName: 'You',
 };
 

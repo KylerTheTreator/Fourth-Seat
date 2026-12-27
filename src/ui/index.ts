@@ -2,6 +2,7 @@
 export { Tile } from './Tile';
 export type { TileProps } from './Tile';
 export { TableScreen } from './TableScreen';
+export { AssistedContext } from './table/assisted';
 export type { TableScreenProps, TableSelection } from './TableScreen';
 export { CardView } from './cardview/CardView';
 export type { CardViewProps } from './cardview/CardView';

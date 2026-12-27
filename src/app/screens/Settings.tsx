@@ -8,7 +8,7 @@ import { useConfirm } from '../components/confirm';
 import { Segmented, Toggle } from '../components/controls';
 import { LinkRow, Section, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
-import { discardGame, resumeSummary, setCoach } from '../game';
+import { discardGame, resumeSummary } from '../game';
 import { CALL_WAIT_OPTIONS, DIFFICULTY_OPTIONS, SPEED_OPTIONS, speedHelp } from '../labels';
 import { NAME_LIMIT, PARTY_CALL_MIN_MS, applyDefaults } from '../newGame';
 import { isInstalled, promptInstall, usePwa } from '../pwa/register';
@@ -28,7 +28,6 @@ const ANIMATIONS = [
 /** Change a default and carry it over to the remembered new-game choices. */
 function setDefault(patch: Partial<SettingsData>, settings: SettingsData): void {
   updateSettings(patch);
-  if (patch.coach !== undefined) setCoach(patch.coach);
   const choices = applyDefaults(loadJson(STORAGE_KEYS.newGame), patch, { ...settings, ...patch });
   if (choices) saveJson(STORAGE_KEYS.newGame, choices);
 }
@@ -129,12 +128,6 @@ export function Settings() {
             ? 'No countdown: the table waits until someone answers.'
             : `A countdown of at least ${PARTY_CALL_MIN_MS / 1000} seconds, since others are waiting.`}
         </p>
-        <Toggle
-          label="Coach"
-          hint="Offer hints during games"
-          checked={settings.coach}
-          onChange={(coach) => setDefault({ coach }, settings)}
-        />
       </Section>
 
       <InstallHelp />

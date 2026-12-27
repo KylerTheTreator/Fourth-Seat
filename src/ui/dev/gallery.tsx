@@ -10,6 +10,7 @@ import '../theme.css';
 import './gallery.css';
 import type { TableSnapshot } from '../../session/types';
 import { updateSettings } from '../../shared';
+import { HintsContext } from '../hintsContract';
 import { TableScreen } from '../TableScreen';
 import { FIXTURES, FIXTURE_NAMES, recapEvents } from './fixtures';
 import type { FixtureName } from './fixtures';
@@ -78,12 +79,16 @@ function Demo({ state }: { state: FixtureName | 'live' }) {
     setTimeout(openSheetFromUrl, 50);
   }, [client, state]);
   Object.assign(window, { client });
+  const coach = params.has('coach');
   return (
-    <TableScreen
-      client={client}
-      onExit={() => (location.search = '')}
-      renderCoach={params.has('coach') ? (snapshot, onSuggest) => <DemoCoach snapshot={snapshot} onSuggest={onSuggest} /> : undefined}
-    />
+    <HintsContext.Provider value={{ allowed: coach, request: async () => coach, cardMarks: coach, setCardMarks: () => {} }}>
+      <TableScreen
+        client={client}
+        onExit={() => (location.search = '')}
+        coachOn={coach}
+        renderCoach={coach ? (snapshot, onSuggest) => <DemoCoach snapshot={snapshot} onSuggest={onSuggest} /> : undefined}
+      />
+    </HintsContext.Provider>
   );
 }
 

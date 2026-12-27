@@ -155,11 +155,14 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
 }
 
 /** Home -> new game against bots, at the given bot speed. */
-export async function startSolo(page, url, { speed = 'Instant', coach = true } = {}) {
+export async function startSolo(page, url, { speed = 'Instant', hints = false } = {}) {
   await page.goto(url);
   await page.getByRole('link', { name: /Play vs Bots/ }).click();
   await page.locator('.app-seg label', { hasText: speed }).first().click();
-  if (!coach) await page.getByRole('switch', { name: /Coach/ }).click();
+  if (hints) {
+    await page.getByRole('switch', { name: /Hints/ }).click();
+    await page.getByRole('button', { name: 'Turn on hints' }).click();
+  }
   await page.getByRole('button', { name: 'Deal the tiles' }).click();
   await page.waitForSelector('[data-anchor="rack"]');
 }

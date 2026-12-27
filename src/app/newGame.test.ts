@@ -35,7 +35,7 @@ describe('parseChoices', () => {
     expect(parseChoices(JSON.parse(JSON.stringify(chosen)), DEFAULT_SETTINGS).difficulties).toEqual(Array(3).fill('expert'));
   });
   it('returns defaults from settings for junk', () => {
-    const settings = { ...DEFAULT_SETTINGS, botDifficulty: 'expert' as const, coach: false };
+    const settings = { ...DEFAULT_SETTINGS, botDifficulty: 'expert' as const };
     for (const junk of [null, 3, 'x']) expect(parseChoices(junk, settings)).toEqual(defaultChoices(settings));
   });
   it('keeps good fields and drops bad ones', () => {
@@ -45,7 +45,6 @@ describe('parseChoices', () => {
         difficulties: ['expert', 'silly', 'expert'],
         speed: 'instant', // from when this screen kept its own speed; Settings has it now
         cardId: 'user:1',
-        coach: false,
         rules: { blanks: 7, mahjongMode: 'strict', hotWall: 'yes' },
       },
       DEFAULT_SETTINGS,
@@ -54,7 +53,6 @@ describe('parseChoices', () => {
       ...start,
       partyNames: ['Ann', 'Bo'],
       cardId: 'user:1',
-      coach: false,
       rules: { ...DEFAULT_RULES, mahjongMode: 'strict' },
     });
   });
@@ -101,13 +99,12 @@ describe('buildSessionConfig', () => {
 
 describe('applyDefaults', () => {
   it('updates remembered choices only when there are some', () => {
-    expect(applyDefaults(null, { coach: false }, DEFAULT_SETTINGS)).toBeNull();
+    expect(applyDefaults(null, { botSpeed: 'fast' }, DEFAULT_SETTINGS)).toBeNull();
     const stored = run({ type: 'perBot', value: true }, { type: 'card', cardId: 'user:1', defaultId: 'bundled:x' });
-    expect(applyDefaults(stored, { botDifficulty: 'expert', coach: false }, DEFAULT_SETTINGS)).toEqual({
+    expect(applyDefaults(stored, { botDifficulty: 'expert' }, DEFAULT_SETTINGS)).toEqual({
       ...stored,
       perBot: false,
       difficulties: ['expert', 'expert', 'expert'],
-      coach: false,
     });
   });
 });
