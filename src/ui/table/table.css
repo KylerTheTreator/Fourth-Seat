@@ -102,6 +102,8 @@
 /* Two large groups side by side: a quint and a sextet still fit. */
 @media (orientation: portrait) { .tbl-mine.is-stacked:not(.is-crowded) .tbl-melds { --tw: min(32px, calc((100vw - 52px) / 12)); } }
 .tbl-mine.is-stacked .tbl-say { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+/* This one takes a sentence. */
+.is-my-hand-dead .tbl-mine.is-stacked .tbl-say { display: block; }
 
 /* Rack: a wooden two-tier rack with a brass lip. 14 slots, 7 to a tier. */
 .tbl-dock { grid-area: dock; position: relative; z-index: var(--z-rack); min-width: 0; }

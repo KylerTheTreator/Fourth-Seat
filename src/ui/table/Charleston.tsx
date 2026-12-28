@@ -215,7 +215,7 @@ export function Charleston({ rack, coach, coachSlot, received, passed }: Charles
           <Tile kind={null} />
         </div>
       )}
-      <DockedCard />
+      <DockedCard fixed />
       {cardOpen ? (
         <div className="tbl-mine" role="status">
           <div className="tbl-say">

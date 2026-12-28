@@ -22,6 +22,11 @@ import './table.css';
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 
+const inside = (selector: string, x: number, y: number): boolean => {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+};
+
 interface ToolProps {
   icon: IconName;
   label: string;
@@ -215,9 +220,9 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
             fresh={drawn}
             onTap={tap}
             onMove={rack.move}
-            // With the card open there is no felt to throw it on: a drag only rearranges.
-            onThrow={discards && !cardOpen ? discard : undefined}
-            canThrow={(tile) => !!discards?.tiles.includes(tile)}
+            onThrow={discards ? discard : undefined}
+            // With the card open only the discards beside it are felt to throw it on.
+            canThrow={(tile, x, y) => !!discards?.tiles.includes(tile) && (!cardOpen || (inside('.tbl-pool', x, y) && !inside('.tbl-card', x, y)))}
             onHover={setHovering}
           />
         ) : (

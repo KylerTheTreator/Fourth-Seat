@@ -36,7 +36,7 @@ export interface RackProps {
   onMove: (from: number, to: number) => void;
   /** Dropping a tile above the rack. Omit when that means nothing. */
   onThrow?: (tile: TileId) => void;
-  canThrow?: (tile: TileId) => boolean;
+  canThrow?: (tile: TileId, x: number, y: number) => boolean;
   /** Told while a tile is held over the felt, so the felt can invite the drop. */
   onHover?: (tile: TileId | null) => void;
   /** What throwing a tile does, for screen readers: 'Let go to discard 3 Bam'. */
@@ -134,7 +134,7 @@ export function Rack(props: RackProps) {
 
     const targetAt = (x: number, y: number): Drag['over'] => {
       const { onThrow: throwTile, canThrow } = latest.current;
-      if (y < line) return throwTile && (canThrow?.(tile) ?? true) ? 'out' : null;
+      if (y < line) return throwTile && (canThrow?.(tile, x, y) ?? true) ? 'out' : null;
       let best: number | null = null;
       let distance = Infinity;
       for (const centre of centres) {

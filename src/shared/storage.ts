@@ -18,6 +18,8 @@ export const STORAGE_KEYS = {
   net: 'amj.net.v1',
   /** Hands pinned on the in-game card, for the last few games (ui/cardview). */
   pins: 'amj.pins.v1',
+  /** How large the in-game card is (ui/table/cardSize). */
+  cardPanel: 'amj.cardPanel.v1',
   /** Hints used in the saved game (app). */
   hints: 'amj.hints.v1',
 } as const;
