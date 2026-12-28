@@ -4,7 +4,7 @@ import redDragon from '../../assets/tiles/dragon-red.svg';
 import flower from '../../assets/tiles/flower-1.svg';
 import joker from '../../assets/tiles/joker.svg';
 import { listCards } from '../../features/cards';
-import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate, useSettings } from '../../shared';
+import { STORAGE_KEYS, getSettings, href, loadJson, loadStats, navigate } from '../../shared';
 import type { Route } from '../../shared';
 import { clearNotice, continueGame, getNotice, resumeSummary, useActiveGame } from '../game';
 import { parseChoices } from '../newGame';
@@ -30,7 +30,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function Home() {
   useActiveGame();
-  const { botSpeed } = useSettings();
   // Reads the saved game, so it comes before the notice about it.
   const resume = resumeSummary();
   const choices = parseChoices(loadJson(STORAGE_KEYS.newGame), getSettings());
@@ -49,7 +48,7 @@ export function Home() {
     navigate({ name: 'table' });
   };
 
-  const skill = choices.perBot ? 'Mixed skill' : choices.difficulties[0];
+  const skill = choices.perBot ? 'mixed' : choices.difficulties[0];
 
   return (
     <div className="app-screen">
@@ -93,7 +92,7 @@ export function Home() {
           <a className={`app-slab ${resume ? 'app-slab-wide' : 'app-slab-big'}`} href={href({ name: 'newGame' })}>
             <b>Play vs Bots</b>
             <small>
-              {skill.charAt(0).toUpperCase() + skill.slice(1)}, {botSpeed} speed
+              {skill.charAt(0).toUpperCase() + skill.slice(1)} bots
             </small>
             {!resume && playIcon}
           </a>

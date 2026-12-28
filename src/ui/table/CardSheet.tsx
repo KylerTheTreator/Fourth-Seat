@@ -13,7 +13,6 @@ import { useHints } from '../hintsContract';
 import { Button, Icon, IconButton, Sheet, Toggle } from '../kit';
 import { useTable } from './context';
 import { plural } from './describe';
-import { legalOf } from './legal';
 import './sheets.css';
 import './cardpanel.css';
 
@@ -63,18 +62,17 @@ function useCloseRequest(onClose: () => void): void {
 interface PanelProps {
   name: string;
   onClose: () => void;
-  onTouch: () => void;
   /** A second button in the corner. */
   tool: ReactNode;
   children: ReactNode;
 }
 
-function Panel({ name, onClose, onTouch, tool, children }: PanelProps) {
+function Panel({ name, onClose, tool, children }: PanelProps) {
   const box = useRef<HTMLElement>(null);
   useCloseRequest(onClose);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
-    <section ref={box} className="tbl-card tbl-card-sheet" aria-label={name} tabIndex={-1} onPointerDown={onTouch}>
+    <section ref={box} className="tbl-card tbl-card-sheet" aria-label={name} tabIndex={-1}>
       <div className="ui-sheet-body">{children}</div>
       <div className="tbl-card-corner">
         {tool}
@@ -191,15 +189,10 @@ export function CardSheet({ onClose, docked = false }: { onClose: () => void; do
     </>
   );
   if (docked) {
-    // The countdown of a call goes on beside the card, until the player turns to the card to think about it.
-    const think = () => {
-      if (snapshot.timer && legalOf(snapshot.view, 'claim')) client.holdTimer();
-    };
     return (
       <Panel
         name={card.name}
         onClose={onClose}
-        onTouch={think}
         tool={
           offers && (
             <IconButton

@@ -204,7 +204,7 @@ describe('soundFor', () => {
     expect(soundFor(update(turn(), { type: 'exposed', seat: 1 }, { type: 'discarded', seat: 1, tile: 5 }))).toBe('expose');
   });
   it('stays quiet about draws at instant speed', () => {
-    const turn = { ...FIXTURES.turn(), speed: 'instant' as const };
+    const turn = { ...FIXTURES.turn(), beatMs: 0 as const };
     const other = ((turn.view!.seat + 1) % 4) as Seat;
     expect(soundFor(update(turn, { type: 'drew', seat: other, tile: null }))).toBeNull();
   });

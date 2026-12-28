@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TileId } from '../../core';
 import type { ExposureOption } from '../../engine/types';
+import { toast } from '../kit';
 import { useTable } from './context';
 import { claimRisk, claimableTiles, legalOf, optionForTiles, plainMix } from './legal';
 
@@ -18,38 +19,46 @@ export interface CallState {
   toggle: (tile: TileId) => void;
   call: () => void;
   mahjong: () => void;
-  pass: () => void;
+  /** Never mind: the tile goes back. */
+  cancel: () => void;
 }
 
-/** The viewer's open decision about the latest discard, or null when there is none. */
+/**
+ * The viewer is choosing what to do with the latest discard: they pressed Call, or in pass-and-play took the phone to
+ * look. null = they are not.
+ */
 export function useCall(): CallState | null {
   const { client, snapshot, passAndPlay, act, ask, advice } = useTable();
-  const [choice, setChoice] = useState<{ tile: TileId; tiles: readonly TileId[] } | null>(null);
+  const [choice, setChoice] = useState<{ moment: string; tiles: readonly TileId[] } | null>(null);
+  /** Counts the times Call was pressed: every one starts with nothing chosen. */
+  const presses = useRef(0);
+  const choosing = snapshot.callWait?.choosing ?? false;
+  const wasChoosing = useRef(choosing);
+  if (choosing && !wasChoosing.current) presses.current++;
+  useEffect(() => {
+    wasChoosing.current = choosing;
+  });
+
   const { view } = snapshot;
   const phase = view?.phase;
   if (!view || phase?.type !== 'callWindow' || phase.mine) return null;
-  const legal = legalOf(view, 'claim');
   // In pass-and-play a player may take the phone and find nothing to claim; they still need a way back.
-  if (!legal && !(passAndPlay && phase.discarder !== view.seat)) return null;
+  if (!(passAndPlay ? phase.discarder !== view.seat : choosing)) return null;
+  const legal = legalOf(view, 'claim');
 
   const { tile } = phase;
+  const moment = `${snapshot.gameNumber}:${snapshot.table.discards.length}:${presses.current}`;
   const offered = legal?.exposures ?? [];
   const options = advice ? offered : offered.map((option) => plainMix(option, view.rack));
-  const tiles = choice?.tile === tile && choice.tiles.every((id) => view.rack.includes(id)) ? choice.tiles : (options[0]?.tiles ?? []);
+  const chosen = choice?.moment === moment && choice.tiles.every((id) => view.rack.includes(id)) ? choice.tiles : null;
+  // Picking a group for the player is advice too.
+  const tiles = chosen ?? (advice ? (options[0]?.tiles ?? []) : []);
   const current = optionForTiles(options, tiles);
   const risk = advice && current ? claimRisk(current, tiles) : null;
   const strict = view.rules.mahjongMode === 'strict';
-  const canWin = !!legal?.mahjong?.length;
   const claim = (body: { type: 'mahjong' } | { type: 'expose'; tiles: TileId[] }) =>
     void act({ type: 'claim', seat: view.seat, claim: body });
-  const pick = (next: readonly TileId[]) => {
-    client.holdTimer();
-    setChoice({ tile, tiles: next });
-  };
-  const question = (q: Parameters<typeof ask>[0]) => {
-    client.holdTimer();
-    ask(q);
-  };
+  const pick = (next: readonly TileId[]) => setChoice({ moment, tiles: next });
 
   return {
     tile,
@@ -66,7 +75,7 @@ export function useCall(): CallState | null {
       const send = () => claim({ type: 'expose', tiles: [...tiles] });
       if (!risk) send();
       else {
-        question({
+        ask({
           title: 'Call anyway?',
           body:
             risk === 'no-hand'
@@ -83,7 +92,7 @@ export function useCall(): CallState | null {
       const send = () => claim({ type: 'mahjong' });
       if (!strict) send();
       else {
-        question({
+        ask({
           title: 'Declare Mahjong?',
           body: 'Check your tiles against the card first. A wrong call makes your hand dead.',
           confirmLabel: 'Mahjong!',
@@ -93,18 +102,43 @@ export function useCall(): CallState | null {
         });
       }
     },
+    cancel: passAndPlay ? client.hideRack : client.cancelCall,
+  };
+}
+
+export interface WaitState {
+  /** Another player's discard is waiting and the viewer has not answered: Call and Pass work. */
+  live: boolean;
+  /** Their time to choose is used up for this discard (online). */
+  spent: boolean;
+  call: () => void;
+  pass: () => void;
+}
+
+/**
+ * The Call and Pass buttons. They look and work the same whether or not the viewer can use the tile; only pressing Call
+ * finds out.
+ */
+export function useCallWait(): WaitState {
+  const { client, snapshot, act } = useTable();
+  const { view, callWait } = snapshot;
+  const legal = callWait ? legalOf(view, 'claim') : null;
+  const stage = !callWait ? 'none' : callWait.choosing ? 'choosing' : callWait.spent ? 'spent' : 'open';
+  const before = useRef(stage);
+  useEffect(() => {
+    if (before.current === 'choosing' && stage === 'spent') toast('Your time to choose is up, so the tile went back', { tone: 'warn' });
+    before.current = stage;
+  }, [stage]);
+  return {
+    live: legal !== null,
+    spent: stage === 'spent',
+    call: () => {
+      if (!legal) return;
+      if (legal.exposures.length === 0 && legal.mahjong === null) toast('You can’t call that tile');
+      else client.startCall();
+    },
     pass: () => {
-      const send = () => (passAndPlay ? client.hideRack() : void act({ type: 'claim', seat: view.seat, claim: { type: 'pass' } }));
-      if (strict || !canWin) send();
-      else {
-        question({
-          title: 'Pass on Mahjong?',
-          body: 'This tile completes your hand. If you pass, you play on.',
-          confirmLabel: 'Pass',
-          cancelLabel: 'Go back',
-          onConfirm: send,
-        });
-      }
+      if (legal && view) void act({ type: 'claim', seat: view.seat, claim: { type: 'pass' } });
     },
   };
 }

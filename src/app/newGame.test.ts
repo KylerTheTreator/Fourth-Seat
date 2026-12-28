@@ -43,7 +43,7 @@ describe('parseChoices', () => {
       {
         partyNames: ['Ann', 4, 'Bo'],
         difficulties: ['expert', 'silly', 'expert'],
-        speed: 'instant', // from when this screen kept its own speed; Settings has it now
+        beatMs: 0, // from when this screen kept its own speed; Settings has it now
         cardId: 'user:1',
         rules: { blanks: 7, mahjongMode: 'strict', hotWall: 'yes' },
       },

@@ -1,5 +1,4 @@
 /** The sound files. All are rendered by design/sounds/render.mjs; their levels are part of the files. */
-import call from '../../assets/sounds/call.mp3';
 import discard from '../../assets/sounds/discard.mp3';
 import discardOther from '../../assets/sounds/discardOther.mp3';
 import draw from '../../assets/sounds/draw.mp3';
@@ -25,8 +24,6 @@ export const SOUND_FILES = {
   pass,
   /** Joker or blank swapped. */
   swap,
-  /** A tile lands that you may call. */
-  call,
   /** You drew a tile: your move. */
   yourTurn,
   /** That move is not possible. */

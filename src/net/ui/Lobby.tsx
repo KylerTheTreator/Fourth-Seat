@@ -6,7 +6,8 @@ import { Section, SelectField, TextField } from '../../app/components/parts';
 import type { BotDifficulty } from '../../bots/types';
 import { validateCard } from '../../card';
 import { getDefaultCardId, listCards } from '../../features/cards';
-import type { GameSpeed, PlayerIndex } from '../../session/types';
+import { CALL_TIME_MS } from '../../session';
+import type { CallTime, PlayerIndex } from '../../session/types';
 import { getSettings } from '../../shared';
 import { Avatar, Button, Icon, IconButton, toast } from '../../ui';
 import { GuestRoom } from '../guestRoom';
@@ -350,8 +351,7 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
   const [cards] = useState(() => listCards().filter((c) => validateCard(c).ok));
   const [cardId, setCardId] = useState(getDefaultCardId);
   const [difficulty, setDifficulty] = useState<BotDifficulty>(() => getSettings().botDifficulty);
-  const [speed, setSpeed] = useState<GameSpeed>(() => getSettings().botSpeed);
-  const [timer, setTimer] = useState<number | null>(10_000);
+  const [callTime, setCallTime] = useState<CallTime>(() => getSettings().callTime);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState('');
   const card = cards.find((c) => c.id === cardId) ?? cards[0]; // the default may have been filtered out
@@ -369,7 +369,7 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
 
   const start = () => {
     try {
-      onStart(room.start({ card, speed, callTimerMs: timer }));
+      onStart(room.start({ card, callTimerMs: CALL_TIME_MS[callTime] }));
     } catch (failure) {
       setError(errorText(failure));
     }
@@ -403,27 +403,17 @@ function HostLobby({ room, transport, onClose, onStart }: HostLobbyProps) {
             ]}
           />
           <Segmented
-            legend="Bot speed"
-            value={speed}
-            onChange={setSpeed}
+            legend="Time to call"
+            value={callTime}
+            onChange={setCallTime}
             options={[
-              { value: 'slow', label: 'Slow' },
-              { value: 'normal', label: 'Normal' },
-              { value: 'fast', label: 'Fast' },
-              { value: 'instant', label: 'Instant' },
+              { value: 'fast', label: `${CALL_TIME_MS.fast! / 1000} s` },
+              { value: 'normal', label: `${CALL_TIME_MS.normal! / 1000} s` },
+              { value: 'slow', label: `${CALL_TIME_MS.slow! / 1000} s` },
+              { value: 'none', label: 'No limit' },
             ]}
           />
-          <Segmented
-            legend="Time to call a discard"
-            value={timer}
-            onChange={setTimer}
-            options={[
-              { value: 5_000, label: '5 s' },
-              { value: 10_000, label: '10 s' },
-              { value: 20_000, label: '20 s' },
-              { value: null, label: 'Wait for me' },
-            ]}
-          />
+          <p className="app-help">Each discard waits this long for a call, or until everyone has passed.</p>
         </Section>
         <p className="net-note">
           The game lives on your phone. If you close the app, the game ends for everyone. Keep this phone unlocked: if its

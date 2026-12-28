@@ -5,20 +5,21 @@ import type { TileId } from '../../core';
 import { Tile } from '../Tile';
 import { useTable } from './context';
 import { plural } from './describe';
-import { poolOf } from './legal';
+import { legalOf, poolOf } from './legal';
 import { fitPool } from './poolFit';
+import { Timer } from './Timer';
 
 export interface PoolProps {
   /** A tile is held over the felt: invite the drop. */
   hovering?: TileId | null;
-  /** The call prompt shows the latest discard; its place stays, or every other tile would move. */
+  /** The player has lifted the latest discard toward them; its place stays, or every other tile would move. */
   hideLatest?: boolean;
   children?: ReactNode;
 }
 
 /** The discards. The latest stands apart, large and named, until the next one lands. */
 export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
-  const { snapshot, me, names, openSheet } = useTable();
+  const { snapshot, me, names, openSheet, passAndPlay } = useTable();
   const { settled, latest } = poolOf(snapshot.table);
   const grid = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 280, height: 200 });
@@ -61,6 +62,12 @@ export function Pool({ hovering = null, hideLatest, children }: PoolProps) {
           <p>
             {name} discarded <b>{tileName(latest.id)}</b>
           </p>
+          {/* The place is kept, so that nothing moves when a wait begins or ends. */}
+          {!passAndPlay && (
+            <span className="tbl-latest-clock">
+              {snapshot.timer && !hideLatest && <Timer {...snapshot.timer} quiet={!legalOf(snapshot.view, 'claim')} />}
+            </span>
+          )}
         </div>
       )}
       {settled.length > 0 && <button type="button" className="tbl-pool-open" aria-label="See all discards" onClick={() => openSheet({ type: 'discards' })} />}

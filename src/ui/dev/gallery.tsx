@@ -1,7 +1,7 @@
 /**
  * Dev gallery, served by `npm run dev` at /design/gallery.html. Without parameters: an index of every state.
  *   ?state=turn        one fixture        ?state=kit    the UI kit
- *   ?state=live        a real session (&people=2, &speed=fast, &seed=x, &house for every house rule)
+ *   ?state=live        a real session (&people=2, &time=fast|slow|none, &seed=x, &house for every house rule)
  *   &theme=dark &legible &labels=off &motion=off &coach[=long] &open=menu|settings|rules|log|card|swap (opens that sheet)
  *   &hints: hints already agreed to (as &coach does); without either, the first one asks, with a stand-in for the app's question
  */
@@ -91,7 +91,7 @@ function Demo({ state }: { state: FixtureName | 'live' }) {
     state === 'live'
       ? createLiveClient({
           people: Number(params.get('people') ?? 1),
-          speed: (params.get('speed') as 'fast' | null) ?? 'normal',
+          time: (params.get('time') as 'fast' | null) ?? 'normal',
           seed: params.get('seed') ?? 'gallery',
           rules: params.has('house') ? { blanks: 4, hotWall: true, atomic: true, mahjongMode: 'strict', deadHandMode: 'manual' } : undefined,
         })

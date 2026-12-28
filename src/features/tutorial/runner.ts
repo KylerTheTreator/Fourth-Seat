@@ -237,7 +237,9 @@ export class LessonRunner {
   }
 
   private finishStep(): void {
-    const { step } = this.state;
+    const { step, gate, table } = this.state;
+    // "Show me" and going back press the button for the learner.
+    if (gate.type === 'anchor' && gate.anchor === 'call') table?.startCall();
     this.play(step.leave, () => {
       const next = this.state.stepIndex + 1;
       if (next < this.lesson.steps.length) this.enter(next);

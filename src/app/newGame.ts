@@ -4,12 +4,12 @@ import { validateCard } from '../card';
 import type { Card } from '../card/types';
 import { DEFAULT_RULES } from '../engine';
 import type { HouseRules } from '../engine/types';
-import { CALL_WINDOW_MS } from '../session';
-import type { GameSpeed, PlayerSetup, SessionConfig } from '../session/types';
+import { CALL_TIME_MS } from '../session';
+import type { CallTime, PlayerSetup, SessionConfig } from '../session/types';
 import type { Settings } from '../shared';
 
 export const DIFFICULTIES: readonly BotDifficulty[] = ['beginner', 'intermediate', 'expert'];
-export const SPEEDS: readonly GameSpeed[] = ['slow', 'normal', 'fast', 'instant'];
+export const CALL_TIMES: readonly CallTime[] = ['fast', 'normal', 'slow', 'none'];
 export const BOT_NAMES = ['Rose', 'Walt', 'June'] as const;
 export const MIN_HUMANS = 2;
 export const MAX_HUMANS = 4;
@@ -167,20 +167,13 @@ export const botCount = (choices: NewGameChoices, mode: GameMode): number =>
 export const PARTY_CALL_MIN_MS = 15_000;
 
 /**
- * How fast the game goes and how long a discard waits. Both come from Settings, for a new game and for one already
- * under way, so there is one place that says what the player wants.
+ * How long a discard waits for a call. It comes from Settings, for a new game and for one already under way, so there
+ * is one place that says what the player wants.
  */
-export function timingFor(
-  players: readonly { kind: PlayerSetup['kind'] }[],
-  settings: Settings,
-): Pick<SessionConfig, 'speed' | 'callTimerMs'> {
-  const party = players.filter((p) => p.kind !== 'bot').length > 1;
-  const windowMs = CALL_WINDOW_MS[settings.botSpeed];
-  const wait = party ? settings.partyCallWait : settings.callWait;
-  return {
-    speed: settings.botSpeed,
-    callTimerMs: wait ? null : party ? Math.max(windowMs, PARTY_CALL_MIN_MS) : windowMs,
-  };
+export function timingFor(players: readonly { kind: PlayerSetup['kind'] }[], settings: Settings): Pick<SessionConfig, 'callTimerMs'> {
+  const callTimerMs = CALL_TIME_MS[settings.callTime];
+  const party = players.filter((p) => p.kind === 'human').length > 1;
+  return { callTimerMs: party && callTimerMs !== null ? Math.max(callTimerMs, PARTY_CALL_MIN_MS) : callTimerMs };
 }
 
 export interface ConfigInput {

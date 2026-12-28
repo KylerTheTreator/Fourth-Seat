@@ -44,7 +44,7 @@ export const discard = (tiles: string, wrong: (kind: TileKind) => string | null)
 export const call = (tiles: string, wrong: string): ActionGate => ({
   type: 'action',
   touch: tiles,
-  buttons: ['call', 'call-options'],
+  buttons: ['call-confirm', 'call-options'],
   accept: (a) =>
     a.type === 'claim' && a.claim.type === 'expose' ? sameKinds(a.claim.tiles, tiles) || wrong
     : a.type === 'claim' && a.claim.type === 'pass' ? 'Not this time: you want this tile!'

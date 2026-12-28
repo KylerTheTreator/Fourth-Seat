@@ -38,7 +38,7 @@ function decisions(replay: GameReplay, player: PlayerIndex): ReplayDecision[] {
   return [...playBack(replay, player)].flatMap((s) => (s?.type === 'decision' ? [s.decision] : []));
 }
 
-const solo = () => createSession(config({ players: SOLO, speed: 'instant', callTimerMs: null }));
+const solo = () => createSession(config({ players: SOLO, beatMs: 0, callTimerMs: null }));
 
 describe('records of finished games', () => {
   it('play back exactly what the player saw and did', async () => {
@@ -90,7 +90,7 @@ describe('records of finished games', () => {
   });
 
   it('a call window that ran out counts as a pass', async () => {
-    const session = createSession(config({ speed: 'instant', callTimerMs: 3000, seed: 'timeout-2' }));
+    const session = createSession(config({ beatMs: 0, callTimerMs: 3000, seed: 'timeout-2' }));
     session.start();
     for (let i = 0; i < 4000 && session.getSnapshot().table.phase.type !== 'gameOver'; i++) {
       const action = viewerAction(session);
@@ -105,7 +105,7 @@ describe('records of finished games', () => {
   });
 
   it('show each player only their own view', async () => {
-    const session = createSession(config({ players: PARTY, speed: 'instant', callTimerMs: null }));
+    const session = createSession(config({ players: PARTY, beatMs: 0, callTimerMs: null }));
     session.start();
     for (let i = 0; i < 4000 && session.getSnapshot().table.phase.type !== 'gameOver'; i++) {
       const { handoff, claimPrompt } = session.getSnapshot();

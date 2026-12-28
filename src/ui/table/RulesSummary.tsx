@@ -49,6 +49,7 @@ export function RulesSummary({ rules }: { rules: HouseRules }) {
         You may take the latest discard to complete a group of three or more: the discard plus at least two tiles from your rack.
         The group is then exposed and cannot change size. For a single or a pair you may only take it if it gives you Mahjong.
       </p>
+      <p>Tap Call before the time is up, choose your group, or say Never mind. Tap Pass to move on at once.</p>
       <p>If several players want it, Mahjong comes first, then whoever is next in turn.</p>
       <h3>
         Jokers <Tile kind="J" size="xs" />

@@ -29,7 +29,7 @@ export async function addGuest(network: LoopbackNetwork, name: string, n: number
 
 export const startOptions = (patch: Partial<StartOptions> = {}): StartOptions => ({
   card: EXAMPLE_CARD,
-  speed: 'instant',
+  beatMs: 0,
   callTimerMs: 5000,
   seed: 'net-test',
   firstDealer: 0,

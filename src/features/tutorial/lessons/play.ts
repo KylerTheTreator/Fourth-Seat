@@ -72,13 +72,18 @@ export const calling: Lesson = {
       leave: [draw(WEST), toss(WEST, '8B')],
     },
     {
-      text: 'West discarded an **8 Bam**, and you hold three, so you may **call** it. A **Pung** is three alike, a **Kong** four, a **Quint** five (with a Joker). Choose **Kong**.',
+      text: 'West discarded an **8 Bam**, and you hold three, so you may **call** it. No one will tell you: watch the discards yourself. Tap **Call**.',
+      glow: { anchors: ['call', 'last-discard'] },
+      gate: { type: 'anchor', anchor: 'call' },
+    },
+    {
+      text: 'The clock stops while you choose. A **Pung** is three alike, a **Kong** four, a **Quint** five (with a Joker). Choose **Kong**.',
       glow: { anchors: ['call-options', 'last-discard'] },
       gate: { type: 'select', tiles: '8B 8B 8B', buttons: ['call-options'], hint: 'First choose Kong: your three 8s and West’s make four.' },
     },
     {
       text: 'Three real 8s go down with it, so your Joker stays free. Now tap **Call Kong**!',
-      glow: { tiles: '8B', anchors: ['call'] },
+      glow: { tiles: '8B', anchors: ['call-confirm'] },
       gate: call('8B 8B 8B', 'Even Stairs needs four 8s. And save that Joker!'),
     },
     { text: 'The group is now **exposed** for everyone to see, and it’s locked in.', glow: { anchors: ['exposures-1'] } },
@@ -94,8 +99,8 @@ export const calling: Lesson = {
     },
     { text: 'To call for a group you need at least two tiles from your rack to go with the discard: matching tiles or Jokers.' },
     { text: 'If two players want a tile, Mahjong wins. Otherwise the next in turn gets it.' },
-    { text: 'Against bots, a real game waits for your answer. If you would rather have a countdown, turn it on in **Settings**: when it runs out, you pass.' },
-    { text: 'The call panel opens whenever you **could** call. Often you shouldn’t: if the group doesn’t help your hand, tap **Pass**.' },
+    { text: 'In a real game each discard waits a few seconds before the next player’s turn. Tap **Pass** to move on at once. How long it waits is up to you: **Time to call**, in **Settings**.' },
+    { text: 'You may press **Call** just to look, and then say **Never mind**. Often you should: a group that doesn’t help your hand only shows your plan.' },
   ],
   check: [
     { ask: 'West discards a tile that would make you a pair, but you wouldn’t win yet. Can you call it?', options: ['Yes', 'No'], answer: 1, why: 'You can call for a group of 3 or more, or for Mahjong. Never just for a pair.' },
@@ -177,7 +182,12 @@ export const mahjong: Lesson = {
       leave: [draw(EAST), toss(EAST, 'F')],
     },
     {
-      text: 'That’s your tile! Tap **Mahjong**.',
+      text: 'That’s your tile! Speak up: tap **Call**.',
+      glow: { anchors: ['call', 'last-discard'] },
+      gate: { type: 'anchor', anchor: 'call' },
+    },
+    {
+      text: 'It completes your hand, so tap **Mahjong!**',
       glow: { anchors: ['mahjong', 'last-discard'] },
       gate: act(['mahjong'], { type: 'claim', seat: LEARNER, claim: { type: 'mahjong' } }, (a) =>
         a.type === 'claim' ? a.claim.type === 'mahjong' || 'Look again: this Flower wins the game!' : null),

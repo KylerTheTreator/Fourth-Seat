@@ -59,7 +59,7 @@ export const scoring: Lesson = {
       text: 'The Joker in West’s earlier, proper group (the 5s) can still be swapped for. The one in the bad group (the 2s) can’t.',
       glow: { exposed: { seat: WEST, tiles: '5D J 2C' }, anchors: ['exposures-2'] },
     },
-    { text: 'In the standard game the Mahjong button only appears when you truly have it. With the **Strict Mahjong** house rule, a false call kills your hand!' },
+    { text: 'In the standard game the Mahjong button only appears when you truly have it: on your turn, or after you tap Call. With the **Strict Mahjong** house rule, a false call kills your hand!' },
   ],
   check: [
     { ask: 'A 30-point hand, self-picked, no Jokers. Each opponent pays…', options: ['60', '120', '30'], answer: 1, why: '30, doubled for the self-pick, doubled again for no Jokers.' },

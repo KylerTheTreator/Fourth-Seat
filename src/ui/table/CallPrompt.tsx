@@ -14,7 +14,7 @@ const optionKinds = (option: ExposureOption): TileKind[] => [
   ...new Array<TileKind>(option.jokers).fill('J'),
 ];
 
-/** Floats above the rack while the viewer may claim the latest discard. */
+/** Floats above the rack once the viewer has pressed Call (or, in pass-and-play, taken the phone to look). */
 export function CallPrompt({ call }: { call: CallState }) {
   const { snapshot, names } = useTable();
   const phase = snapshot.view!.phase;
@@ -58,7 +58,9 @@ export function CallPrompt({ call }: { call: CallState }) {
                 ? `Careful: this needs ${current!.jokers === 1 ? 'a joker' : `${current!.jokers} jokers`}, or your hand is dead`
                 : current
                   ? 'Tap your tiles to change what goes down'
-                  : 'Tap matching tiles or jokers to make a group'}
+                  : call.picked.size > 0
+                    ? 'Tap matching tiles or jokers to make a group'
+                    : 'Choose a group, or tap the tiles to show'}
           </p>
         </>
       ) : (
@@ -74,18 +76,20 @@ export function CallPrompt({ call }: { call: CallState }) {
   );
 }
 
-/** Takes over the action bar during a call. */
+/** What to do with the tile. In place of Pass, Call and Discard; pass-and-play gives it the whole action bar. */
 export function CallActions({ call }: { call: CallState }) {
-  const { passAndPlay, coached, suggested } = useTable();
+  const { coached, suggested, snapshot, passAndPlay } = useTable();
   // Brass draws the eye: not when the coach, who marks the tiles of a call it likes, says to let this one go.
   const advised = !coached || suggested.size > 0;
-  // These buttons take the place of the action bar without warning.
-  const settled = useSettled(call.tile);
-  return (
-    <footer className="tbl-acts is-call">
-      <Button data-anchor="claim-pass" onClick={() => settled() && call.pass()}>{passAndPlay ? 'Never mind' : 'Pass'}</Button>
+  // The second half of a double tap on Call must not take it back, or confirm anything.
+  const settled = useSettled(`${snapshot.table.discards.length}:${call.tile}`);
+  const buttons = (
+    <>
+      <Button data-anchor="call-cancel" onClick={() => settled() && call.cancel()}>
+        Never mind
+      </Button>
       {call.options.length > 0 && (
-        <Button variant={advised ? 'primary' : 'plain'} data-anchor="call" disabled={!call.current} onClick={() => settled() && call.call()}>
+        <Button variant={advised ? 'primary' : 'plain'} data-anchor="call-confirm" disabled={!call.current} onClick={() => settled() && call.call()}>
           {call.current ? `Call ${GROUP_NAMES[call.current.size]}` : 'Call'}
         </Button>
       )}
@@ -94,8 +98,9 @@ export function CallActions({ call }: { call: CallState }) {
           Mahjong!
         </Button>
       )}
-    </footer>
+    </>
   );
+  return passAndPlay ? <footer className="tbl-acts is-call">{buttons}</footer> : <div className="tbl-moves is-choosing">{buttons}</div>;
 }
 
 /** Pass-and-play, public screen: every player gets the same button, so the buttons give nothing away (R6.22). */

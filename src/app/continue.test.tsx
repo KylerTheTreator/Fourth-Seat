@@ -12,7 +12,7 @@ import { Home } from './screens/Home';
 let session: GameSession;
 /** A game left in storage, as closing the app leaves it. */
 async function leave(patch: Partial<SessionConfig> = {}, untilPlay = false): Promise<void> {
-  session = createSession(config({ speed: 'instant', ...patch }), { persist: false });
+  session = createSession(config({ beatMs: 0, ...patch }), { persist: false });
   session.start();
   for (let i = 0; untilPlay && i < 12 && session.getSnapshot().table.phase.type !== 'turn'; i++) {
     await play(session);

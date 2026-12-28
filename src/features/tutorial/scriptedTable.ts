@@ -54,6 +54,7 @@ export class ScriptedTable implements TableClient {
   private readonly changes = new Set<() => void>();
   private readonly updates = new Set<(update: TableUpdate) => void>();
   private received: TileId[] = [];
+  private choosing = false;
   /** Bumped by load() and dispose(), so a script that is still waiting stops. */
   private run = 0;
 
@@ -74,6 +75,7 @@ export class ScriptedTable implements TableClient {
   load(state: GameState): void {
     this.stop();
     this.state = state;
+    this.choosing = false;
     this.received = [];
     this.publish(null);
   }
@@ -129,15 +131,23 @@ export class ScriptedTable implements TableClient {
   readonly requestClaim = (): void => {};
   readonly closeClaims = (): void => {};
   readonly hideRack = (): void => {};
-  readonly holdTimer = (): void => {};
+  readonly startCall = (): void => this.choose(true);
+  readonly cancelCall = (): void => this.choose(false);
   readonly setPaused = (): void => {};
-  readonly setSpeed = (): void => {};
+  readonly setCallTimer = (): void => {};
   readonly nextGame = (): void => {};
   readonly dispose = (): void => {
     this.run++;
     this.changes.clear();
     this.updates.clear();
   };
+
+  /** The learner pressed Call, or "never mind". A lesson has no clock to stop. */
+  private choose(choosing: boolean): void {
+    if (!this.snapshot.callWait || this.choosing === choosing) return;
+    this.choosing = choosing;
+    this.publish(null);
+  }
 
   private apply(action: Action): void {
     const result = applyAction(this.state, action);
@@ -147,6 +157,7 @@ export class ScriptedTable implements TableClient {
 
   private commit(state: GameState, events: GameState['log']): void {
     this.state = state;
+    this.choosing = false;
     for (const e of events) {
       if (e.type === 'charlestonPassed' || e.type === 'courtesyPassed') this.received = e.received[LEARNER] ?? [];
     }
@@ -174,20 +185,22 @@ export class ScriptedTable implements TableClient {
       score: deltas[index],
       connected: true,
     })) as TableSnapshot['players'];
+    const view = viewFor(this.state, LEARNER);
     return {
       table: tableViewFor(this.state),
-      view: viewFor(this.state, LEARNER),
+      view,
       viewer: LEARNER_INDEX,
       perspective: LEARNER_INDEX,
       handoff: null,
       claimPrompt: null,
+      callWait: view.legal.some((l) => l.type === 'claim') ? { choosing: this.choosing, held: this.choosing, spent: false } : null,
       history,
       players,
       playerAtSeat: PLAYER_AT_SEAT,
       card: TUTORIAL_CARD,
       gameNumber: 1,
       timer: null,
-      speed: 'normal',
+      callTimerMs: null,
       paused: false,
       canStartNextGame: false,
     };

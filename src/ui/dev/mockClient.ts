@@ -43,11 +43,14 @@ export function createMockClient(
     requestClaim: () => undefined,
     closeClaims: () => undefined,
     hideRack: () => undefined,
-    holdTimer: () => {
-      if (snapshot.timer) push({ ...snapshot, timer: null });
+    startCall: () => {
+      if (snapshot.callWait) push({ ...snapshot, timer: null, callWait: { ...snapshot.callWait, choosing: true, held: true } });
+    },
+    cancelCall: () => {
+      if (snapshot.callWait) push({ ...snapshot, timer: initial.timer, callWait: { ...snapshot.callWait, choosing: false, held: false } });
     },
     setPaused: (paused) => push({ ...snapshot, paused }),
-    setSpeed: (speed) => push({ ...snapshot, speed }),
+    setCallTimer: (callTimerMs) => push({ ...snapshot, callTimerMs }),
     nextGame: () => undefined,
     dispose: () => {
       listeners.clear();

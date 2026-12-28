@@ -131,7 +131,7 @@ describe('pacing', () => {
   });
 
   it('needs no waiting at instant speed', async () => {
-    open(config({ speed: 'instant' }));
+    open(config({ beatMs: 0 }));
     await advance(1);
     expect(events().filter((e) => e.type === 'submitted')).toHaveLength(3);
   });
@@ -324,7 +324,7 @@ describe('match', () => {
 
   it('rotates the dealer and keeps the tally', async () => {
     const actions: GameState[] = [];
-    open(config({ speed: 'instant' }), { onAction: (_a, state) => actions.push(state) });
+    open(config({ beatMs: 0 }), { onAction: (_a, state) => actions.push(state) });
     await playOut();
     expect(actions.length).toBeGreaterThan(10);
     expect(session.getSnapshot().history).toHaveLength(1);
@@ -342,7 +342,7 @@ describe('match', () => {
   it('gives each bot one temper per game', async () => {
     const seen = new Set<string | undefined>();
     bots.choose = (ctx) => (seen.add(ctx.temper), fallbackAction(ctx.view));
-    open(config({ speed: 'instant' }));
+    open(config({ beatMs: 0 }));
     await playOut();
     expect([...seen].sort()).toEqual(['test:1:bot:1', 'test:1:bot:2', 'test:1:bot:3']);
     // Nothing a screen receives gives it away.
@@ -354,7 +354,7 @@ describe('match', () => {
   });
 
   it('lets East stay after a wall game if the house says so', async () => {
-    open(config({ speed: 'instant', rules: { ...config().rules, dealerStaysOnWallGame: true } }));
+    open(config({ beatMs: 0, rules: { ...config().rules, dealerStaysOnWallGame: true } }));
     await playOut();
     session.nextGame();
     expect(session.getSnapshot().playerAtSeat).toEqual([0, 1, 2, 3]);
@@ -362,7 +362,7 @@ describe('match', () => {
 
   it('draws for the player, or waits for a tap on the wall', async () => {
     script.wallSize = 8;
-    open(config({ speed: 'instant', autoDraw: false }));
+    open(config({ beatMs: 0, autoDraw: false }));
     await toFirstTurn();
     await play(session);
     for (let i = 0; i < 20 && !session.getSnapshot().view?.legal.length; i++) await advance(10);

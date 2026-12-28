@@ -25,7 +25,6 @@ export const config = (patch: Partial<SessionConfig> = {}): SessionConfig => ({
   players: SOLO,
   card: EXAMPLE_CARD,
   rules: { ...DEFAULT_RULES },
-  speed: 'normal',
   callTimerMs: 5000,
   autoDraw: true,
   firstDealer: 0,

@@ -1,6 +1,5 @@
 import { kindOf, sortTiles, tileName } from '../../core';
 import type { Seat, TileId, TileKind } from '../../core';
-import type { GameSpeed } from '../../session/types';
 import { updateSettings, useSettings } from '../../shared';
 import type { Settings, SoundVolume } from '../../shared';
 import { VOLUMES, changeVolume } from '../feedback';
@@ -64,29 +63,28 @@ function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => voi
 }
 
 function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const { client, snapshot } = useTable();
+  const { snapshot } = useTable();
   const settings = useSettings();
-  // A guest's phone cannot set the speed: the bots live with the host.
-  const bots = snapshot.canStartNextGame && snapshot.players.some((player) => player.kind === 'bot');
+  // The table's clock is the host's: a guest cannot set it.
+  const guest = !snapshot.canStartNextGame;
   return (
     <Sheet open onClose={onClose} title="Settings">
-      {bots && (
+      {!guest && (
         <div className="tbl-setting">
-          <b>Bot speed</b>
-          <SegmentedControl<GameSpeed>
-            label="Bot speed"
-            value={snapshot.speed}
-            onChange={(speed) => {
-              updateSettings({ botSpeed: speed }); // remembered: a resumed game takes its speed from Settings
-              client.setSpeed(speed);
-            }}
+          <b>Time to call</b>
+          {/* The app passes the change on to the game (src/app/game.ts), which every local game follows. */}
+          <SegmentedControl<Settings['callTime']>
+            label="Time to call"
+            value={settings.callTime}
+            onChange={(callTime) => updateSettings({ callTime })}
             options={[
-              { value: 'slow', label: 'Slow' },
-              { value: 'normal', label: 'Normal' },
               { value: 'fast', label: 'Fast' },
-              { value: 'instant', label: 'Instant' },
+              { value: 'normal', label: 'Normal' },
+              { value: 'slow', label: 'Slow' },
+              { value: 'none', label: 'No limit' },
             ]}
           />
+          <small>How long each discard waits: 2, 5 or 10 seconds, or until you tap Pass or Call</small>
         </div>
       )}
       <div className="tbl-setting">

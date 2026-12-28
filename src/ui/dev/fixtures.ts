@@ -119,13 +119,14 @@ function build(spec: Spec): TableSnapshot {
     perspective: 0,
     handoff: null,
     claimPrompt: null,
+    callWait: null,
     history: [],
     players,
     playerAtSeat: inTurnOrder,
     card: EXAMPLE_CARD,
     gameNumber: 3,
     timer: null,
-    speed: 'normal',
+    callTimerMs: 5000,
     paused: false,
     canStartNextGame: true,
     ...spec.snapshot,
@@ -185,6 +186,7 @@ function options(rack: TileId[], kind: TileKind, sizes: readonly (3 | 4 | 5)[], 
 }
 
 const timer = (): TableSnapshot['timer'] => ({ endsAt: Date.now() + 6200, durationMs: 10000 });
+const waiting = (choosing = false): Partial<TableSnapshot> => ({ callWait: { choosing, held: choosing, spent: false }, timer: choosing ? null : timer() });
 const passing = (rack: TileId[], maxBlind: 0 | 3 = 0): LegalAction[] => [{ type: 'pass', tiles: noJokers(rack), maxBlind }];
 
 function finished(kind: 'claimed' | 'drawn' | 'bot' | 'wall'): Pick<Spec, 'phase' | 'seats' | 'rack' | 'snapshot' | 'discards'> {
@@ -341,6 +343,28 @@ export const FIXTURES = {
     }),
 
   // Calls
+  /** A discard waits. The table looks the same whether or not the player can use it: 'wait' they can, 'wait-useless' not. */
+  wait: () =>
+    build({
+      rack: 'F F 6D 6D J J 8D 8D 8D',
+      seats: MIDGAME,
+      discards: `${POOL} 6D`,
+      lastBy: 1,
+      phase: calling(1),
+      legal: (rack) => [{ type: 'claim', exposures: options(rack, '6D', [3, 4, 5]), mahjong: null }],
+      snapshot: waiting(),
+    }),
+  'wait-useless': () =>
+    build({
+      rack: 'F F 6D 6D J J 8D 8D 8D',
+      seats: MIDGAME,
+      discards: `${POOL} 6D`,
+      lastBy: 1,
+      phase: calling(1),
+      legal: () => [{ type: 'claim', exposures: [], mahjong: null }],
+      snapshot: waiting(),
+    }),
+  /** The player pressed Call. */
   call: () =>
     build({
       rack: 'F F 6D 6D J J 8D 8D 8D',
@@ -349,7 +373,7 @@ export const FIXTURES = {
       lastBy: 1,
       phase: calling(1),
       legal: (rack) => [{ type: 'claim', exposures: options(rack, '6D', [3, 4, 5]), mahjong: findWinningHands(EXAMPLE_CARD, WINNING_RACKS['evens-pungs'], []) }],
-      snapshot: { timer: timer() },
+      snapshot: waiting(true),
     }),
   'call-misfit': () =>
     build({
@@ -359,9 +383,18 @@ export const FIXTURES = {
       lastBy: 3,
       phase: calling(3),
       legal: (rack) => [{ type: 'claim', exposures: options(rack, '9D', [3], false), mahjong: null }],
-      snapshot: { timer: timer() },
+      snapshot: waiting(true),
     }),
-  'call-wait': () => build({ rack: MID_RACK, seats: MIDGAME, discards: `${POOL} 6D`, lastBy: 2, phase: calling(2) }),
+  /** Online: this player has passed, others have not. */
+  'call-wait': () =>
+    build({
+      rack: MID_RACK,
+      seats: MIDGAME,
+      discards: `${POOL} 6D`,
+      lastBy: 2,
+      phase: (at, rack, discards) => ({ ...calling(2)(at, rack, discards), mine: { type: 'pass' } }) as PhaseView,
+      snapshot: waiting(),
+    }),
 
   // Ends
   won: () => build({ ...finished('claimed'), wall: 41 }),

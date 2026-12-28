@@ -67,7 +67,7 @@ const over = () => session.getSnapshot().table.phase.type === 'gameOver';
 
 describe('four bots', () => {
   it.each(['bots-1', 'bots-2', 'bots-3'])('plays a match at instant speed without hanging (%s)', async (seed) => {
-    session = createSession(config({ card, players: BOTS, speed: 'instant', seed }), { onAction: accepted });
+    session = createSession(config({ card, players: BOTS, beatMs: 0, seed }), { onAction: accepted });
     session.start();
     for (let game = 1; game <= 4; game++) {
       for (let i = 0; i < 100 && !over(); i++) await advance(1000);
@@ -86,7 +86,7 @@ describe('four bots', () => {
       accepted(action);
       moves++;
     };
-    session = createSession(config({ card, players: BOTS, speed: 'normal', seed: 'resume' }), { onAction });
+    session = createSession(config({ card, players: BOTS, seed: 'resume' }), { onAction });
     session.start();
     for (let i = 0; i < 2000 && !over(); i++) {
       const before = moves;
@@ -108,7 +108,7 @@ describe('four bots', () => {
 
   it('manual dead hands and strict Mahjong do not stall', async () => {
     const rules = { ...config().rules, deadHandMode: 'manual' as const, mahjongMode: 'strict' as const };
-    session = createSession(config({ card, players: BOTS, rules, speed: 'instant', seed: 'manual' }), {
+    session = createSession(config({ card, players: BOTS, rules, beatMs: 0, seed: 'manual' }), {
       onAction: accepted,
     });
     session.start();
@@ -127,7 +127,7 @@ describe('EC-47: after a wall game', () => {
     [true, [0, 1, 2, 3]],
   ])('nobody pays and East moves on (dealerStaysOnWallGame: %s)', async (dealerStaysOnWallGame, seats) => {
     const rules = { ...config().rules, dealerStaysOnWallGame };
-    session = createSession(config({ card, players: BOTS, rules, speed: 'instant' }), { controllers });
+    session = createSession(config({ card, players: BOTS, rules, beatMs: 0 }), { controllers });
     session.start();
     for (let i = 0; i < 100 && !over(); i++) await advance(1000);
     expect(session.getSnapshot().table.phase).toMatchObject({ type: 'gameOver', result: { type: 'wall' } });

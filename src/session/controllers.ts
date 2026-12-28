@@ -32,24 +32,27 @@ export function createHumanController(): SeatController {
 
 interface Answer {
   action: SeatAction;
-  /** How long it should seem to have taken. */
-  delayMs: number;
   /** Called when the answer is given, not if it is withdrawn while the player still seems to think. */
   given?(): void;
 }
 
-/** Decide on a fresh task, so the UI can paint between decisions, then keep the answer back for as long as it says. */
-function decideLater(clock: Clock, signal: AbortSignal, decide: () => Answer): Promise<SeatAction> {
+/**
+ * Decide on a fresh task, so the UI can paint between decisions, and answer `delayMs` after the question. The time the
+ * decision itself takes is part of that, so that it cannot be told from the outside.
+ */
+function decideLater(clock: Clock, signal: AbortSignal, delayMs: number, decide: () => Answer): Promise<SeatAction> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error('aborted'));
+    const due = clock.now() + delayMs;
     let handle = clock.setTimeout(() => {
       try {
-        const { action, delayMs, given } = decide();
+        const { action, given } = decide();
         const answer = (): void => {
           given?.();
           resolve(action);
         };
-        if (delayMs > 0) handle = clock.setTimeout(answer, delayMs);
+        const left = due - clock.now();
+        if (left > 0) handle = clock.setTimeout(answer, left);
         else answer();
       } catch (error) {
         reject(error instanceof Error ? error : new Error(String(error)));
@@ -76,11 +79,8 @@ export interface BotControllerOptions {
   clock: Clock;
   /** For comparisons only; the app always plays the default. */
   style?: BotStyle;
-  /**
-   * How long this decision should seem to take. `effort` says how hard it was (BotDecision): 1 = normal. In a call
-   * window it is always 1, whatever the bot says: a longer wait there would tell who holds the tile.
-   */
-  delayMs: (view: SeatView, effort: number) => number;
+  /** How long after the question the answer comes. It must not depend on the decision, or it would give things away. */
+  delayMs: (view: SeatView) => number;
 }
 
 export function createBotController(options: BotControllerOptions): SeatController {
@@ -91,14 +91,13 @@ export function createBotController(options: BotControllerOptions): SeatControll
   return {
     kind: 'bot',
     requestAction: ({ view }: ActionRequest, signal) =>
-      decideLater(clock, signal, () => {
+      decideLater(clock, signal, delayMs(view), () => {
         const now = temper?.();
         if (now !== game) memory = null;
         game = now;
         const decision = decideBot({ view, card, difficulty, rng: rng(), temper: now, style, memory });
         return {
           action: decision.action,
-          delayMs: delayMs(view, view.phase.type === 'callWindow' ? 1 : decision.effort),
           given: () => (memory = decision.memory),
         };
       }),
@@ -110,6 +109,6 @@ export function createFallbackController(clock: Clock, delayMs: (view: SeatView)
   return {
     kind: 'bot',
     requestAction: ({ view }: ActionRequest, signal) =>
-      decideLater(clock, signal, () => ({ action: fallbackAction(view), delayMs: delayMs(view) })),
+      decideLater(clock, signal, delayMs(view), () => ({ action: fallbackAction(view) })),
   };
 }

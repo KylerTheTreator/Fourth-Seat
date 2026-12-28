@@ -90,7 +90,7 @@ describe('save and resume', () => {
   });
 
   it('writes moments after a move, and at once when the session goes', async () => {
-    const session = createSession(config({ speed: 'normal', firstDealer: 0 }));
+    const session = createSession(config({ firstDealer: 0 }));
     session.start();
     expect(store.has(KEY)).toBe(false);
     await advance(SAVE_DELAY_MS);

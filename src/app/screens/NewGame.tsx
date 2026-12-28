@@ -3,7 +3,6 @@ import { prepareBots } from '../../bots';
 import { getDefaultCardId, listCards } from '../../features/cards';
 import { DEFAULT_RULES } from '../../engine';
 import type { HouseRules } from '../../engine/types';
-import type { GameSpeed } from '../../session/types';
 import { STORAGE_KEYS, getSettings, href, loadJson, saveJson, updateSettings, useSettings } from '../../shared';
 import { Avatar, Button, Icon, IconButton, ListRow } from '../../ui';
 import { useConfirm } from '../components/confirm';
@@ -14,7 +13,7 @@ import { Section, SelectField, TextField } from '../components/parts';
 import { Screen } from '../components/Screen';
 import { continueGame, newSeed, resumeSummary, startGame } from '../game';
 import { HINTS_QUESTION } from '../hints';
-import { DIFFICULTY_OPTIONS, SPEED_OPTIONS, speedHelp } from '../labels';
+import { CALL_TIME_OPTIONS, DIFFICULTY_OPTIONS, callTimeHelp } from '../labels';
 import {
   BOT_NAMES, MAX_HUMANS, MIN_HUMANS, NAME_LIMIT, botCount, buildSessionConfig, newGameReducer, parseChoices, pickCard,
   usableCards,
@@ -102,9 +101,16 @@ export function NewGame({ mode }: { mode: GameMode }) {
         <Players names={choices.partyNames} dispatch={dispatch} />
       )}
 
-      {bots > 0 && <Bots choices={choices} count={bots} dispatch={dispatch} speed={settings.botSpeed} />}
+      {bots > 0 && <Bots choices={choices} count={bots} dispatch={dispatch} />}
 
       <Section title="Game">
+        <Segmented
+          legend="Time to call"
+          value={settings.callTime}
+          options={CALL_TIME_OPTIONS}
+          onChange={(callTime) => updateSettings({ callTime })}
+        />
+        <p className="app-help">{callTimeHelp(settings.callTime, mode === 'party')}.</p>
         <div className="app-block">
           <SelectField
             label="Card"
@@ -211,7 +217,7 @@ function Players({ names, dispatch }: { names: string[]; dispatch: Dispatch }) {
   );
 }
 
-function Bots({ choices, count, dispatch, speed }: { choices: NewGameChoices; count: number; dispatch: Dispatch; speed: GameSpeed }) {
+function Bots({ choices, count, dispatch }: { choices: NewGameChoices; count: number; dispatch: Dispatch }) {
   return (
     <Section title={count === 1 ? 'Your bot' : 'Your bots'}>
       {count > 1 && (
@@ -244,13 +250,6 @@ function Bots({ choices, count, dispatch, speed }: { choices: NewGameChoices; co
           onChange={(difficulty) => dispatch({ type: 'allDifficulty', difficulty })}
         />
       )}
-      <Segmented
-        legend="Speed"
-        value={speed}
-        options={SPEED_OPTIONS}
-        onChange={(botSpeed) => updateSettings({ botSpeed })}
-      />
-      <p className="app-help">With this speed, {speedHelp(speed)}.</p>
     </Section>
   );
 }

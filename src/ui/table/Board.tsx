@@ -5,7 +5,7 @@ import type { TileId } from '../../core';
 import { Avatar, Button, Icon, toast } from '../kit';
 import type { IconName } from '../kit';
 import { CallActions, CallPrompt, ClaimButtons } from './CallPrompt';
-import { useReportSelection, useTable } from './context';
+import { useReportSelection, useSettled, useTable } from './context';
 import { describeStatus } from './describe';
 import { DockedCard } from './CardSheet';
 import { Hud } from './Hud';
@@ -14,8 +14,9 @@ import { jokerSwaps, legalOf, playerAt, windOf } from './legal';
 import { Pool } from './Pool';
 import { Rack } from './Rack';
 import { signed } from './outcome';
+import { Timer } from './Timer';
 import { Meld, Opponent } from './Seats';
-import { useCall } from './useCall';
+import { useCall, useCallWait } from './useCall';
 import type { RackControl } from './useRack';
 import './table.css';
 
@@ -73,6 +74,9 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const [selected, setSelected] = useState<TileId | null>(null);
   const [hovering, setHovering] = useState<TileId | null>(null);
   const call = useCall();
+  const wait = useCallWait();
+  // A Pass meant for the last discard must not pass on the one that has just landed.
+  const landed = useSettled(`${snapshot.gameNumber}:${table.discards.length}`, 250);
   const calling = call?.tile ?? null;
   // A tile lifted before the call must not be one tap from the table after it.
   useEffect(() => {
@@ -148,6 +152,24 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const swapIds = new Set(swaps.map((swap) => swap.exposureId));
   const dim = view && call ? new Set(view.rack.filter((id) => !call.claimable.has(id))) : NO_TILES;
 
+  const drawButton = (
+    <Button variant="primary" data-anchor="draw" icon="down" onClick={() => view && void act({ type: 'draw', seat: view.seat })}>
+      Draw
+    </Button>
+  );
+  const discardButton = (
+    <Button
+      data-anchor="discard"
+      variant={mahjong ? 'plain' : 'primary'}
+      icon={mahjong ? undefined : 'up'}
+      disabled={!discards || lifted === null || !discards.tiles.includes(lifted)}
+      aria-label={lifted !== null ? `Discard ${tileName(lifted)}` : 'Discard'}
+      onClick={() => lifted !== null && discard(lifted)}
+    >
+      Discard
+    </Button>
+  );
+
   const classes = ['tbl', 'tbl-board', 'ui-felt'];
   if (call) classes.push('is-call');
   if (!view) classes.push('is-public');
@@ -170,6 +192,8 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
           <b>{view ? status.title : self.name}</b>
           <span>{view ? status.detail : `${signed(self.score)} · ${status.title}`}</span>
         </div>
+        {/* The card hides the discards, and the clock beside the latest one. */}
+        {view && cardOpen && !passAndPlay && !call && snapshot.timer && <Timer {...snapshot.timer} quiet />}
         {mine.exposures.length > 0 && (
           <button type="button" data-anchor={`exposures-${me}`} className="tbl-melds" aria-label="Your exposed groups. Look closer" onClick={() => openSheet({ type: 'seat', seat: me })}>
             {mine.exposures.map((exposure) => (
@@ -201,13 +225,39 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
         )}
       </div>
 
-      {call ? (
+      {call && passAndPlay ? (
         <CallActions call={call} />
       ) : onResults ? (
         <footer className="tbl-acts is-single">
           <Button variant="primary" onClick={onResults}>
             Back to the result
           </Button>
+        </footer>
+      ) : view && !passAndPlay ? (
+        <footer className="tbl-acts is-play">
+          <div className="tbl-tools">
+            <SortTool rack={rack} />
+            <CardTool />
+            <Tool icon="swap" anchor="swap" label="Swap" badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
+            {mahjong && !call && (
+              <Button variant="mahjong" data-anchor="mahjong" onClick={declare}>
+                Mahjong!
+              </Button>
+            )}
+          </div>
+          {call ? (
+            <CallActions call={call} />
+          ) : (
+            <div className="tbl-moves">
+              <Button data-anchor="claim-pass" disabled={!wait.live} onClick={() => landed() && wait.pass()}>
+                Pass
+              </Button>
+              <Button data-anchor="call" disabled={!wait.live || wait.spent} onClick={() => landed() && wait.call()}>
+                Call
+              </Button>
+              {canDraw ? drawButton : discardButton}
+            </div>
+          )}
         </footer>
       ) : view ? (
         <footer className="tbl-acts">
@@ -217,22 +267,11 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
             <Tool icon="swap" anchor="swap" label="Swap" badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
           )}
           {canDraw ? (
-            <Button variant="primary" data-anchor="draw" icon="down" onClick={() => void act({ type: 'draw', seat: view.seat })}>
-              Draw
-            </Button>
-          ) : passAndPlay && view.legal.length === 0 && phase.type !== 'gameOver' ? (
+            drawButton
+          ) : view.legal.length === 0 && phase.type !== 'gameOver' ? (
             <Button onClick={client.hideRack}>Hide my tiles</Button>
           ) : (
-            <Button
-              data-anchor="discard"
-              variant={mahjong ? 'plain' : 'primary'}
-              icon={mahjong ? undefined : 'up'}
-              disabled={!discards || lifted === null || !discards.tiles.includes(lifted)}
-              aria-label={lifted !== null ? `Discard ${tileName(lifted)}` : 'Discard'}
-              onClick={() => lifted !== null && discard(lifted)}
-            >
-              Discard
-            </Button>
+            discardButton
           )}
           {mahjong && (
             <Button variant="mahjong" data-anchor="mahjong" onClick={declare}>

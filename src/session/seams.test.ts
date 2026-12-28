@@ -129,7 +129,8 @@ async function playOut(first: SessionConfig, rng: Rng, games: number): Promise<v
       await advance(3000);
       session.setPaused(false);
     }
-    if (rng.int(30) === 0) session.holdTimer();
+    if (rng.int(10) === 0) session.startCall();
+    if (rng.int(10) === 0) session.cancelCall();
     if (before.handoff) session.confirmHandoff();
     else if (before.claimPrompt) {
       const { players } = before.claimPrompt;
@@ -178,7 +179,7 @@ describe.each(Object.keys(TABLES))('%s', (table) => {
       await playOut(
         config({
           card, players: TABLES[table], rules: { ...DEFAULT_RULES, ...RULES[r] }, seed, firstDealer: undefined,
-          speed: r % 2 ? 'instant' : 'fast', callTimerMs: r % 3 ? 5000 : null,
+          beatMs: r % 2 ? 0 : undefined, callTimerMs: r % 3 ? 5000 : null,
         }),
         createRng(seed),
         env.SEAM_ALL ? 3 : 1,
