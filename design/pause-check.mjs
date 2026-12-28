@@ -15,7 +15,7 @@ try {
     if (mode==='party') await p.waitForTimeout(600), await p.locator('.tbl-handoff .ui-btn, .tbl-screen .ui-btn.is-primary').first().click();
     await p.waitForSelector('[data-anchor=rack]');
     await p.getByRole('button',{name:/menu/i}).first().click(); await p.waitForSelector('.ui-sheet');
-    if (mode==='bots') { await p.goBack(); await p.getByText(/Resume your game|Resume/).first().click(); }
+    if (mode==='bots') { await p.goBack(); await p.getByText(/Continue game/).first().click(); }
     else {
       await p.evaluate(()=>{ let h=true; Object.defineProperty(document,'hidden',{get:()=>h,configurable:true}); Object.defineProperty(document,'visibilityState',{get:()=>h?'hidden':'visible',configurable:true}); document.dispatchEvent(new Event('visibilitychange')); window.__un=()=>{h=false;document.dispatchEvent(new Event('visibilitychange'));}; });
       await p.waitForTimeout(400); await p.evaluate(()=>window.__un()); await p.waitForTimeout(400);

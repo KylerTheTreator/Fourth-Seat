@@ -27,6 +27,6 @@ try { const p = await b.newPage({viewport:{width:390,height:844},hasTouch:true})
   else if (await p.locator('[data-anchor=courtesy]').count()) await p.locator('[data-anchor=courtesy]').click();
   else if (await p.locator('.ui-sheet .ui-sheet-foot button').count()) await p.locator('.ui-sheet .ui-sheet-foot button').last().click();
   else if (await p.locator('[data-anchor=claim-pass]:enabled').count()) await p.locator('[data-anchor=claim-pass]').click().catch(()=>{});
-  else if ((await st()).startsWith('turn')&&await p.locator('[data-anchor=discard]').count()) { await p.locator('.tbl-slot button').nth(3).click().catch(()=>{}); if (await p.locator('[data-anchor=discard]').isEnabled().catch(()=>false)) { await p.locator('[data-anchor=discard]').click(); turns++; } } }
+  else if (await p.locator('.tbl-mine.is-turn').count()) { await p.locator('.tbl-slot button').nth(3).click().catch(()=>{}); if (await p.locator('[data-anchor=discard]').isEnabled().catch(()=>false)) { await p.locator('[data-anchor=discard]').click(); turns++; } } }
  console.log('own turns',turns,'draw flashes',await p.evaluate(()=>window.__draw));
 } finally { await b.close(); }
