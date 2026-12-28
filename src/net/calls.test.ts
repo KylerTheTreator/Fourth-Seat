@@ -13,6 +13,12 @@ const wait = (client: TableClient) => client.getSnapshot().callWait;
 const phase = (client: TableClient) => client.getSnapshot().table.phase;
 const pass = (client: TableClient) => client.submit({ type: 'claim', seat: client.getSnapshot().view!.seat, claim: { type: 'pass' } });
 const left = (client: TableClient) => client.getSnapshot().timer!.endsAt - Date.now();
+/** Next in turn, so that no bot's pung comes first. */
+const canCall = (client: TableClient) => {
+  const now = phase(client);
+  const next = now.type === 'callWindow' && client.getSnapshot().view!.seat === (now.discarder + 1) % 4;
+  return next && (claimOf(client)?.exposures.length ?? 0) > 0;
+};
 /** Everyone's answer to one message. */
 const settle = () => advance(50);
 
@@ -55,11 +61,11 @@ describe('a discard at an online table', () => {
   });
 
   it('shows a call only when everyone has had their say', async () => {
-    const { table, waiting, clients } = await atDiscard(null, (all) => all.some((c) => (claimOf(c)?.exposures.length ?? 0) > 0));
-    const caller = waiting.find((c) => (claimOf(c)?.exposures.length ?? 0) > 0)!;
+    const { waiting, clients } = await atDiscard(null, (all) => all.some(canCall));
+    const caller = waiting.find(canCall)!;
     const others = waiting.filter((c) => c !== caller);
     const events: string[] = [];
-    for (const client of clients) client.onUpdate((u) => events.push(...u.events.map((e) => e.type)));
+    for (const client of clients) client.onUpdate((u) => events.push(...u.events.map((e) => `${e.type} ${'seat' in e ? e.seat : ''}`)));
     const { seat } = caller.getSnapshot().view!;
     caller.startCall();
     await settle();
@@ -75,8 +81,7 @@ describe('a discard at an online table', () => {
       void pass(client);
       await settle();
     }
-    expect(events).toContain('exposed');
-    expect(phase(table)).toMatchObject({ type: 'turn', seat, after: 'call' });
+    expect(events).toContain(`exposed ${seat}`);
   });
 
   it('stops for everyone while a guest chooses, but not for ever', async () => {

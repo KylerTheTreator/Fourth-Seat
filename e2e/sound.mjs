@@ -85,7 +85,7 @@ const findings = await withBrowser(
     page.click = (selector, options) => page.tap(selector, options);
     const play = (maxMoves) => playGame(page, { report, label: 'sound', maxMoves: 500, stopWhen: (_, moves) => moves >= maxMoves });
 
-    await startSolo(page, url, { speed: 'Fast' });
+    await startSolo(page, url, { time: 'Fast' });
     // A busy computer can take a second or two to open its sound device.
     await page.waitForFunction(() => window.__audio.contexts.some((context) => window.__audio.real(context) === 'running'), null, { timeout: 5000 }).catch(() => {});
     let now = await read(page);
