@@ -191,7 +191,13 @@ describe('remote client', () => {
 
     client.receive(update(), 100);
     client.startCall();
+    expect(link.startCall).not.toHaveBeenCalled(); // no discard is waiting
+    client.receive(update({ callWait: { choosing: false, held: false, spent: false } }), 100);
+    client.startCall();
+    client.startCall();
     expect(link.startCall).toHaveBeenCalledTimes(1);
+    expect(client.getSnapshot()).toMatchObject({ callWait: { choosing: true }, timer: null }); // shown at once
+    client.cancelCall();
     client.cancelCall();
     expect(link.cancelCall).toHaveBeenCalledTimes(1);
 

@@ -26,7 +26,7 @@ function look() {
   if (usable('mahjong')) return { at: 'mahjong' };
   if (button('Draw')) return { at: 'draw' };
   if (anchor('discard') && q('.tbl-mine.is-turn')) return { at: usable('discard') ? 'discardReady' : 'discard' };
-  return { at: 'waiting' };
+  return { at: 'waiting', table: q('.tbl-pool')?.textContent };
 }
 
 const RACK = '[data-anchor="rack"] button[data-tile-id]';
@@ -57,6 +57,7 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
   const seen = new Set();
   let moves = 0;
   let waited = 0;
+  let table = null; // while the others play on (a dead hand sits out), nothing is stuck
   let turn = 0;
   let refused = 0; // tries in a row where no tile could be discarded
   let declined = false; // the table warned that a call would kill the hand
@@ -72,6 +73,8 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
     }
     if (state.at === 'results') return { done: true, moves, seen };
     if (state.at === 'waiting') {
+      if (state.table !== table) waited = 0;
+      table = state.table;
       if ((waited += 150) > 15_000) {
         await shot(page, `${label}-stuck`);
         report(`[${label}] stuck: nothing to tap for 15 s`);
