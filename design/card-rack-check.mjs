@@ -75,15 +75,13 @@ try {
       }
       // A call comes in while the card is open.
       await push(page, 'turn');
-      for (const fixture of ['call', 'call-misfit']) {
+      for (const fixture of ['wait', 'call', 'call-misfit']) {
         await push(page, fixture);
         await settle(page);
-        check(`${size} ${fixture}: the card stays, the countdown runs`, (await page.locator('.tbl-card').count()) === 1 && (await page.locator('.tbl-prompt .tbl-timer').count()) === 1);
+        check(`${size} ${fixture}: the card stays, the countdown runs until Call`, (await page.locator('.tbl-card').count()) === 1 && (await page.locator('.tbl-timer').first().isVisible().catch(() => false)) === (fixture === 'wait'));
         await verify(page, `${size} ${fixture}`, 1);
         await shot(page, `${fixture}-${size}`);
       }
-      await page.locator('.tbl-card .cv-hand').first().tap();
-      check(`${size} turning to the card stops the countdown`, (await page.locator('.tbl-timer').count()) === 0);
       await page.context().close();
     }
     for (const [query, name] of [['theme=dark', 'dark'], ['legible', 'legible'], ['theme=dark&legible&hints', 'dark-legible-marks']]) {
@@ -102,7 +100,7 @@ try {
     }
   }
   if (!only || only === 'live') {
-    const page = await gallery('state=live&seed=pins&speed=instant', 360, 640);
+    const page = await gallery('state=live&seed=pins&time=fast', 360, 640);
     const snap = () => page.evaluate(() => { const s = window.client.getSnapshot(); return { phase: (s.view ?? s.table).phase.type, mine: s.view?.phase.seat === s.view?.seat, rack: s.view?.rack.length }; });
     const rack = () => page.$$eval('.tbl-slot', (all) => all.map((s) => s.querySelector('.tile')?.getAttribute('aria-label') ?? '-').join());
     await page.locator('.tbl-rack').waitFor();
@@ -153,10 +151,10 @@ try {
     for (let i = 0; i < 120 && discards < 4; i++) {
       const now = await snap();
       if (now.phase === 'gameOver') break;
-      if (await page.locator('[data-anchor=claim-pass]').count()) {
-        if (!calls++) await verify(page, 'live call', 1);
+      if (await page.locator('[data-anchor=claim-pass]:enabled').count()) {
+        if (!calls++) await verify(page, 'live wait', 1);
         await page.waitForTimeout(430);
-        await page.locator('[data-anchor=claim-pass]').tap();
+        await page.locator('[data-anchor=claim-pass]').tap().catch(() => {});
       } else if (now.phase === 'turn' && now.mine) {
         if (discards === 0) {
           const drop = await page.evaluate(() => window.client.getSnapshot().table.discards.length);

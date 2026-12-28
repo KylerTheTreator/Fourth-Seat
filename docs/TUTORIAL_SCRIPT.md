@@ -152,13 +152,16 @@ End rack: `F F F B2 B2 B4 B4 B6 B8 B8 B8 D7 J`.
 | # | Copy | Highlight | Wait for |
 |---|---|---|---|
 | 1 | You can sometimes grab another player's discard, even out of turn. | rack | Next (West discards `B8`) |
-| 2 | West threw an 8 Bam, and you hold three. Tap **Call**! | Call button | tap `Call` |
-| 3 | Choose the **kong** with three real 8s. That keeps your Joker free. | options: pung / **kong** / kong using J | choose kong `B8 B8 B8 B8` (others: "Even Stairs needs four 8s — and save that Joker!") |
-| 4 | The group is now **exposed** for everyone to see, and it's locked in. | exposure | Next |
-| 5 | After calling you don't draw; you discard. Throw the South. | `WS` | discard `WS` |
-| 6 | Play continues from you, so North and East lost that turn. | turn arrow | Next |
-| 7 | You're **one away**: you need another 6 Bam. A pair can only be claimed if it wins the game. | ghost `B6` | Next |
-| 8 | Calls need 3 or more matching tiles, or Mahjong. If two players want a tile, Mahjong wins; otherwise the next in turn gets it. | — | Next |
+| 2 | West threw an 8 Bam, and you hold three. No one will tell you: watch the discards yourself. Tap **Call**! | Call button | tap `Call` |
+| 3 | The clock stops while you choose. Choose the **kong** with three real 8s. That keeps your Joker free. | options: pung / **kong** / quint | choose kong `B8 B8 B8 B8` (others: "Even Stairs needs four 8s — and save that Joker!") |
+| 4 | Three real 8s go down with it. Now tap **Call Kong**! | `B8`, Call Kong button | tap `Call Kong` |
+| 5 | The group is now **exposed** for everyone to see, and it's locked in. | exposure | Next |
+| 6 | After calling you don't draw; you discard. Throw the South. | `WS` | discard `WS` |
+| 7 | Play continues from you, so North and East lost that turn. | turn arrow | Next |
+| 8 | You're **one away**: you need another 6 Bam. A pair can only be claimed if it wins the game. | ghost `B6` | Next |
+| 9 | Calls need 3 or more matching tiles, or Mahjong. If two players want a tile, Mahjong wins; otherwise the next in turn gets it. | — | Next |
+| 10 | In a real game each discard waits a few seconds. **Pass** moves on at once; **Time to call** in Settings says how long it waits. | — | Next |
+| 11 | You may press **Call** just to look, and then say **Never mind**. | — | Next |
 
 **Check**
 1. West discards a tile you need to make a pair, but you're not yet winning. You can call it? Yes / ✅No
@@ -199,12 +202,13 @@ End rack: `F F B2 B2 B4 B4 B6 B6 J` + exposure `B8 B8 B8 B8`.
 | # | Copy | Highlight | Wait for |
 |---|---|---|---|
 | 1 | You're waiting for a Flower or a 4 Bam. Keep your eyes on the discards… | ghosts | Next (East discards `F`) |
-| 2 | That's your tile! Tap **Mahjong**. | Mahjong button | tap `Mahjong` |
-| 3 | Mahjong beats every other call, and any tile can be claimed to win, even for a pair. | — | Next |
-| 4 | Your hand: `FFF 22 444 66 8888` — the Joker is one of your 4s. Beautiful! | full hand, group by group | Next |
-| 5 | Even Stairs is worth 25. East threw the tile, so East pays double: **50**. | East | Next |
-| 6 | West and North pay 25 each. You win **100** points! | score panel: You +100, East −50, West −25, North −25 | Next |
-| 7 | If you had drawn the winning tile yourself, all three would pay double. | — | Next |
+| 2 | That's your tile! Speak up: tap **Call**. | Call button | tap `Call` |
+| 3 | It completes your hand, so tap **Mahjong!** | Mahjong button | tap `Mahjong` |
+| 4 | Mahjong beats every other call, and any tile can be claimed to win, even for a pair. | — | Next |
+| 5 | Your hand: `FFF 22 444 66 8888` — the Joker is one of your 4s. Beautiful! | full hand, group by group | Next |
+| 6 | Even Stairs is worth 25. East threw the tile, so East pays double: **50**. | East | Next |
+| 7 | West and North pay 25 each. You win **100** points! | score panel: You +100, East −50, West −25, North −25 | Next |
+| 8 | If you had drawn the winning tile yourself, all three would pay double. | — | Next |
 
 **Check**
 1. Who pays double on a discard win? Everyone / ✅The discarder / Nobody

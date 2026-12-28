@@ -46,7 +46,7 @@ Older names still work: `--bg` `--accent` `--tap` `--font`. Attributes on `<html
 
 ## TableScreen
 
-`<TableScreen client onExit renderCoach? onSelectionChange? />` covers every mode. While the player sees their rack, the card hangs over the table and ends above their own tiles (`table/CardSheet.tsx`, `cardpanel.css`); elsewhere it is a sheet. It keeps each player's pinned hands (`cardview/pins.ts`) and reads the hint switches from `hintsContract.ts`; without a provider it offers no hints. It draws from the snapshot, offers only what `view.legal` allows, and knows no rules. Elements carry `data-tile-id` and `data-anchor` (`rack`, `discard`, `call`, `seat-0`, …) for the tutorial and browser tests. Code: `table/`; the pure parts (`rackOrder`, `poolFit`, `legal`, `describe`, `outcome`) have tests.
+`<TableScreen client onExit renderCoach? onSelectionChange? />` covers every mode. While the player sees their rack, the card hangs over the table and ends above their own tiles (`table/CardSheet.tsx`, `cardpanel.css`); elsewhere it is a sheet. It keeps each player's pinned hands (`cardview/pins.ts`) and reads the hint switches from `hintsContract.ts`; without a provider it offers no hints. It draws from the snapshot, offers only what `view.legal` allows, and knows no rules. Pass and Call are always in the action bar and look and work the same for every waiting discard: what can be made with it shows only after Call. Elements carry `data-tile-id` and `data-anchor` (`rack`, `discard`, `call`, `seat-0`, …) for the tutorial and browser tests. Code: `table/`; the pure parts (`rackOrder`, `poolFit`, `legal`, `describe`, `outcome`) have tests.
 
 ## Gallery
 
