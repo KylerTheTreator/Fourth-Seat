@@ -9,7 +9,8 @@ import type { SubmitResult, TableClient, TableSnapshot, TableUpdate } from './ty
 /** How a remote client reaches its host. */
 export interface RemoteLink {
   send(action: SeatAction): Promise<SubmitResult>;
-  holdTimer(): void;
+  startCall(): void;
+  cancelCall(): void;
   /** The guest left the table. */
   leave?(): void;
   /** Default Date.now. */
@@ -58,14 +59,23 @@ export function createRemoteClient(
     requestClaim: nothing,
     closeClaims: nothing,
     hideRack: nothing,
-    holdTimer: () => {
-      if (disposed || !snapshot.timer) return;
-      link.holdTimer();
-      snapshot = { ...snapshot, timer: null };
+    // Shown at once; the host's next update has the last word.
+    startCall: () => {
+      const wait = snapshot.callWait;
+      if (disposed || !wait || wait.choosing || wait.spent) return;
+      link.startCall();
+      snapshot = { ...snapshot, callWait: { ...wait, choosing: true, held: true }, timer: null };
+      emitter.emit(null);
+    },
+    cancelCall: () => {
+      const wait = snapshot.callWait;
+      if (disposed || !wait?.choosing) return;
+      link.cancelCall();
+      snapshot = { ...snapshot, callWait: { ...wait, choosing: false }, timer: null };
       emitter.emit(null);
     },
     setPaused: nothing,
-    setSpeed: nothing,
+    setCallTimer: nothing,
     nextGame: nothing,
     dispose: () => {
       if (disposed) return;

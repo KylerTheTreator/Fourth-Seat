@@ -18,8 +18,6 @@ export interface GuestController extends RemoteSeatController {
   owes(): SeatView | null;
   /** Make the move they owe. The session checks it like any answer; whatever the guest sends after it is too late. */
   playFor(action: SeatAction): void;
-  /** The guest is being asked about a discard right now. */
-  awaitingClaim(): boolean;
   onUpdate(update: TableUpdate): void;
   dispose(): void;
 }
@@ -80,7 +78,6 @@ export function createGuestController(hooks: RemoteControllerHooks): GuestContro
       pending = null;
       request?.resolve(action);
     },
-    awaitingClaim: () => pending !== null && pending.view.legal.some((l) => l.type === 'claim'),
     dispose: () => {
       disposed = true;
       pending = null;

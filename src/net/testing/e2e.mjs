@@ -27,7 +27,7 @@ async function open(who) {
   page.setDefaultTimeout(20_000);
   page.on('pageerror', (e) => problems.push(`${who} page error: ${e.message}`));
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(`${who} console ${m.type()}: ${m.text()}`));
-  return { who, context, page, passes: 0, discards: 0, calls: 0, windows: 0, inWindow: false };
+  return { who, context, page, passes: 0, discards: 0, calls: 0, windows: 0, looked: null };
 }
 
 const shot = (player, name) => player.page.screenshot({ path: `${out}/${name}.png` });
@@ -61,16 +61,16 @@ async function step(player) {
     log(`${player.who} declares Mahjong`);
     return click(mahjong);
   }
-  const claimPass = page.locator('[data-anchor=claim-pass]');
-  if (await shown(claimPass)) {
-    if (!player.inWindow) player.windows++;
-    player.inWindow = true;
-    const call = page.locator('[data-anchor=call]');
-    const risky = await shown(page.getByText('this group fits no hand'));
-    if (player.calls < 2 && !risky && (await shown(call)) && (await call.isEnabled())) {
-      await shot(player, `06-call-offered-${player.who}`);
-      const label = await call.innerText();
-      if (await click(call)) {
+  const cancel = page.locator('[data-anchor=call-cancel]');
+  if (await shown(cancel)) {
+    // The table ignores these for a moment after they appear.
+    await page.waitForTimeout(450);
+    const confirm = page.locator('[data-anchor=call-confirm]');
+    if (player.calls < 2 && (await shown(confirm))) {
+      if (!(await confirm.isEnabled())) await click(page.locator('.tbl-option'));
+      await shot(player, `06-choosing-${player.who}`);
+      const label = await confirm.innerText();
+      if (await click(confirm)) {
         player.calls++;
         log(`${player.who}: ${label}`);
         await page.waitForTimeout(600);
@@ -78,9 +78,18 @@ async function step(player) {
         return true;
       }
     }
-    return click(claimPass);
+    return click(cancel);
   }
-  player.inWindow = false;
+  // Every discard of somebody else waits for Call or Pass, whether or not it can be used.
+  const claimPass = page.locator('[data-anchor=claim-pass]:enabled');
+  if (await shown(claimPass)) {
+    const tile = await page.locator('.tbl-latest [data-tile-id]').first().getAttribute('data-tile-id').catch(() => null);
+    const looked = tile === player.looked;
+    if (!looked) player.windows++;
+    player.looked = tile;
+    await page.waitForTimeout(300);
+    return click(!looked && player.calls < 2 ? page.locator('[data-anchor=call]') : claimPass);
+  }
 
   const discard = page.locator('[data-anchor=discard]');
   if ((await shown(page.locator('.tbl-mine.is-turn'))) && (await shown(discard))) {
@@ -150,8 +159,7 @@ try {
   await shot(guest, '03-guest-lobby');
 
   await host.page.locator('.app-seg label', { hasText: 'Expert' }).click();
-  await host.page.locator('.app-seg label', { hasText: 'Instant' }).click();
-  await host.page.locator('.app-seg label', { hasText: '20 s' }).click();
+  await host.page.locator('.app-seg label', { hasText: '10 s' }).click();
   await shot(host, '04-host-lobby');
   await host.page.getByRole('button', { name: 'Start game' }).click();
   await host.page.locator('.tbl-screen').waitFor();

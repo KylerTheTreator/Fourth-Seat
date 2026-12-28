@@ -9,10 +9,9 @@ import type { Card } from '../card/types';
 import { createRng } from '../core';
 import { DEFAULT_RULES } from '../engine';
 import type { HouseRules, SeatAction, SeatView } from '../engine/types';
-import { BOT_DELAY_MS, createBotController, createSession } from '../session';
+import { createBotController, createSession } from '../session';
 import type {
   GameSession,
-  GameSpeed,
   PlayerIndex,
   PlayerSetup,
   SessionDeps,
@@ -61,8 +60,9 @@ export interface HostRoomOptions {
 
 export interface StartOptions {
   card: Card;
-  speed: GameSpeed;
   callTimerMs: number | null;
+  /** For tests. */
+  beatMs?: number;
   rules?: HouseRules;
   /** For tests. */
   seed?: string;
@@ -238,8 +238,8 @@ export class HostRoom {
         players,
         card: options.card,
         rules: options.rules ?? { ...DEFAULT_RULES },
-        speed: options.speed,
         callTimerMs: options.callTimerMs,
+        ...(options.beatMs === undefined ? {} : { beatMs: options.beatMs }),
         autoDraw: true,
         seed: this.seed,
         ...(options.firstDealer === undefined ? {} : { firstDealer: options.firstDealer }),
@@ -280,9 +280,10 @@ export class HostRoom {
       requestClaim: session.requestClaim,
       closeClaims: session.closeClaims,
       hideRack: session.hideRack,
-      holdTimer: session.holdTimer,
+      startCall: session.startCall,
+      cancelCall: session.cancelCall,
       setPaused: session.setPaused,
-      setSpeed: session.setSpeed,
+      setCallTimer: session.setCallTimer,
       nextGame: session.nextGame,
       start: session.start,
       onPlayedFor: (listener) => {
@@ -418,9 +419,10 @@ export class HostRoom {
         return this.moveGuest(connection, guest, message.player);
       case 'action':
         return this.action(connection, guest, message);
-      case 'holdTimer':
-        if (guest.controller?.awaitingClaim()) this.session?.holdTimer();
-        return;
+      case 'startCall':
+        return this.session?.startCallFor(guest.player);
+      case 'cancelCall':
+        return this.session?.cancelCallFor(guest.player);
       case 'resync':
         // Too soon after the last one: the guest asks again if it is still waiting.
         if (now - connection.resyncAt < RESYNC_GAP_MS) return;
@@ -605,7 +607,7 @@ export class HostRoom {
         rng: () => rng,
         temper: () => `${this.seed}:cover:${guest.player}:${session.getSnapshot().gameNumber}`,
         clock: this.clock,
-        delayMs: (_view, effort) => BOT_DELAY_MS[session.getSnapshot().speed] * effort,
+        delayMs: session.delayFor,
       }),
     );
     session.setConnected(guest.player, false);
@@ -616,7 +618,7 @@ export class HostRoom {
   /**
    * Connected, so nobody covers the chair, yet the game waits for them: after a while a bot makes this one move. It
    * answers the session's open request, as the guest would, and all in one go: a drop, a cover or the guest's own move
-   * comes entirely before it or after it. Only a move ends the wait. Refused actions, holding the timer and coming back
+   * comes entirely before it or after it. Only a move ends the wait. Refused actions, pressing Call and coming back
    * after a drop do not, or a guest could stall the table for ever.
    */
   private checkIdle(guest: Guest, now: number, slept: boolean): void {

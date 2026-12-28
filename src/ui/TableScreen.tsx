@@ -14,7 +14,7 @@ import type { Question, TableContextValue, TableSheet } from './table/context';
 import { seatNames } from './table/describe';
 import { HandoffScreen, PrivacyCover } from './table/Handoff';
 import type { CoachToggle } from './table/Hud';
-import { bottomSeat, isPassAndPlay, legalOf } from './table/legal';
+import { bottomSeat, isPassAndPlay } from './table/legal';
 import { Results } from './table/Results';
 import { TableSheets } from './table/Sheets';
 import { useRack } from './table/useRack';
@@ -108,12 +108,6 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
     if (viewer === null) setSuggested(NO_TILES);
   }, [viewer, snapshot.gameNumber, asked, over]);
 
-  // A call that comes up behind an open sheet (the card, a player's groups) waits until it is closed.
-  const hiddenCall = sheet !== null && snapshot.timer !== null && legalOf(view, 'claim') !== undefined;
-  useEffect(() => {
-    if (hiddenCall) client.holdTimer();
-  }, [hiddenCall, client]);
-
   // A new table screen has no sheet open, so a pause left by the menu of the previous one (Back was pressed) is over.
   // This must stay in TableScreen: a child's effect runs before the App's route starts and resumes the session.
   useEffect(() => {
@@ -163,7 +157,6 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
       }
       const pause = next !== null && PAUSING.includes(next.type);
       if (pause !== client.getSnapshot().paused) client.setPaused(pause);
-      if (next && client.getSnapshot().timer) client.holdTimer();
       setSheet(next);
     },
     [client],
@@ -261,7 +254,6 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
     <TableContext.Provider value={value}>
       <div
         className="tbl-screen"
-        data-motion={snapshot.speed === 'instant' ? 'off' : undefined}
         data-labels={settings.tileLabels || settings.largeTiles ? undefined : 'off'}
       >
         {screen}

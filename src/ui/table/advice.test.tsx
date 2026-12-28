@@ -1,6 +1,6 @@
 /** With hints off the table gives no advice: no warnings, and nothing picked for the player by what the card says. */
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { kindOf } from '../../core';
 import type { LegalAction } from '../../engine/types';
 import type { TableSnapshot } from '../../session/types';
@@ -47,8 +47,8 @@ describe('a call that would kill the hand', () => {
     const html = render(FIXTURES['call-misfit'](), hints);
     expect(html).not.toContain('Careful');
     expect(html).not.toContain('is-warn');
-    expect(html).toContain('Tap your tiles to change what goes down');
-    expect(html).toContain('data-anchor="call"');
+    expect(html).toContain('Choose a group, or tap the tiles to show');
+    expect(html).toContain('data-anchor="call-confirm"');
   });
 
   it.each(ON)('is warned about with %s on', (_name, hints) => {
@@ -74,9 +74,10 @@ describe('the tiles offered for a call', () => {
   const rack = snapshot.view!.rack;
   const of = (kind: string) => rack.filter((id) => kindOf(id) === kind).sort((a, b) => a - b);
 
-  it.each(OFF)('are the real ones first when hints are %s', (_name, hints) => {
+  it.each(OFF)('are for the player to choose when hints are %s', (_name, hints) => {
     const html = render(snapshot, hints);
-    expect(marked(html)).toEqual(of('6D'));
+    expect(marked(html)).toEqual([]);
+    expect(html).not.toContain('aria-checked="true"');
     expect(html).not.toContain('Careful');
   });
 
@@ -87,6 +88,28 @@ describe('the tiles offered for a call', () => {
   it('counts jokers only where real tiles run out', () => {
     const pick = legalOf(snapshot.view, 'claim')!.exposures.map((o) => plainMix(o, rack));
     expect(pick.map((o) => [o.size, o.jokers])).toEqual([[3, 0], [4, 1], [5, 2]]);
+  });
+});
+
+describe('a waiting discard', () => {
+  /** The two fixtures differ only in what the engine says is possible. */
+  beforeAll(() => void vi.useFakeTimers());
+  afterAll(() => void vi.useRealTimers());
+
+  it.each(OFF)('looks the same whether or not the player can use it when hints are %s', (_name, hints) => {
+    const useful = render(FIXTURES.wait(), hints);
+    expect(render(FIXTURES['wait-useless'](), hints) === useful).toBe(true);
+    expect(useful).toContain('data-anchor="claim-pass"');
+    expect(useful).toContain('data-anchor="call"');
+  });
+
+  it('has the buttons in the same place on the player’s own turn', () => {
+    const buttons = (html: string) =>
+      [...html.slice(html.indexOf('class="tbl-moves')).matchAll(/data-anchor="([a-z-]+)"/g)].map((m) => m[1]);
+    const during = buttons(render(FIXTURES.wait()));
+    expect(during).toEqual(['claim-pass', 'call', 'discard']);
+    expect(buttons(render(FIXTURES.turn()))).toEqual(during);
+    expect(buttons(render(FIXTURES['other-turn']()))).toEqual(during);
   });
 });
 

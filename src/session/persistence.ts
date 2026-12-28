@@ -46,7 +46,7 @@ function isConfig(v: unknown): boolean {
     isObj(v) &&
     four(v.players, isPlayer) &&
     isRules(v.rules) &&
-    oneOf(v.speed, ['slow', 'normal', 'fast', 'instant']) &&
+    (v.beatMs === undefined || (isNum(v.beatMs) && (v.beatMs as number) >= 0)) &&
     (v.callTimerMs === null || (isNum(v.callTimerMs) && (v.callTimerMs as number) >= 0)) &&
     typeof v.autoDraw === 'boolean' &&
     validateCard(v.card).ok

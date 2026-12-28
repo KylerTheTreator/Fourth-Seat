@@ -6,7 +6,7 @@ import type { Move } from '../scriptedTable';
 
 /** Named parts of TableScreen, found through their `data-anchor` attribute (Spotlight.tsx has stand-ins for a few). */
 export type Anchor =
-  | 'rack' | 'sort' | 'discard' | 'pass' | 'blind' | 'vote-stop' | 'vote-continue' | 'courtesy' | 'claim-pass' | 'call'
+  | 'rack' | 'sort' | 'discard' | 'pass' | 'blind' | 'vote-stop' | 'vote-continue' | 'courtesy' | 'claim-pass' | 'call' | 'call-confirm'
   | 'call-options' | 'draw' | 'swap' | 'winning-hand' | 'payments' | 'mahjong' | 'card' | 'wall' | 'discards' | 'last-discard' | `seat-${Seat}` | `exposures-${Seat}`;
 
 /** What to spotlight. Tiles are named by kind and looked up in the current position. */

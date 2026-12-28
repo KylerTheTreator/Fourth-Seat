@@ -153,7 +153,13 @@ export function describeStatus(snapshot: TableSnapshot, advice = false): Status 
     }
     case 'callWindow': {
       if (phase.discarder === view?.seat) return { title: 'You discarded', detail: 'Does anyone want it?' };
+      if (snapshot.callWait?.choosing) return { title: 'You called', detail: 'Choose what to show, or never mind' };
       if (view && phase.mine) return { title: phase.mine.type === 'pass' ? 'You passed' : 'You called', detail: 'Waiting for the others' };
+      // The same words whether or not the tile is any use to the viewer.
+      if (snapshot.callWait) {
+        const tile = tileName(phase.tile);
+        return { title: `${names[phase.discarder]} discarded`, detail: snapshot.callWait.held ? `${tile}. Someone is calling it` : `${tile}. Call it, or pass` };
+      }
       return { title: `${names[phase.discarder]} discarded`, detail: 'Does anyone want it?' };
     }
     case 'gameOver':

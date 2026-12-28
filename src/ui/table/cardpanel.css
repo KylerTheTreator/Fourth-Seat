@@ -83,6 +83,9 @@
 .tbl-charleston .tbl-mine { grid-area: coach; }
 .is-card .tbl-mine:not(:has(.tbl-melds)) .tbl-say { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; }
 .is-card .tbl-mine:not(:has(.tbl-melds)) .tbl-say > b { flex: none; }
+@media (orientation: portrait) { .is-card .tbl-mine:has(.tbl-melds) .tbl-say b { font-size: var(--text-md); } }
+/* The strip keeps its height, and the card its size, when a countdown comes and goes. */
+.is-card .tbl-mine:has(> .tbl-timer) .tbl-say > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tbl-charleston .tbl-say span b { display: inline; font: inherit; font-weight: 650; }
 
 /* A call: the prompt lies between the card and the rack, small, and my groups stay in sight. */

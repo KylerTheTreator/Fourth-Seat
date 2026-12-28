@@ -15,7 +15,7 @@ const saves = new Map<string, string>();
 beforeAll(async () => {
   vi.useFakeTimers();
   useMemoryStorage();
-  const session = createSession(config({ speed: 'instant' }));
+  const session = createSession(config({ beatMs: 0 }));
   session.subscribe(() => {
     writeSavedSession(session.save()); // every phase, not only those the session gets round to writing
     const raw = store.get(KEY)!;

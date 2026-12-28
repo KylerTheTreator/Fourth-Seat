@@ -25,7 +25,7 @@ const no = () => Promise.resolve(false);
 
 /** A solo game in the store, dealt and waiting for the human. */
 async function deal(withHints = false, players = config().players): Promise<game.ActiveGame> {
-  expect(game.startGame({ ...config({ players, speed: 'instant' }), seed: 'seed' }, withHints)).toEqual({ ok: true });
+  expect(game.startGame({ ...config({ players, beatMs: 0 }), seed: 'seed' }, withHints)).toEqual({ ok: true });
   const active = game.getActiveGame()!;
   active.start();
   await advance(1000);
@@ -186,7 +186,7 @@ describe('the record', () => {
   });
 
   it('is printed beside the player on the result screen', async () => {
-    const session = createSession(config({ speed: 'instant' }), { persist: false });
+    const session = createSession(config({ beatMs: 0 }), { persist: false });
     session.start();
     await finish(session);
     const results = (assisted: number[]) =>

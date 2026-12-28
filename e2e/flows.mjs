@@ -103,7 +103,7 @@ const flows = {
     await page.goto(`${url}#/new/party`);
     await page.getByLabel('Player 1 name').fill('Ada');
     await page.getByLabel('Player 2 name').fill('Bea');
-    await page.locator('.app-seg label', { hasText: 'Instant' }).click();
+    await page.locator('.app-seg label', { hasText: 'Fast' }).click();
     await check('party-setup');
     await page.getByRole('button', { name: 'Deal the tiles' }).click();
     // Part way through, leave from the table's menu: a pass-and-play game can be picked up again as well.

@@ -43,7 +43,7 @@ describe('parseChoices', () => {
       {
         partyNames: ['Ann', 4, 'Bo'],
         difficulties: ['expert', 'silly', 'expert'],
-        speed: 'instant', // from when this screen kept its own speed; Settings has it now
+        speed: 'instant', // from when this screen kept its own speed; Settings has the time to call now
         cardId: 'user:1',
         rules: { blanks: 7, mahjongMode: 'strict', hotWall: 'yes' },
       },
@@ -64,24 +64,19 @@ describe('buildSessionConfig', () => {
     const config = buildSessionConfig({ ...input, mode: 'bots', choices: start });
     expect(config.players.map((p) => p.kind)).toEqual(['human', 'bot', 'bot', 'bot']);
     expect(config.players[0].name).toBe('You');
-    expect(config).toMatchObject({ speed: 'normal', callTimerMs: null, autoDraw: true, seed: 's' });
+    expect(config).toMatchObject({ callTimerMs: 5000, autoDraw: true, seed: 's' });
     expect(botCount(start, 'bots')).toBe(3);
   });
   it.each([
-    ['fast', 6000, 15_000],
-    ['normal', 10_000, 15_000],
-    ['slow', 20_000, 20_000],
-    ['instant', 6000, 15_000],
-  ] as const)('at %s speed gives %i ms to call alone and %i ms in pass-and-play', (botSpeed, solo, party) => {
-    const settings = { ...DEFAULT_SETTINGS, botSpeed, callWait: false };
+    ['fast', 2000, 15_000],
+    ['normal', 5000, 15_000],
+    ['slow', 10_000, 15_000],
+    ['none', null, null],
+  ] as const)('%s gives %s ms to call alone and %s ms in pass-and-play', (callTime, solo, party) => {
+    const settings = { ...DEFAULT_SETTINGS, callTime };
     const built = (mode: 'bots' | 'party') => buildSessionConfig({ ...input, settings, mode, choices: start });
-    expect(built('bots')).toMatchObject({ speed: botSpeed, callTimerMs: solo });
-    expect(built('party')).toMatchObject({ speed: botSpeed, callTimerMs: party });
-  });
-  it('waits for a lone player by default, but not in pass-and-play unless asked', () => {
-    const call = (mode: 'bots' | 'party', patch = {}) =>
-      buildSessionConfig({ ...input, settings: { ...DEFAULT_SETTINGS, ...patch }, mode, choices: start }).callTimerMs;
-    expect([call('bots'), call('party'), call('party', { partyCallWait: true })]).toEqual([null, 15_000, null]);
+    expect(built('bots').callTimerMs).toBe(solo);
+    expect(built('party').callTimerMs).toBe(party);
   });
   it('seats named humans first, then bots with their own difficulty', () => {
     const choices = run(
@@ -99,7 +94,7 @@ describe('buildSessionConfig', () => {
 
 describe('applyDefaults', () => {
   it('updates remembered choices only when there are some', () => {
-    expect(applyDefaults(null, { botSpeed: 'fast' }, DEFAULT_SETTINGS)).toBeNull();
+    expect(applyDefaults(null, { callTime: 'fast' }, DEFAULT_SETTINGS)).toBeNull();
     const stored = run({ type: 'perBot', value: true }, { type: 'card', cardId: 'user:1', defaultId: 'bundled:x' });
     expect(applyDefaults(stored, { botDifficulty: 'expert' }, DEFAULT_SETTINGS)).toEqual({
       ...stored,

@@ -11,8 +11,7 @@ export type { RemoteLink, RemoteTableClient } from './remoteClient';
 export { parseReplay, playBack, replayOf } from './replay';
 export type { GameReplay, ReplayDecision, ReplayStep } from './replay';
 export { clearSavedSession, loadSavedSession, savedTable } from './persistence';
-export { BOT_DELAY_MS, CALL_WINDOW_MS, DISCARD_BEAT_MS } from './speed';
-export { HOLD_CAP_MS } from './localSession';
+export { BEAT_MS, CALL_TIME_MS, CHOOSE_CAP_MS, RESUME_MIN_MS } from './timing';
 
 /** Create a session; call `start()` after subscribing. */
 export function createSession(config: SessionConfig, deps?: SessionDeps): GameSession {

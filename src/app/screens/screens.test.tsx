@@ -31,7 +31,7 @@ describe('shell screens', () => {
     [{ name: 'home' }, 'Play vs Bots'],
     [{ name: 'newGame' }, 'Deal the tiles'],
     [{ name: 'newGame', mode: 'party' }, 'Player 2 name'],
-    [{ name: 'settings' }, 'Time to call a discard'],
+    [{ name: 'settings' }, 'Time to call'],
     [{ name: 'stats' }, 'No finished games yet'],
     [{ name: 'rules' }, 'Charleston'],
     [{ name: 'online' }, 'Loading online play'],
@@ -39,11 +39,13 @@ describe('shell screens', () => {
     expect(render(route)).toContain(text);
   });
 
-  it('says in plain words what each speed does', () => {
+  it('says in plain words what each time to call does', () => {
     const page = render({ name: 'settings' });
-    for (const text of ['about 0.5 s a move', 'about 1.5 s a move', 'about 3.5 s a move', 'no pauses']) expect(page).toContain(text);
-    for (const seconds of [6, 10, 20]) expect(page).toContain(`a call countdown is ${seconds} s`);
-    expect(page).toContain('Wait for me');
+    for (const seconds of [2, 5, 10]) expect(page).toContain(`waits ${seconds} seconds`);
+    expect(page).toContain('until you tap Pass or Call');
+    expect(page).not.toContain('speed');
+    expect(render({ name: 'newGame' })).toContain('waits 5 seconds');
+    expect(render({ name: 'newGame', mode: 'party' })).toContain('waits 15 seconds');
   });
 
   it('renders filled stats', () => {

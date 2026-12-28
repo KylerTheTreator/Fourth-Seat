@@ -124,15 +124,13 @@ try {
       }
       // A call comes in while the card is open.
       await push(page, 'turn');
-      for (const fixture of ['call', 'call-misfit']) {
+      for (const fixture of ['wait', 'call', 'call-misfit']) {
         await push(page, fixture);
         await settle(page);
-        check(`${size} ${fixture}: the card stays, the countdown runs`, (await page.locator('.tbl-card').count()) === 1 && (await page.locator('.tbl-prompt .tbl-timer').count()) === 1);
+        check(`${size} ${fixture}: the card stays, the countdown runs until Call`, (await page.locator('.tbl-card').count()) === 1 && (await page.locator('.tbl-timer:visible').count()) === (fixture === 'wait' ? 1 : 0));
         await verify(page, `${size} ${fixture}`, 1);
         await shot(page, `${fixture}-${size}`);
       }
-      await page.locator('.tbl-card .cv-hand').first().tap();
-      check(`${size} turning to the card stops the countdown`, (await page.locator('.tbl-timer').count()) === 0);
       await page.context().close();
     }
     for (const [query, name] of [['theme=dark', 'dark'], ['legible', 'legible'], ['theme=dark&legible&hints', 'dark-legible-marks']]) {
@@ -241,12 +239,23 @@ try {
         check(`${size} short ${fixture}: discard and buttons`, (s.discard || !latest) && s.covered === 0, JSON.stringify(s));
         if (fixture === 'endgame') await slideShot(page, `${fixture}-${size}`);
       }
-      // A discard waiting for calls, with its countdown (once the table has that state).
-      if (await page.evaluate(async () => 'wait' in (await import('/src/ui/dev/fixtures.ts')).FIXTURES)) {
+      // A discard waiting for calls, with its countdown: beside it, or in the player's strip when the card covers it.
+      for (const [name, key] of [['smallest', 'Home'], ['middle', larger], ['full', 'End'], ['short', 'Enter']]) {
+        await push(page, 'other-turn');
+        await settle(page);
+        const before = await press(key);
         await push(page, 'wait');
         await settle(page);
         const s = await state(page);
-        check(`${size} short: the waiting discard and its one countdown`, s.discard && s.covered === 0 && (await page.locator('.tbl-timer:visible').count()) === 1, JSON.stringify(s));
+        const clock = page.locator('.tbl-timer:visible');
+        const beside = await page.locator('.tbl-latest .tbl-timer:visible').count();
+        check(`${size} ${name}: the waiting discard and its one countdown`, (name === 'full' || (s.discard && beside === 1)) && s.covered === 0 && (await clock.count()) === 1, JSON.stringify(s));
+        check(`${size} ${name}: the card keeps its size when the wait begins`, Math.abs(s.size - before.size) <= 1, `${before.size} ${s.size}`);
+        if (name !== 'full') {
+          const [tile, ring, panel] = await Promise.all(['.tbl-latest .tile', '.tbl-latest .tbl-timer', '.tbl-card'].map((e) => page.locator(e).boundingBox()));
+          const clear = (b) => (full.sideways ? b.x >= panel.x + panel.width - 1 : b.y >= panel.y + panel.height - 1) && b.x + b.width <= w && b.y + b.height <= h;
+          check(`${size} ${name}: tile and clock are clear of the card`, clear(tile) && clear(ring), JSON.stringify([tile, ring, panel]));
+        }
       }
       await push(page, 'call');
       await settle(page);
@@ -310,7 +319,7 @@ try {
     await page.context().close();
   }
   if (!only || only === 'live') {
-    const page = await gallery('state=live&seed=pins&speed=instant', 360, 640);
+    const page = await gallery('state=live&seed=pins&time=fast', 360, 640);
     const snap = () => page.evaluate(() => { const s = window.client.getSnapshot(); return { phase: (s.view ?? s.table).phase.type, mine: s.view?.phase.seat === s.view?.seat, rack: s.view?.rack.length }; });
     const rack = () => page.$$eval('.tbl-slot', (all) => all.map((s) => s.querySelector('.tile')?.getAttribute('aria-label') ?? '-').join());
     await page.locator('.tbl-rack').waitFor();
@@ -361,16 +370,34 @@ try {
     for (let i = 0; i < 120 && discards < 4; i++) {
       const now = await snap();
       if (now.phase === 'gameOver') break;
-      if (await page.locator('[data-anchor=claim-pass]').count()) {
-        if (!calls++) await verify(page, 'live call', 1);
+      if (await page.locator('[data-anchor=claim-pass]:enabled').count()) {
+        if (!calls++) await verify(page, 'live wait', 1);
         await page.waitForTimeout(430);
-        await page.locator('[data-anchor=claim-pass]').tap();
+        await page.locator('[data-anchor=claim-pass]').tap().catch(() => {});
       } else if (now.phase === 'turn' && now.mine) {
         if (discards === 0) {
           const drop = await page.evaluate(() => window.client.getSnapshot().table.discards.length);
           const r = await page.locator('[data-slot="0"]').boundingBox();
           await drag({ x: r.x + 60, y: 120 });
           check('a drag onto the card discards nothing', (await page.evaluate(() => window.client.getSnapshot().table.discards.length)) === drop);
+        }
+        if (discards === 1) {
+          // Slid up, the discards it leaves in view are a place to throw a tile.
+          await tapGrip(page);
+          const thrown = () => page.evaluate(() => window.client.getSnapshot().table.discards.filter((d) => d.by === window.client.getSnapshot().view.seat).length);
+          const own = await thrown();
+          const r = await page.locator('.tbl-slot button[aria-label]:not([aria-label*="oker"])').first().boundingBox();
+          const felt = await page.locator('.tbl-pool').boundingBox();
+          await page.mouse.move(r.x + 20, r.y + 20);
+          await page.mouse.down();
+          await page.mouse.move(r.x + 40, r.y - 10, { steps: 4 });
+          await page.mouse.move(180, felt.y + felt.height - 30, { steps: 6 });
+          await page.mouse.up();
+          await page.waitForTimeout(300);
+          check('a drag onto the discards beside the card discards', (await thrown()) === own + 1);
+          await tapGrip(page);
+          discards++;
+          continue;
         }
         await page.locator('.tbl-slot button[aria-label]:not([aria-label*="oker"])').last().tap();
         if (!(await page.locator('[data-anchor=discard]').isEnabled())) await page.locator('.tbl-slot button').first().tap();
@@ -448,7 +475,7 @@ try {
       const any = (name) => page.locator(`[data-anchor=${name}]`);
       const free = page.locator('.tbl-slot button:not(.is-dim):not([aria-pressed="true"]):not([aria-label*="oker"])');
       for (let i = 0; i < 400; i++) {
-        const [vote, courtesy, pass, claim] = await Promise.all(['vote-stop', 'courtesy', 'pass', 'claim-pass'].map((name) => any(name).count()));
+        const [vote, courtesy, pass, claim] = await Promise.all(['vote-stop', 'courtesy', 'pass', 'claim-pass'].map((name) => page.locator(`[data-anchor=${name}]${name === 'claim-pass' ? ':enabled' : ''}`).count()));
         if (vote || courtesy || claim) await any(vote ? 'vote-stop' : courtesy ? 'courtesy' : 'claim-pass').tap({ timeout: 1000 }).catch(() => {});
         else if (pass) await ((await any('pass').isEnabled()) ? any('pass') : free.first()).tap({ timeout: 1000 }).catch(() => {});
         else if (await page.locator('.tbl-mine.is-turn').count()) {

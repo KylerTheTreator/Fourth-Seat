@@ -1,6 +1,6 @@
 /**
  * GameSession for local games and the online host: owns the engine state, asks SeatControllers for decisions,
- * runs the call-window timers and pacing, and builds what each screen may see.
+ * runs the wait for calls and the beat between moves, and builds what each screen may see.
  *
  * Every change goes through `commit()`: reconcile (screens, timers, requests with the new state), save, publish.
  */
@@ -8,8 +8,9 @@ import { fallbackAction, prepareBots } from '../bots';
 import { createRng } from '../core';
 import type { Rng, Seat } from '../core';
 import { applyAction, createGame, legalActions, pendingSeats, redactEvent, tableViewFor, viewFor } from '../engine';
-import type { Action, ActionResult, GameEvent, GameState, SeatAction, SeatView } from '../engine/types';
-import type { CallWindow } from './callWindow';
+import type { Action, ActionResult, Claim, GameEvent, GameState, SeatAction, SeatView } from '../engine/types';
+import { isChoosing } from './callWindow';
+import type { CallWindow, Caller } from './callWindow';
 import { Countdown, systemClock } from './clock';
 import type { Clock } from './clock';
 import { createBotController, createFallbackController, createHumanController } from './controllers';
@@ -18,17 +19,14 @@ import { Screens } from './handoff';
 import type { HandoffReason } from './handoff';
 import { PLAYERS, nextDealer, playerOfSeat, playersBySeat, recordOfGame, seatOfPlayer } from './match';
 import { SAVE_VERSION, writeSavedSession } from './persistence';
-import { paceMs } from './speed';
-import type { PaceKind } from './speed';
+import { BEAT_MS, CHOOSE_CAP_MS, CHOOSE_MIN_COST_MS, RESUME_MIN_MS } from './timing';
 import type {
-  GameRecord, GameSession, GameSpeed, PlayerIndex, SavedSession, SeatController, SessionConfig, SessionDeps,
+  CallWait, GameRecord, GameSession, PlayerIndex, SavedSession, SeatController, SessionConfig, SessionDeps,
   SubmitResult, TablePlayer, TableSnapshot, TableUpdate,
 } from './types';
 
 /** An illegal or failed answer is asked for again this many times in all, then replaced by a fallback. */
 export const MAX_ATTEMPTS = 3;
-/** Online only: the longest holdTimer() can keep a call window open. */
-export const HOLD_CAP_MS = 30_000;
 /** Moves that come close together are saved once, after the screen has had them. */
 export const SAVE_DELAY_MS = 300;
 
@@ -59,7 +57,6 @@ export class LocalSession implements GameSession {
   private readonly fallback: SeatController;
   private readonly connected: [boolean, boolean, boolean, boolean] = [true, true, true, true];
   private readonly requests = new Map<PlayerIndex, Request>();
-  private readonly paceRng: Rng;
   private botRngs: Rng[] = [];
 
   private game: GameState;
@@ -87,7 +84,6 @@ export class LocalSession implements GameSession {
     this.deps = deps;
     this.clock = deps.clock ?? systemClock;
     this.seed = saved?.seed ?? config.seed ?? randomSeed();
-    this.paceRng = createRng(`${this.seed}:pace`);
 
     if (saved) {
       this.game = saved.game;
@@ -140,8 +136,8 @@ export class LocalSession implements GameSession {
       this.commit();
       return Promise.resolve({ ok: true });
     }
-    const result = this.apply(action);
-    if (!result.ok) return failure(result.error.message);
+    const refused = this.take(viewer, action);
+    if (refused !== null) return failure(refused);
     if (asked) this.finishClaim(viewer);
     // R4, R15.3: a secret choice is made, so the rack goes away again even if it is soon this player's go.
     const chose = action.type === 'pass' || action.type === 'charlestonVote' || action.type === 'courtesy';
@@ -190,14 +186,12 @@ export class LocalSession implements GameSession {
     this.commit();
   };
 
-  readonly holdTimer = (): void => {
-    const window = this.window;
-    if (!this.running() || !window?.countdown || window.prompt || window.closing || window.held) return;
-    if (!pendingSeats(this.game).some((seat) => !this.isBot(this.playerAt(seat)))) return;
-    window.held = true;
-    window.countdown.cancel();
-    window.countdown = this.hasRemote() ? this.countdownFor(window.key, HOLD_CAP_MS) : null;
-    this.commit();
+  readonly startCall = (): void => {
+    if (this.screens.revealed !== null) this.startCallFor(this.screens.revealed);
+  };
+
+  readonly cancelCall = (): void => {
+    if (this.screens.revealed !== null) this.cancelCallFor(this.screens.revealed);
   };
 
   readonly setPaused = (paused: boolean): void => {
@@ -206,20 +200,14 @@ export class LocalSession implements GameSession {
     this.commit();
   };
 
-  readonly setSpeed = (speed: GameSpeed): void => {
-    if (this.disposed || speed === this.config.speed) return;
-    this.config.speed = speed;
-    this.commit();
-  };
-
   readonly setCallTimer = (callTimerMs: number | null): void => {
     if (this.disposed || callTimerMs === this.config.callTimerMs) return;
     this.config.callTimerMs = callTimerMs;
     const window = this.window;
-    // A player who is building a claim keeps their stopped clock; a window that is closing is past caring.
-    if (window && !window.closing && (callTimerMs === null || !window.held)) {
+    // While somebody is choosing what to call, the new clock stands still like the old one did.
+    if (window && (window.callers || window.prompt)) {
       window.countdown?.cancel();
-      window.countdown = callTimerMs !== null && this.waitsForPeople(window.prompt !== null) ? this.countdownFor(window.key, callTimerMs) : null;
+      window.countdown = callTimerMs === null ? null : this.countdownFor(window.key, callTimerMs);
     }
     this.commit();
   };
@@ -251,6 +239,22 @@ export class LocalSession implements GameSession {
   };
 
   // ───────────────────────────── GameSession
+
+  readonly startCallFor = (player: PlayerIndex): void => {
+    const caller = this.callerOf(player);
+    if (!this.running() || !caller || caller.answer || caller.choosing || caller.leftMs <= 0) return;
+    caller.choosing = true;
+    // Alone against bots nobody is kept waiting. Online the time runs out, and that counts as "never mind".
+    caller.cap = this.hasRemote() ? new Countdown(this.clock, caller.leftMs, () => this.cancelCallFor(player)) : null;
+    this.commit();
+  };
+
+  readonly cancelCallFor = (player: PlayerIndex): void => {
+    const caller = this.callerOf(player);
+    if (this.disposed || !this.window || !caller?.choosing) return;
+    this.stopChoosing(caller);
+    this.commit();
+  };
 
   readonly start = (): void => {
     if (this.started || this.disposed) return;
@@ -311,7 +315,7 @@ export class LocalSession implements GameSession {
       rng: () => this.botRngs[player],
       temper: () => this.botKey(player),
       clock: this.clock,
-      delayMs: (view, effort) => this.delayFor(view, effort),
+      delayMs: (view) => this.delayFor(view),
     });
   }
 
@@ -375,26 +379,13 @@ export class LocalSession implements GameSession {
     return this.started && !this.paused && !this.disposed;
   }
 
-  private pace(kind: PaceKind, effort = 1): number {
-    return paceMs(this.config.speed, kind, this.paceRng, effort);
-  }
-
-  /** The wait in a call window is set when it opens, before anybody has decided, so it gives nothing away. */
-  private delayFor(view: SeatView, effort = 1): number {
-    switch (view.phase.type) {
-      case 'callWindow': {
-        const window = this.window;
-        if (!window || window.closing) return 0;
-        return Math.max(0, window.openedAt + window.pauseMs - this.clock.now());
-      }
-      case 'draw':
-        return this.pace('draw');
-      case 'turn':
-        return this.pace('turn', effort);
-      default:
-        return this.pace('charleston', effort);
-    }
-  }
+  /** The same beat before every move of every bot: how long one takes must never tell anything. */
+  readonly delayFor = (view: SeatView): number => {
+    const beat = this.config.beatMs ?? BEAT_MS;
+    const { window } = this;
+    if (view.phase.type !== 'callWindow' || !window) return beat;
+    return window.closing ? 0 : Math.max(0, window.openedAt + beat - this.clock.now());
+  };
 
   // ───────────────────────────── Changing the game
 
@@ -407,6 +398,80 @@ export class LocalSession implements GameSession {
       this.deps.onAction?.(action, this.game);
     }
     return result;
+  }
+
+  /** Play an action, or keep it while a discard waits, if it answers that. Returns why it is refused, or null. */
+  private take(player: PlayerIndex, action: SeatAction): string | null {
+    const caller = action.type === 'claim' ? this.callerOf(player) : undefined;
+    if (action.type !== 'claim' || !caller) {
+      const result = this.apply(action);
+      return result.ok ? null : result.error.message;
+    }
+    if (caller.answer) return 'You have already answered.';
+    // Anyone may pass; the engine knows only the answers of those who can use the tile.
+    if (action.claim.type !== 'pass') {
+      const result = applyAction(this.game, action);
+      if (!result.ok) return result.error.message;
+    }
+    this.stopChoosing(caller);
+    caller.answer = action.claim;
+    return null;
+  }
+
+  private callerOf(player: PlayerIndex): Caller | undefined {
+    return this.window?.callers?.get(player);
+  }
+
+  /** Whether by a claim or by "never mind": the wait goes on in the same way, so the others cannot tell which. */
+  private stopChoosing(caller: Caller): void {
+    if (caller.choosing && this.window) this.window.atLeastMs = RESUME_MIN_MS;
+    if (caller.cap) {
+      caller.leftMs = Math.max(0, caller.leftMs - Math.max(CHOOSE_MIN_COST_MS, caller.leftMs - caller.cap.left));
+      caller.cap.cancel();
+      caller.cap = null;
+    }
+    caller.choosing = false;
+  }
+
+  /** Who a discard waits for changes when a bot takes over a chair, a guest comes back, or a hand is called dead. */
+  private updateCallers(callers: Map<PlayerIndex, Caller>): void {
+    const people = this.peopleToAsk();
+    for (const [player, caller] of callers) {
+      if (caller.answer || people.includes(player)) continue;
+      this.stopChoosing(caller);
+      callers.delete(player);
+    }
+    for (const player of people) if (!callers.has(player)) callers.set(player, this.newCaller());
+  }
+
+  private newCaller(): Caller {
+    return { answer: null, choosing: false, leftMs: CHOOSE_CAP_MS, cap: null };
+  }
+
+  /** Everyone at the table, on any device, who may still speak up for the discard. Whether they can use it is not asked. */
+  private peopleToAsk(): PlayerIndex[] {
+    const { phase } = this.game;
+    if (phase.type !== 'callWindow') return [];
+    return PLAYERS.filter((p) => {
+      const seat = this.seatOf(p);
+      // A restored window may already hold answers.
+      return !this.isBot(p) && seat !== phase.discarder && !this.game.seats[seat].dead && phase.responses[seat] === null;
+    });
+  }
+
+  /** The people have had their say: play what they answered, and only then ask the bots. */
+  private endWait(window: CallWindow): void {
+    const { callers } = window;
+    if (!callers) return;
+    window.countdown?.cancel();
+    Object.assign(window, { countdown: null, callers: null, closing: true, expired: true });
+    for (const [player, caller] of callers) {
+      caller.cap?.cancel();
+      const claim: Claim | null = caller.answer;
+      const seat = this.seatOf(player);
+      // Mahjong first, then turn order: the engine sorts it out, and waits for every answer that could still win.
+      if (claim && pendingSeats(this.game).includes(seat)) this.apply({ type: 'claim', seat, claim });
+    }
   }
 
   private recordIfOver(): void {
@@ -432,6 +497,10 @@ export class LocalSession implements GameSession {
   private expireWindow(key: string): void {
     const window = this.window;
     if (!window || window.key !== key) return;
+    if (window.callers) {
+      this.endWait(window);
+      return this.commit();
+    }
     Object.assign(window, { countdown: null, prompt: null, closing: true, expired: true });
     this.screens.claimant = null;
     this.commit();
@@ -447,6 +516,13 @@ export class LocalSession implements GameSession {
   private reconcile(): void {
     if (this.disposed) return;
     this.trackWindow();
+    if (this.window?.callers) {
+      this.updateCallers(this.window.callers);
+      if (![...this.window.callers.values()].some((caller) => caller.answer === null)) {
+        this.endWait(this.window);
+        this.trackWindow();
+      }
+    }
     this.arrangeScreens();
     if (!this.started || this.paused) return this.stop();
 
@@ -456,8 +532,12 @@ export class LocalSession implements GameSession {
         window.prompt = null;
         window.closing = true;
       }
-      if (this.screens.claimant === null) window.countdown?.resume();
-      else window.countdown?.pause();
+      for (const caller of window.callers?.values() ?? []) caller.cap?.resume();
+      if (this.screens.claimant !== null || isChoosing(window)) window.countdown?.pause();
+      else {
+        window.countdown?.resume(window.atLeastMs);
+        window.atLeastMs = 0;
+      }
     }
     const pending = pendingSeats(this.game);
     this.schedule(this.autoMove(pending));
@@ -467,13 +547,9 @@ export class LocalSession implements GameSession {
   /** Stop every timer and withdraw every request. */
   private stop(): void {
     this.window?.countdown?.pause();
+    for (const caller of this.window?.callers?.values() ?? []) caller.cap?.pause();
     this.schedule(null);
     for (const player of PLAYERS) this.withdraw(player);
-  }
-
-  /** Is anyone but a bot still to answer the open call window? */
-  private waitsForPeople(prompting: boolean): boolean {
-    return prompting || pendingSeats(this.game).some((s) => !this.isBot(this.playerAt(s)));
   }
 
   private countdownFor(key: string, durationMs: number): Countdown {
@@ -489,26 +565,20 @@ export class LocalSession implements GameSession {
     this.screens.claimant = null;
     if (phase.type !== 'callWindow') return;
 
-    // Every local human but the discarder gets a button, whether or not they can use the tile.
-    const askable = this.passAndPlay()
-      ? this.localHumans().filter((p) => {
-          const seat = this.seatOf(p);
-          // A restored window may already hold answers.
-          return seat !== phase.discarder && !this.game.seats[seat].dead && phase.responses[seat] === null;
-        })
-      : [];
-    const waitsForPeople = this.waitsForPeople(askable.length > 0);
+    // Everyone but the discarder is asked, whether or not they can use the tile.
+    const people = this.peopleToAsk();
+    const party = this.passAndPlay();
     const { callTimerMs } = this.config;
     this.window = {
       key,
       tile: phase.tile,
       openedAt: this.clock.now(),
-      pauseMs: this.pace('claim'),
-      prompt: askable.length ? new Set(askable) : null,
+      callers: people.length > 0 && !party ? new Map(people.map((p) => [p, this.newCaller()])) : null,
+      prompt: people.length > 0 && party ? new Set(people) : null,
       closing: false,
       expired: false,
-      held: false,
-      countdown: callTimerMs !== null && waitsForPeople ? this.countdownFor(key, callTimerMs) : null,
+      countdown: callTimerMs !== null && people.length > 0 ? this.countdownFor(key, callTimerMs) : null,
+      atLeastMs: 0,
     };
   }
 
@@ -554,10 +624,10 @@ export class LocalSession implements GameSession {
       const player = this.playerAt(phase.seat);
       if (!this.isBot(player) && !this.config.autoDraw) return null;
       const key = `draw:${this.gameNumber}:${this.game.log.length}`;
-      return { key, delayMs: this.pace('draw'), action: { type: 'draw', seat: phase.seat } };
+      return { key, delayMs: this.config.beatMs ?? BEAT_MS, action: { type: 'draw', seat: phase.seat } };
     }
     const window = this.window;
-    if (phase.type !== 'callWindow' || !window || window.prompt) return null;
+    if (phase.type !== 'callWindow' || !window || window.prompt || window.callers) return null;
     let delayMs: number;
     if (window.closing) {
       const waiting = pending.some((seat) => {
@@ -569,7 +639,7 @@ export class LocalSession implements GameSession {
       delayMs = 0;
     } else {
       if (pending.length > 0) return null;
-      delayMs = Math.max(0, window.openedAt + window.pauseMs - this.clock.now());
+      delayMs = Math.max(0, window.openedAt + (this.config.beatMs ?? BEAT_MS) - this.clock.now());
     }
     return { key: `close:${window.key}`, delayMs, action: { type: 'closeCallWindow', tile: window.tile } };
   }
@@ -609,6 +679,13 @@ export class LocalSession implements GameSession {
     if (phase.type === 'draw' && (kind === 'bot' || this.config.autoDraw)) return false;
     const window = this.window;
     if (window) {
+      if (window.callers) {
+        // The bots are asked when the people have had their say, so that nobody sees a call before that. With manual
+        // dead hands a guest may also challenge.
+        const caller = window.callers.get(player);
+        const owes = caller !== undefined && caller.answer === null;
+        return kind !== 'bot' && (owes || (kind === 'remote' && legalActions(this.game, seat).some((l) => l.type === 'challenge')));
+      }
       // While the prompt is open, local humans answer through it and bots wait, so nobody is cut short.
       if (window.prompt && kind !== 'remote') return false;
       if (window.expired && kind !== 'bot') return false;
@@ -648,7 +725,7 @@ export class LocalSession implements GameSession {
     const dropped = !this.connected[player] && !this.isBot(player);
     const controller = dropped ? this.fallback : this.controllers[player];
     const actionRequest = {
-      view: viewFor(this.game, this.seatOf(player)),
+      view: this.viewOf(player),
       card: this.config.card,
       deadline: this.window?.countdown?.endsAt ?? null,
     };
@@ -672,9 +749,14 @@ export class LocalSession implements GameSession {
     this.requests.delete(player);
     const seat = this.seatOf(player);
     const mine = action !== null && (action as Action).type !== 'closeCallWindow' && action.seat === seat;
-    if (mine && this.apply(action).ok) return this.commit();
+    if (mine && this.take(player, action) === null) return this.commit();
     if (request.attempts + 1 < MAX_ATTEMPTS) return this.ask(player, request.key, request.attempts + 1);
     // A guest who was only free to challenge is not owed a move.
+    const caller = this.callerOf(player);
+    if (caller && !caller.answer) {
+      this.take(player, { type: 'claim', seat, claim: { type: 'pass' } });
+      return this.commit();
+    }
     if (!pendingSeats(this.game).includes(seat) || !this.playFallback(seat)) {
       // Keep the entry so this is not asked for again and again.
       this.requests.set(player, request);
@@ -755,19 +837,28 @@ export class LocalSession implements GameSession {
 
   // ───────────────────────────── Snapshots
 
+  /** What a player sees. While a discard waits, the choice to call or pass is there for everyone (see CallWait). */
+  private viewOf(player: PlayerIndex): SeatView {
+    const view = viewFor(this.game, this.seatOf(player));
+    const caller = this.callerOf(player);
+    if (!caller || view.phase.type !== 'callWindow') return view;
+    const others = view.legal.filter((l) => l.type !== 'claim');
+    const claim = view.legal.find((l) => l.type === 'claim') ?? { type: 'claim', exposures: [], mahjong: null };
+    return { ...view, phase: { ...view.phase, mine: caller.answer }, legal: caller.answer ? others : [claim, ...others] };
+  }
+
+  private callWaitOf(player: PlayerIndex | null): CallWait | null {
+    const caller = player === null ? undefined : this.callerOf(player);
+    return caller ? { choosing: caller.choosing, held: isChoosing(this.window), spent: caller.leftMs <= 0 } : null;
+  }
+
   /** What this device's screen may show. */
   private localSnapshot(): TableSnapshot {
     const { revealed, handoff, perspective, claimant } = this.screens;
     const window = this.window;
-    // In pass-and-play the countdown belongs to the public prompt; otherwise to a viewer who still has to answer.
-    const timed =
-      !!window &&
-      (this.passAndPlay()
-        ? window.prompt !== null && claimant === null
-        : revealed !== null && pendingSeats(this.game).includes(this.seatOf(revealed)));
     return {
-      ...this.sharedSnapshot(timed),
-      view: revealed === null ? null : viewFor(this.game, this.seatOf(revealed)),
+      ...this.sharedSnapshot(revealed),
+      view: revealed === null ? null : this.viewOf(revealed),
       viewer: revealed,
       perspective,
       handoff,
@@ -778,10 +869,9 @@ export class LocalSession implements GameSession {
 
   /** What a remote player's screen may show. */
   private playerSnapshot(player: PlayerIndex): TableSnapshot {
-    const seat = this.seatOf(player);
     return {
-      ...this.sharedSnapshot(!!this.window && pendingSeats(this.game).includes(seat)),
-      view: viewFor(this.game, seat),
+      ...this.sharedSnapshot(player),
+      view: this.viewOf(player),
       viewer: player,
       perspective: player,
       handoff: null,
@@ -790,8 +880,12 @@ export class LocalSession implements GameSession {
     };
   }
 
-  private sharedSnapshot(timed: boolean) {
-    const countdown = this.window?.countdown;
+  private sharedSnapshot(viewer: PlayerIndex | null) {
+    const { window } = this;
+    const mine = viewer === null ? undefined : this.callerOf(viewer);
+    // In pass-and-play the countdown belongs to the public prompt. Otherwise everyone sees it, or their own time to choose.
+    const shown = window?.callers ? true : !!window?.prompt && this.screens.claimant === null;
+    const countdown = mine?.choosing ? mine.cap : shown ? window?.countdown : null;
     const players = PLAYERS.map((index): TablePlayer => {
       const setup = this.config.players[index];
       const kind = this.controllers[index].kind;
@@ -814,11 +908,9 @@ export class LocalSession implements GameSession {
       card: this.config.card,
       gameNumber: this.gameNumber,
       gameId: createRng(`${this.seed}:${this.gameNumber}:id`).int(2 ** 32).toString(36),
-      timer:
-        timed && countdown && countdown.endsAt !== null
-          ? { endsAt: countdown.endsAt, durationMs: countdown.durationMs }
-          : null,
-      speed: this.config.speed,
+      callWait: this.callWaitOf(viewer),
+      timer: countdown && countdown.endsAt !== null ? { endsAt: countdown.endsAt, durationMs: countdown.durationMs } : null,
+      callTimerMs: this.config.callTimerMs,
       autoDraw: this.config.autoDraw,
       paused: this.paused,
     };

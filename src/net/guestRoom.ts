@@ -304,7 +304,8 @@ export class GuestRoom {
     return createRemoteClient(
       {
         send: (action) => this.submit(action),
-        holdTimer: () => this.send({ type: 'holdTimer' }),
+        startCall: () => this.send({ type: 'startCall' }),
+        cancelCall: () => this.send({ type: 'cancelCall' }),
         leave: () => this.leave(),
         now: () => this.clock.now(),
       },

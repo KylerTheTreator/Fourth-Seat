@@ -30,16 +30,17 @@ export type PlayerSetup =
   /** A human on another device; its SeatController is passed to createSession. */
   | { kind: 'remote'; name: string; avatar?: string };
 
-/** slow ~3.5 s per bot action, normal ~1.5 s, fast ~0.5 s, instant 0 (exact values are in speed.ts). */
-export type GameSpeed = 'slow' | 'normal' | 'fast' | 'instant';
+/** How long a discard waits for a call; 'none' = no limit. The values in ms are in timing.ts. */
+export type CallTime = 'fast' | 'normal' | 'slow' | 'none';
 
 export interface SessionConfig {
   players: [PlayerSetup, PlayerSetup, PlayerSetup, PlayerSetup];
   card: Card;
   rules: HouseRules;
-  speed: GameSpeed;
-  /** Time to answer a call window before it counts as a pass; null = no countdown, wait for the player. R6.19 */
+  /** How long another player's discard waits for a call; null = until everyone has called or passed. R6.19 */
   callTimerMs: number | null;
+  /** The pause before each automatic move. Default BEAT_MS; 0 in tests. */
+  beatMs?: number;
   /** Draw automatically for humans. Default true; false = the player taps the wall. */
   autoDraw: boolean;
   /** Player who is East in the first game. Default: chosen from the seed. */
@@ -91,6 +92,20 @@ export interface Handoff {
 }
 
 /**
+ * The wait after another player's discard (R6.19): every person may press Call or Pass, whether or not they can use the
+ * tile. While `view.legal` holds a claim, this player has not answered yet. A claim with no exposures and no Mahjong
+ * means that they cannot use the tile; the table says so only after they press Call. `view.phase.mine` is their answer.
+ */
+export interface CallWait {
+  /** This player pressed Call and is choosing: the clock stands still until they claim, or say never mind. */
+  choosing: boolean;
+  /** The clock stands still because someone at the table is choosing. */
+  held: boolean;
+  /** Online: this player's time to choose is used up for this discard, so Call does nothing any more. */
+  spent: boolean;
+}
+
+/**
  * Immutable: a new object whenever anything changes, the same object otherwise, so it works directly with
  * React's useSyncExternalStore(client.subscribe, client.getSnapshot).
  */
@@ -111,6 +126,8 @@ export interface TableSnapshot {
   perspective: PlayerIndex;
   handoff: Handoff | null;
   claimPrompt: ClaimPrompt | null;
+  /** Set while a discard waits for the people at the table. Always null in pass-and-play, which has `claimPrompt`. */
+  callWait: CallWait | null;
   /** Finished games, oldest first. */
   history: GameRecord[];
   /** Indexed by PlayerIndex. */
@@ -125,9 +142,10 @@ export interface TableSnapshot {
    * per game (pinned hands). Says nothing about the seed. Absent in lessons, which are not real games.
    */
   gameId?: string;
-  /** When the current call window times out; null = no timer. */
+  /** When the wait for calls ends, or this player's time to choose; null = no clock is running. */
   timer: { endsAt: number; durationMs: number } | null;
-  speed: GameSpeed;
+  /** The table's time to call, in ms; null = no limit. */
+  callTimerMs: number | null;
   paused: boolean;
   /** Whether nextGame() may be called on this device (always for local games, host only online). */
   canStartNextGame: boolean;
@@ -169,11 +187,14 @@ export interface TableClient {
   closeClaims(): void;
   /** Pass-and-play: "never mind" / "done". Hides the rack; during a call window it passes for the viewer. */
   hideRack(): void;
-  /** The viewer started building a claim: stop the countdown for this window (R6.19). The host may cap this online. */
-  holdTimer(): void;
+  /** The viewer pressed Call: stop the clock for the whole table while they choose (R6.19). Online there is a limit. */
+  startCall(): void;
+  /** "Never mind": the tile goes back and the wait goes on with what was left of it, at least RESUME_MIN_MS. */
+  cancelCall(): void;
   /** Stops bots and timers. Not available to remote clients (no-op). */
   setPaused(paused: boolean): void;
-  setSpeed(speed: GameSpeed): void;
+  /** Change the time to call in mid-game. An open wait starts again with the new time, or stops counting. */
+  setCallTimer(callTimerMs: number | null): void;
   /** After gameOver: rotate the dealer and deal again. */
   nextGame(): void;
   /** Stop timers, abort pending requests and drop listeners. Call when leaving the table. */
@@ -212,8 +233,11 @@ export interface GameSession extends TableClient {
   start(): void;
   /** Replace a player's controller in mid-game, e.g. a remote player drops out or reconnects. */
   setController(player: PlayerIndex, controller: SeatController): void;
-  /** Change `callTimerMs` in mid-game. An open call window starts again with the new time, or stops counting. */
-  setCallTimer(callTimerMs: number | null): void;
+  /** The pause before a bot answers, for a bot that takes over a guest's chair: the same as every other bot's. */
+  delayFor(view: SeatView): number;
+  /** `startCall` and `cancelCall` for a guest. */
+  startCallFor(player: PlayerIndex): void;
+  cancelCallFor(player: PlayerIndex): void;
   setConnected(player: PlayerIndex, connected: boolean): void;
   /** Authoritative snapshot for saving. Contains secrets: local storage only, never send it to a peer. */
   save(): SavedSession;

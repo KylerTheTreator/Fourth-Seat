@@ -127,7 +127,8 @@ export function parseGuestMessage(v: unknown): GuestMessage | null {
         ? { type: 'action', requestId: v.requestId, action }
         : null;
     }
-    case 'holdTimer':
+    case 'startCall':
+    case 'cancelCall':
     case 'resync':
     case 'ping':
     case 'leave':

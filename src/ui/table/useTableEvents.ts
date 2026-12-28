@@ -6,7 +6,7 @@ import { playSound, vibrate } from '../feedback';
 import type { SoundName } from '../feedback';
 import { toast } from '../kit';
 import { describeEvent, describeLostClaim, isToastWorthy, seatNames } from './describe';
-import { isPassAndPlay, legalOf, playerAt } from './legal';
+import { isPassAndPlay, playerAt } from './legal';
 
 export interface LogLine {
   seq: number;
@@ -32,14 +32,16 @@ export interface TableEvents {
 const NONE: ReadonlySet<TileId> = new Set();
 const RECAP_LINES = 6;
 
-/** The sound for an update: only the most telling event gets one, so fast bots do not rattle. */
+/**
+ * The sound for an update: only the most telling event gets one, so fast bots do not rattle. A discard the player could
+ * call sounds like any other: noticing it is part of the game.
+ */
 export function soundFor(update: TableUpdate): SoundName | null {
   const { events, snapshot } = update;
   const has = (type: GameEvent['type']) => events.some((event) => event.type === type);
   const me = snapshot.view?.seat;
   const end = events.find((event) => event.type === 'gameOver');
   if (end) return end.result.type === 'mahjong' ? 'mahjong' : 'end';
-  if (snapshot.view && has('discarded') && legalOf(snapshot.view, 'claim')) return 'call';
   if (has('handDead')) return 'end';
   if (has('exposed')) return 'expose';
   if (has('jokerExchanged') || has('blankExchanged')) return 'swap';
@@ -51,8 +53,7 @@ export function soundFor(update: TableUpdate): SoundName | null {
     return mine ? 'discard' : 'discardOther';
   }
   if (events.some((event) => event.type === 'drew' && event.seat === me)) return 'yourTurn';
-  // At instant speed a round of the bots takes no time, and their ticks would only rattle.
-  if (has('drew') && snapshot.speed !== 'instant') return 'draw';
+  if (has('drew')) return 'draw';
   return null;
 }
 
@@ -130,7 +131,6 @@ export function useTableEvents(client: TableClient): TableEvents {
         const { view } = snapshot;
         const myTurn = view?.phase.type === 'turn' && view.phase.seat === view.seat;
         if (myTurn && events.some((event) => event.type === 'drew' || event.type === 'exposed')) vibrate(12);
-        if (sound === 'call') vibrate([18, 40, 18]);
         if (sound === 'mahjong') vibrate([30, 50, 30, 50, 60]);
       }),
     [client],

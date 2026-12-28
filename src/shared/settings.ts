@@ -18,13 +18,10 @@ export interface Settings {
   reducedMotion: boolean;
   /** How fast tiles move when animation is on. The shell mirrors it as data-anim on <html>. */
   animationSpeed: 'normal' | 'fast';
-  /** Starting choices on the new-game screen. Same values as BotDifficulty and GameSpeed. */
+  /** Starting choice on the new-game screen. Same values as BotDifficulty. */
   botDifficulty: 'beginner' | 'intermediate' | 'expert';
-  botSpeed: 'slow' | 'normal' | 'fast' | 'instant';
-  /** Solo games: no countdown on a discard, the game waits for my tap. false = countdown, as long as the speed says. R6.19 */
-  callWait: boolean;
-  /** The same in Pass & Play. Off unless asked for, since other people are waiting. */
-  partyCallWait: boolean;
+  /** Time to call: how long a discard waits before the next player's turn. 'none' = until I call or pass. R6.19 */
+  callTime: 'fast' | 'normal' | 'slow' | 'none';
   playerName: string;
 }
 
@@ -38,9 +35,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   reducedMotion: false,
   animationSpeed: 'normal',
   botDifficulty: 'beginner',
-  botSpeed: 'normal',
-  callWait: true,
-  partyCallWait: false,
+  callTime: 'normal',
   playerName: 'You',
 };
 
@@ -48,7 +43,7 @@ const ALLOWED = {
   theme: ['system', 'light', 'dark'],
   animationSpeed: ['normal', 'fast'],
   botDifficulty: ['beginner', 'intermediate', 'expert'],
-  botSpeed: ['slow', 'normal', 'fast', 'instant'],
+  callTime: ['fast', 'normal', 'slow', 'none'],
   soundVolume: ['off', 'quiet', 'normal'],
   musicVolume: ['off', 'quiet', 'normal'],
 } as const;
@@ -67,13 +62,15 @@ export function parseSettings(stored: unknown): Settings {
   }
   // Before there were volumes, sound was a switch.
   if (source.sound === false && source.soundVolume === undefined) merged.soundVolume = 'off';
-  // Before callWait there was callTimerMs. Its old default (5000) was saved along with every other setting, so only
-  // the other values show that the player chose a countdown, or chose to be waited for.
-  if (typeof source.callWait !== 'boolean') {
-    if (source.callTimerMs === 3000 || source.callTimerMs === 10_000) merged.callWait = false;
-    if (source.callTimerMs === null) merged.partyCallWait = true;
-  }
+  // Before the time to call there was a speed for the bots. "Wait for me" (callWait) is not carried over: it only held
+  // up the discards one could call, while no limit holds up every one.
+  if (source.callTime === undefined) merged.callTime = callTimeOf(source.botSpeed) ?? merged.callTime;
   return merged;
+}
+
+function callTimeOf(botSpeed: unknown): Settings['callTime'] | null {
+  if (botSpeed === 'instant') return 'fast';
+  return botSpeed === 'fast' || botSpeed === 'normal' || botSpeed === 'slow' ? botSpeed : null;
 }
 
 let current: Settings | null = null;
@@ -85,10 +82,10 @@ const listeners = new Set<() => void>();
 function loadSettings(): Settings {
   const stored = loadJson(STORAGE_KEYS.settings);
   const settings = parseSettings(stored);
-  if (typeof stored === 'object' && stored !== null && 'callWait' in stored) return settings;
-  const speed = (loadJson(STORAGE_KEYS.newGame) as { speed?: unknown } | null)?.speed;
-  if (!(ALLOWED.botSpeed as readonly unknown[]).includes(speed)) return settings;
-  settings.botSpeed = speed as Settings['botSpeed'];
+  if (typeof stored === 'object' && stored !== null && ('callWait' in stored || 'callTime' in stored)) return settings;
+  const callTime = callTimeOf((loadJson(STORAGE_KEYS.newGame) as { speed?: unknown } | null)?.speed);
+  if (callTime === null) return settings;
+  settings.callTime = callTime;
   saveJson(STORAGE_KEYS.settings, settings);
   return settings;
 }

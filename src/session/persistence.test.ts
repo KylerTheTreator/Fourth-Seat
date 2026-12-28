@@ -90,7 +90,7 @@ describe('save and resume', () => {
   });
 
   it('writes moments after a move, and at once when the session goes', async () => {
-    const session = createSession(config({ speed: 'normal', firstDealer: 0 }));
+    const session = createSession(config({ firstDealer: 0 }));
     session.start();
     expect(store.has(KEY)).toBe(false);
     await advance(SAVE_DELAY_MS);
@@ -178,7 +178,7 @@ describe('remote client', () => {
       events: [],
       snapshot: { ...snapshot, timer: { endsAt: 1, durationMs: 5000 }, ...patch },
     });
-    const link = { send: vi.fn(async () => ({ ok: true as const })), holdTimer: vi.fn(), leave: vi.fn(), now: () => 1000 };
+    const link = { send: vi.fn(async () => ({ ok: true as const })), startCall: vi.fn(), cancelCall: vi.fn(), leave: vi.fn(), now: () => 1000 };
     const client = createRemoteClient(link, update(), 4000);
     expect(client.getSnapshot().timer).toEqual({ endsAt: 5000, durationMs: 5000 });
     expect(client.getSnapshot().canStartNextGame).toBe(false);
@@ -190,9 +190,16 @@ describe('remote client', () => {
     expect(client.getSnapshot()).toMatchObject({ gameNumber: 2, timer: null, card: { id: 'bundled:example' } });
 
     client.receive(update(), 100);
-    client.holdTimer();
-    expect(link.holdTimer).toHaveBeenCalled();
-    expect(client.getSnapshot().timer).toBeNull();
+    client.startCall();
+    expect(link.startCall).not.toHaveBeenCalled(); // no discard is waiting
+    client.receive(update({ callWait: { choosing: false, held: false, spent: false } }), 100);
+    client.startCall();
+    client.startCall();
+    expect(link.startCall).toHaveBeenCalledTimes(1);
+    expect(client.getSnapshot()).toMatchObject({ callWait: { choosing: true }, timer: null }); // shown at once
+    client.cancelCall();
+    client.cancelCall();
+    expect(link.cancelCall).toHaveBeenCalledTimes(1);
 
     await client.submit({ type: 'draw', seat: 1 });
     expect(link.send).toHaveBeenCalledWith({ type: 'draw', seat: 1 });

@@ -157,7 +157,19 @@ export function Rules() {
       </Topic>
 
       <Topic title="Calling a discard">
-        <p>Only the latest discard can be called, before the next player draws. If a countdown is on and runs out, you have passed.</p>
+        <p>
+          Only the latest discard can be called, before the next player’s turn. Each one waits as long as your{' '}
+          <strong>Time to call</strong> says. The game never tells you that you could use it: watch for it yourself.
+        </p>
+        <ul>
+          <li>
+            <strong>Call</strong> stops the clock and shows what you can make. Until you show your tiles you may still say{' '}
+            <strong>Never mind</strong>, and the tile goes back.
+          </li>
+          <li>
+            <strong>Pass</strong> ends the wait. So does the end of the countdown.
+          </li>
+        </ul>
         <ul>
           <li>
             <strong>To show a group</strong> (pung, kong, quint, sextet): you need at least two matching tiles or jokers

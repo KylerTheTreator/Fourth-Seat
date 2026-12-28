@@ -11,7 +11,7 @@ import type { SeatAction } from '../engine/types';
 import type { PlayerIndex, SubmitResult, TableUpdate } from '../session/types';
 
 /** Bump on any incompatible change; host and guest must match. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export type PeerId = string;
 
 export interface Transport {
@@ -89,7 +89,9 @@ export type GuestMessage =
   | { type: 'seat'; player: PlayerIndex }
   /** `requestId` must increase with every action on a connection. */
   | { type: 'action'; requestId: number; action: SeatAction }
-  | { type: 'holdTimer' }
+  /** Pressed Call on the waiting discard; "never mind". */
+  | { type: 'startCall' }
+  | { type: 'cancelCall' }
   /** An update was missed; send a full one. */
   | { type: 'resync' }
   | { type: 'ping' }

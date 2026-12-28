@@ -54,7 +54,6 @@ export async function buildEffects(render) {
   const grain = damp(await hit(MARACAS, 90, 0.3), LEAD + 0.05, 0.2);
 
   const chime = await play(VIBES, [[0, F5, 62], [0.07, A5, 58], [0.14, C6, 60]], 1.3);
-  const question = await play(VIBES, [[0, C5, 66, 0.5], [0.13, F5, 72]], 1.2);
   const nudge = await play(VIBES, [[0, A5, 55, 0.6]], 0.9);
   const sparkle = await play(CELESTA, [[0, C6, 60, 0.3], [0.09, F6, 62, 0.6]], 0.9);
   const no = damp(await play(MARIMBA, [[0, C4 + 5, 80, 0.12], [0.11, C4, 80, 0.2]], 0.5, 20), 0.2, 0.3);
@@ -76,7 +75,6 @@ export async function buildEffects(render) {
     expose: { what: 'Call or expose: double clack, short chime', loud: -20, data: trim(mix(1.1, [at(0, tile, 4), at(0.085, tile, 5), at(0.16, chime, 0)]), 1.1, 0.4) },
     pass: { what: 'Charleston pass: swish', loud: -24, data: trim(mix(0.62, [at(0, swirl, 6), at(0.04, grain, -4), at(0.36, soft, -6), at(0.41, soft, -9)]), 0.6, 0.12) },
     swap: { what: 'Joker swap: clack, clack, sparkle', loud: -21, data: trim(mix(0.95, [at(0, tile, 0), at(0.11, tile, 2), at(0.17, sparkle, 3)]), 0.95, 0.35) },
-    call: { what: 'You may call this tile: clack, rising two notes', loud: -20, data: trim(mix(1.15, [at(0, soft, 0), at(0.09, question, 0)]), 1.15, 0.4) },
     yourTurn: { what: 'My turn: tick and one gentle note', loud: -23, data: trim(mix(0.8, [at(0, soft, -8), at(0.05, nudge, 0)]), 0.8, 0.35) },
     refused: { what: 'Move not possible: two low wooden notes', loud: -23, data: trim(no, 0.42, 0.1) },
     mahjong: { what: 'Mahjong: short flourish', loud: -18, data: trim(mix(2.5, [at(0, run, 0), at(0, stars, -3), at(0, low, -4), at(0.72, tile, -2)]), 2.5, 0.9) },

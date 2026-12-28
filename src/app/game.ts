@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { handNotation } from '../card';
 import type { Card } from '../card/types';
 import { saveReplay } from '../features/review/records';
-import { clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession, savedTable } from '../session';
+import { CALL_TIME_MS, clearSavedSession, createSession, loadSavedSession, replayOf, restoreSession, savedTable } from '../session';
 import type { GameSession, SavedSession, SessionConfig, TableClient } from '../session/types';
 import { STORAGE_KEYS, getSettings, hasItem, saveResult, subscribeSettings } from '../shared';
 import type { Settings } from '../shared';
@@ -30,7 +30,7 @@ export interface ActiveGame {
   suspend(): void;
   /** Undo suspend(), leaving a pause the player chose alone. */
   unsuspend(): void;
-  /** Settings changed: speed and call time apply to this game at once. */
+  /** Settings changed: the time to call applies to this game at once. */
   retime(settings: Settings): void;
 }
 
@@ -153,11 +153,9 @@ function attempt(build: () => ActiveGame): StartResult {
   }
 }
 
-/** A game on this device follows Settings. (Both calls do nothing when nothing changed.) */
+/** A game on this device follows Settings. (Does nothing when nothing changed.) */
 const followSettings = (session: GameSession): ActiveGame['retime'] => (settings) => {
-  const { speed, callTimerMs } = timingFor(session.getSnapshot().players, settings);
-  session.setSpeed(speed);
-  session.setCallTimer(callTimerMs);
+  session.setCallTimer(timingFor(session.getSnapshot().players, settings).callTimerMs);
 };
 
 /** A new local game. It replaces the saved one once it starts. `withHints`: agreed to on the new-game screen. */
@@ -214,10 +212,12 @@ export function adoptClient(client: TableClient): StartResult {
     // Not saved: an online game cannot be resumed from this device's storage.
     const hints = createGameHints(id, { since: gameNumber });
     trackStats(client, id, history.length, hints);
-    // Online, the lobby chose speed and call time; only a later change of speed is passed on (a guest's does nothing).
-    let speed = getSettings().botSpeed;
+    // Online, the lobby chose the time to call; only a later change is passed on (a guest's does nothing).
+    let { callTime } = getSettings();
     const retime = (settings: Settings) => {
-      if (settings.botSpeed !== speed) client.setSpeed((speed = settings.botSpeed));
+      if (settings.callTime === callTime) return;
+      callTime = settings.callTime;
+      client.setCallTimer(CALL_TIME_MS[callTime]);
     };
     return makeActive(client, hints, () => {}, retime);
   });

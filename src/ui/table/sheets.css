@@ -1,4 +1,4 @@
-.tbl-setting { display: grid; gap: 8px; padding: 6px 0 14px; } .tbl-setting b { font-weight: 600; }
+.tbl-setting { display: grid; gap: 8px; padding: 6px 0 14px; } .tbl-setting b { font-weight: 600; } .tbl-setting small { font-size: var(--text-sm); line-height: 1.3; color: var(--text-2); }
 .tbl-log { margin: 0; padding: 0; list-style: none; } .tbl-log li { padding: 9px 0; line-height: 1.35; color: var(--text-2); } .tbl-log li + li { border-top: 1px solid var(--line); } .tbl-log .is-major { color: var(--text); font-weight: 600; }
 .tbl-note { padding: 10px 13px; border-radius: 12px; background: var(--surface-2); font-size: var(--text-sm); } .tbl-note.is-warn { box-shadow: inset 4px 0 0 var(--warn); }
 .ui-sheet h3 { margin: 20px 0 8px; font: 400 var(--text-lg) / 1.2 var(--font-display); }

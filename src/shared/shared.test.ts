@@ -35,22 +35,18 @@ describe('settings', () => {
     expect(parseSettings({ sound: false, soundVolume: 'quiet' }).soundVolume).toBe('quiet');
     expect(DEFAULT_SETTINGS.musicVolume).toBe('off');
   });
-  it('waits for a lone player unless they chose a countdown, also with settings from before that switch', () => {
-    const wait = (stored: unknown) => {
-      const { callWait, partyCallWait } = parseSettings(stored);
-      return [callWait, partyCallWait];
-    };
-    expect(wait({})).toEqual([true, false]);
-    // 5 s was the default, saved along with anything else the player changed.
-    expect(wait({ callTimerMs: 5000 })).toEqual([true, false]);
-    expect(wait({ callTimerMs: 3000 })).toEqual([false, false]);
-    expect(wait({ callTimerMs: 10_000 })).toEqual([false, false]);
-    expect(wait({ callTimerMs: null })).toEqual([true, true]);
-    // Once the new switch is stored, the old value says nothing.
-    expect(wait({ callTimerMs: 3000, callWait: true, partyCallWait: false })).toEqual([true, false]);
+  it('turns the old bot speed into the time to call, and drops "wait for me"', () => {
+    const time = (stored: unknown) => parseSettings(stored).callTime;
+    expect(time({})).toBe('normal');
+    expect(['instant', 'fast', 'normal', 'slow'].map((botSpeed) => time({ botSpeed }))).toEqual(['fast', 'fast', 'normal', 'slow']);
+    // It only ever held up the discards one could call; "no limit" holds up every one.
+    expect(time({ botSpeed: 'fast', callWait: true, partyCallWait: true })).toBe('fast');
+    expect(time({ callWait: true })).toBe('normal');
+    expect(time({ callTimerMs: null })).toBe('normal');
+    expect(time({ botSpeed: 'fast', callTime: 'none' })).toBe('none');
   });
   it('drops unknown choices', () => {
-    expect(parseSettings({ botSpeed: 'ludicrous', botDifficulty: 'expert', animationSpeed: 4 })).toEqual({
+    expect(parseSettings({ botSpeed: 'ludicrous', callTime: 'ages', botDifficulty: 'expert', animationSpeed: 4 })).toEqual({
       ...DEFAULT_SETTINGS,
       botDifficulty: 'expert',
     });
@@ -70,16 +66,17 @@ describe('the speed the new-game screen used to keep', () => {
     });
     vi.resetModules();
     const { getSettings } = await import('./settings');
-    const speed = getSettings().botSpeed;
+    const time = getSettings().callTime;
     vi.unstubAllGlobals();
-    return speed;
+    return time;
   };
 
   it('is taken over once', async () => {
     expect(await load(null, { speed: 'slow' })).toBe('slow');
-    expect(JSON.parse(stored.get(STORAGE_KEYS.settings)!).botSpeed).toBe('slow');
+    expect(JSON.parse(stored.get(STORAGE_KEYS.settings)!).callTime).toBe('slow');
     expect(await load({ botSpeed: 'normal', callTimerMs: 5000 }, { speed: 'fast' })).toBe('fast');
     expect(await load({ botSpeed: 'normal', callWait: true }, { speed: 'fast' })).toBe('normal');
+    expect(await load({ callTime: 'none' }, { speed: 'fast' })).toBe('none');
     expect(await load(null, { speed: 'warp' })).toBe('normal');
   });
 });

@@ -19,19 +19,21 @@ function look() {
   if (anchor('vote-stop')) return { at: 'vote' };
   if (anchor('courtesy')) return { at: 'courtesy' };
   if (anchor('pass')) return { at: 'pass', ready: usable('pass') };
-  if (anchor('claim-pass')) return { at: 'call', mahjong: usable('mahjong'), call: usable('call') };
+  if (anchor('call-cancel')) return { at: 'call', mahjong: usable('mahjong'), group: !!anchor('call-confirm') };
+  // Another player's discard waits. The table does not say whether it can be used: only pressing Call finds out.
+  if (usable('claim-pass')) return { at: 'offer', tile: q('.tbl-latest [data-tile-id]')?.dataset.tileId };
   if (q('.tbl-claims')) return { at: 'claims' };
   if (usable('mahjong')) return { at: 'mahjong' };
   if (button('Draw')) return { at: 'draw' };
-  if (anchor('discard')) return { at: usable('discard') ? 'discardReady' : 'discard' };
-  return { at: 'waiting' };
+  if (anchor('discard') && q('.tbl-mine.is-turn')) return { at: usable('discard') ? 'discardReady' : 'discard' };
+  return { at: 'waiting', table: q('.tbl-pool')?.textContent };
 }
 
 const RACK = '[data-anchor="rack"] button[data-tile-id]';
 
 /** The table ignores a button for 400 ms after it appears (a double tap must not press it). */
 export const settle = (page) => page.waitForTimeout(420);
-const GUARDED = new Set(['handoff', 'vote', 'pass', 'call', 'claims']);
+const GUARDED = new Set(['handoff', 'vote', 'pass', 'offer', 'call', 'claims']);
 
 /** Tap rack tiles, skipping those the table marks as unavailable, until `done()` or none are left. */
 async function tapTiles(page, done, start = 0) {
@@ -55,9 +57,11 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
   const seen = new Set();
   let moves = 0;
   let waited = 0;
+  let table = null; // while the others play on (a dead hand sits out), nothing is stuck
   let turn = 0;
   let refused = 0; // tries in a row where no tile could be discarded
   let declined = false; // the table warned that a call would kill the hand
+  let looked = null; // the discard Call was last pressed for
   while (moves < maxMoves) {
     const state = await page.evaluate(look);
     if (stopWhen?.(state, moves)) return { done: false, stopped: true, moves, seen };
@@ -69,6 +73,8 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
     }
     if (state.at === 'results') return { done: true, moves, seen };
     if (state.at === 'waiting') {
+      if (state.table !== table) waited = 0;
+      table = state.table;
       if ((waited += 150) > 15_000) {
         await shot(page, `${label}-stuck`);
         report(`[${label}] stuck: nothing to tap for 15 s`);
@@ -113,8 +119,17 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
           }
           break;
         case 'call':
-          await page.click(`[data-anchor="${state.mahjong ? 'mahjong' : state.call && call && !declined ? 'call' : 'claim-pass'}"]`);
+          if (state.mahjong) await page.click('[data-anchor="mahjong"]');
+          else if (state.group && call && !declined) {
+            // Nothing is picked for the player.
+            if (!(await page.isEnabled('[data-anchor="call-confirm"]'))) await page.locator('.tbl-option').first().click();
+            await page.click('[data-anchor="call-confirm"]');
+          } else await page.click('[data-anchor="call-cancel"]');
           declined = false;
+          break;
+        case 'offer':
+          await page.click(`[data-anchor="${call && state.tile !== looked ? 'call' : 'claim-pass'}"]`);
+          looked = state.tile;
           break;
         case 'claims':
           await page.getByRole('button', { name: 'Nobody wants it' }).click();
@@ -129,8 +144,7 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
           await page.click('[data-anchor="discard"]');
           break;
         case 'discard':
-          // The button also shows, unavailable, while a bot is still thinking, and a call prompt can take its place at any
-          // moment: only a long refusal is a fault.
+          // The table may move on at any moment: only a long refusal is a fault.
           if (await tapTiles(page, () => page.isEnabled('[data-anchor="discard"]', { timeout: 500 }).catch(() => false), turn++ * 5)) refused = 0;
           else if (++refused <= 20) await page.waitForTimeout(500);
           else {
@@ -155,11 +169,11 @@ export async function playGame(page, { report, label, stopWhen, maxMoves = 500, 
   return { done: false, moves, seen };
 }
 
-/** Home -> new game against bots, at the given bot speed. */
-export async function startSolo(page, url, { speed = 'Instant', hints = false } = {}) {
+/** Home -> new game against bots, with the given time to call. */
+export async function startSolo(page, url, { time = 'Fast', hints = false } = {}) {
   await page.goto(url);
   await page.getByRole('link', { name: /Play vs Bots/ }).click();
-  await page.locator('.app-seg label', { hasText: speed }).first().click();
+  await page.locator('.app-seg label', { hasText: time }).first().click();
   if (hints) {
     await page.getByRole('switch', { name: /Hints/ }).click();
     await page.getByRole('button', { name: 'Turn on hints' }).click();

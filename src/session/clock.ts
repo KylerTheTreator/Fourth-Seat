@@ -28,8 +28,15 @@ export class Countdown {
     return this.end;
   }
 
-  resume(): void {
+  /** Ms still to go, running or not. */
+  get left(): number {
+    return this.end === null ? this.remaining : Math.max(0, this.end - this.clock.now());
+  }
+
+  /** `atLeast`: give it this long, even if less was left. */
+  resume(atLeast = 0): void {
     if (this.end !== null) return;
+    this.remaining = Math.max(this.remaining, atLeast);
     this.end = this.clock.now() + this.remaining;
     this.handle = this.clock.setTimeout(() => {
       this.end = null;
@@ -40,7 +47,7 @@ export class Countdown {
 
   pause(): void {
     if (this.end === null) return;
-    this.remaining = Math.max(0, this.end - this.clock.now());
+    this.remaining = this.left;
     this.cancel();
   }
 

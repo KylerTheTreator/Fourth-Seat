@@ -205,7 +205,7 @@ describe('the lessons tell the truth', () => {
       while (run.getState().phase === 'steps') {
         const { table, gate, step } = run.getState();
         const claim = table?.view.legal.some((l) => l.type === 'claim');
-        const taught = (g: Gate) => g.type === 'select' || g.type === 'action';
+        const taught = (g: Gate) => g.type === 'select' || g.type === 'action' || (g.type === 'anchor' && g.anchor === 'call');
         if (claim) expect(taught(gate), step.text).toBe(true);
         run.showMe();
       }
@@ -226,37 +226,49 @@ describe('gating', () => {
     expect(run.tap({ anchor: 'vote-stop', where: 'table' })).toBe(false);
   });
 
-  it('teaches the call: Kong first, then Call', async () => {
+  it('teaches the call: first the button, then the group', () => {
     const run = make('calling', 1);
+    const { table } = run.getState();
+    expect(table!.getSnapshot().callWait).toMatchObject({ choosing: false });
+    expect(run.tap({ anchor: 'claim-pass', where: 'table' })).toBe(false);
+    expect(run.tap({ anchor: 'call', where: 'table' })).toBe(true);
+    expect(run.getState().stepIndex).toBe(2);
+    expect(table!.getSnapshot().callWait).toMatchObject({ choosing: true });
+    expect(run.tap({ anchor: 'call-cancel', where: 'table' })).toBe(false);
+  });
+
+  it('teaches the call: Kong first, then Call Kong', async () => {
+    const run = make('calling', 2);
     const { table, tableKey } = run.getState();
+    expect(table!.getSnapshot().callWait).toMatchObject({ choosing: true });
     const { rack } = table!.view;
     const eights = rack.filter((t) => kindOf(t) === '8B');
     const joker = rack.find(isJoker)!;
-    run.selectionChanged(eights.slice(0, 2), 0); // the table proposes a pung
-    expect(run.getState().stepIndex).toBe(1);
-    expect(run.tap({ anchor: 'call', where: 'table' })).toBe(false);
+    run.selectionChanged(eights.slice(0, 2), 0); // a pung
+    expect(run.getState().stepIndex).toBe(2);
+    expect(run.tap({ anchor: 'call-confirm', where: 'table' })).toBe(false);
     expect(run.getState().note?.text).toMatch(/Kong/);
     expect(run.tap({ anchor: 'call-options', where: 'table' })).toBe(true);
     expect(run.tap({ tile: joker, where: 'rack' })).toBe(false);
     run.selectionChanged([...eights, joker], 0); // the quint; its joker may be put back
     expect(run.tap({ tile: joker, where: 'rack' })).toBe(true);
     run.selectionChanged(eights, 0);
-    expect(run.getState().stepIndex).toBe(2);
+    expect(run.getState().stepIndex).toBe(3);
     // Back: a fresh table with nothing chosen, not straight on again.
     run.back();
-    expect(run.getState().stepIndex).toBe(1);
+    expect(run.getState().stepIndex).toBe(2);
     expect(run.getState().tableKey).not.toBe(tableKey);
     expect(run.chosen.tiles).toEqual([]);
   });
 
   it('accepts a call sent straight from the choice', async () => {
-    const run = make('calling', 1);
+    const run = make('calling', 2);
     const { table } = run.getState();
     const eights = table!.view.rack.filter((t) => kindOf(t) === '8B');
     const pung = await table!.submit({ type: 'claim', seat: LEARNER, claim: { type: 'expose', tiles: eights.slice(0, 2) } });
     expect(pung).toMatchObject({ ok: false, message: expect.stringMatching(/four 8s/) });
     expect(await table!.submit({ type: 'claim', seat: LEARNER, claim: { type: 'expose', tiles: eights } })).toEqual({ ok: true });
-    expect(run.getState().stepIndex).toBe(3);
+    expect(run.getState().stepIndex).toBe(4);
   });
 
   it('waits for scripted opponents', () => {

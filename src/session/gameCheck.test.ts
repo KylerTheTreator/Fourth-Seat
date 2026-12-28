@@ -14,7 +14,7 @@ type Json = any; // eslint-disable-line -- tests reach into plain JSON to spoil 
 const saveOf = (game: GameState): Json =>
   JSON.parse(JSON.stringify({
     version: 1, seed: 's', game, gameNumber: 1, dealer: 0, scores: [0, 0, 0, 0], history: [], savedAt: 1,
-    config: { players: [{ kind: 'human', name: 'Ann' }, bot, bot, bot], rules: game.options.rules, speed: 'normal', callTimerMs: 5000, autoDraw: true, card },
+    config: { players: [{ kind: 'human', name: 'Ann' }, bot, bot, bot], rules: game.options.rules, callTimerMs: 5000, autoDraw: true, card },
   }));
 const accepts = (save: Json): boolean => parseSavedSession(save) !== null;
 

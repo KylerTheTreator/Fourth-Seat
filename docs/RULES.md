@@ -27,7 +27,7 @@ Standard NMJL-style rules as this digital game plays them. Rule numbers (`R7.3`)
 | `blanks` | `0` | 0 or 4 (R14.2) |
 | `atomic` | `false` | R14.3 |
 
-Call-window length, bot speed and hint settings belong to the session/UI layer, not the engine.
+The time to call, the bots’ beat and the hint settings belong to the session/UI layer, not the engine.
 
 ## 1. Tile set
 
@@ -120,11 +120,11 @@ Order: First Charleston (**Right, Across, Left**) → stop-or-continue → optio
 
 ### Claim window behaviour (Digital)
 - **R6.17** The engine holds a claim phase: each eligible seat (live, not the discarder) submits `pass`, `expose(size, rackTileIds)` or `mahjong`; when all are in, it resolves by R6.14–15. The engine has no timers. A submitted answer is final.
-- **R6.18** A seat with no legal claim is auto-passed by the engine or controller.
-- **R6.19** Call window setting: **wait for me** (no countdown; default against bots) / countdown of 6 s (Fast), 10 s (Normal) or 20 s (Slow). Pass-and-play counts down by default, at least 15 s. A change applies to the game in progress. The tutorial uses "wait". The countdown stops as soon as the player taps "Call" and is composing the group.
-- **R6.20** With one human, show the call prompt only when that human has a legal claim; otherwise continue after a short pause scaled to bot speed.
-- **R6.21** Bots answer immediately from their own view, but their answers stay hidden until resolution. If a human's claim loses, say why ("West called Mahjong — Mahjong wins over a pung").
-- **R6.22 Pass-and-play with 2+ humans:** after each discard show a **public table screen** (no racks) with the discard, a countdown and one "I want it — *name*" button for **every** human except the discarder, whether or not they can legally use it (showing buttons only to those who can would leak information). Tapping one pauses the countdown, shows the hand-off screen, then that player's rack with their legal claims and "Never mind". Afterwards the public screen returns and the countdown resumes for the others. Claims resolve when the countdown ends or all humans have answered.
+- **R6.18** A seat with no legal claim answers nothing to the engine: once the wait (R6.19) is over, the session closes the claim phase for it.
+- **R6.19 The wait.** Every discard by another player lies on the table for the **time to call**: 2 s (Fast), 5 s (Normal, default), 10 s (Slow) or **no limit**, with a visible countdown. **Pass** ends it at once. One setting for solo, online (the host’s) and pass-and-play; a change applies to the game in progress. The wait applies as well when the waiting player is next to draw; the draw then follows by itself after the beat (R15.5). There is no wait after the player’s own discard (unless other people are at the table), after a discarded Joker or blank (nobody may ever call it, R6.3) or for a dead player.
+- **R6.20 Nothing gives a hint.** A discard the player could call and one they could not look, sound and time exactly alike: Pass and Call are always there, and live for every waiting discard. **Call** stops the clock for the whole table and shows what can be made from the player’s rack (R6.5–R6.8, and Mahjong as in R11), or says “You can’t call that tile”. **Never mind** puts the tile back; the wait goes on with what was left of it, at least 2 s. A confirmed call is final. Online the choosing is capped at 20 s per player and discard, then counts as “never mind”.
+- **R6.21** The answers of bots and of other people stay hidden until the wait is over; it ends early once every human has answered. If a human’s claim loses, say why (“West called Mahjong — Mahjong wins over a pung”).
+- **R6.22 Pass-and-play with 2+ humans:** after each discard show a **public table screen** (no racks) with the discard, a countdown (R6.19, but at least 15 s) and one "I want it — *name*" button for **every** human except the discarder, whether or not they can legally use it (showing buttons only to those who can would leak information). Tapping one pauses the countdown, shows the hand-off screen, then that player's rack with their legal claims and "Never mind". Afterwards the public screen returns and the countdown resumes for the others. Claims resolve when the countdown ends or all humans have answered.
 
 ## 7. Jokers and joker exchange
 
@@ -235,7 +235,7 @@ Order: First Charleston (**Right, Across, Left**) → stop-or-continue → optio
 - **R15.2** Bots, pass-and-play humans and remote humans receive the same view and the same actions.
 - **R15.3 Pass-and-play:** before showing any rack, a full-screen hand-off ("Pass the phone to *name*" + "I'm *name*" button). Hide the rack when that player's turn ends, and also when the app goes to the background. After a hand-off show a short recap of what happened since that player last looked.
 - **R15.4** With 2+ humans, bot turns and discards play out on the public table screen. With exactly one human, that human's rack stays visible all the time.
-- **R15.5** Bot speed affects only delays (Instant = none beyond the human's own call window).
+- **R15.5** Bots draw, discard, pass and answer after one short fixed beat (0.35 s), the same for every bot and every decision, so timing never tells anything.
 - **R15.6** The full state is serialisable so a hand can be resumed; on resume in pass-and-play, start at a hand-off screen.
 
 ## 16. Edge-case checklist (unit tests)

@@ -94,7 +94,8 @@ export function adviseFrom(r: Reading, nameOf: NameOf): Advice {
   const done = (hint: Hint, action: SeatAction | null, tiles: TileId[] = []): Advice => ({ hint, action, tiles, targets });
 
   const claim = find(view, 'claim');
-  if (claim) return adviseClaim(r, claim, done);
+  // The question comes with every discard; there is nothing to say about one that is of no use.
+  if (claim && (claim.exposures.length > 0 || claim.mahjong)) return adviseClaim(r, claim, done);
   const pass = find(view, 'pass');
   if (pass) return advisePass(r, pass, done);
   if (find(view, 'charlestonVote')) return adviseVote(r, done);

@@ -132,12 +132,9 @@ export interface HintsTable {
 
 /** Nothing should happen while the question is read. Returns how to carry on. */
 function stopTheClock({ client, suspend }: HintsTable): () => void {
-  const { players, paused, timer } = client.getSnapshot();
-  // Others are playing: only the countdown can wait.
-  if (players.some((p) => p.kind === 'remote')) {
-    if (timer) client.holdTimer();
-    return () => {};
-  }
+  const { players, paused } = client.getSnapshot();
+  // Others are playing, and the game goes on for them.
+  if (players.some((p) => p.kind === 'remote')) return () => {};
   if (paused) return () => {};
   client.setPaused(true);
   return () => {

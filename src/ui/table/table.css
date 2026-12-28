@@ -74,6 +74,11 @@
 .tbl-latest { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 10px 12px; }
 .tbl-latest .tile { --tw: 48px; animation: tbl-throw var(--t-move) var(--ease-out); }
 .tbl-latest p { font-size: var(--text-sm); color: var(--on-felt-2); line-height: 1.2; }
+/* The countdown of a waiting discard. Its place is always kept, and matched on the other side by the tile. */
+.tbl-latest-clock { flex: none; width: 48px; height: 48px; } .tbl-latest-clock .tbl-timer { width: 48px; height: 48px; }
+.tbl-pool .tbl-timer, .tbl-mine .tbl-timer { color: var(--on-felt); }
+.tbl-pool .tbl-timer circle, .tbl-mine .tbl-timer circle { stroke: rgb(0 0 0 / 0.28); } .tbl-pool .tbl-timer circle.is-left, .tbl-mine .tbl-timer circle.is-left { stroke: var(--brass); }
+.tbl-mine .tbl-timer { flex: none; width: 40px; height: 40px; margin: -4px 0; }
 .tbl-latest b { display: block; color: var(--on-felt); font: 400 var(--text-lg) / 1.15 var(--font-display); }
 .from-self .tile { --from: 0, 150px; } .from-across .tile { --from: 0, -190px; } .from-left .tile { --from: -130px, -60px; } .from-right .tile { --from: 170px, -60px; }
 @keyframes tbl-throw { from { transform: translate(var(--from, 0, 0)) rotate(-9deg) scale(0.8); } }
@@ -97,6 +102,8 @@
 /* Two large groups side by side: a quint and a sextet still fit. */
 @media (orientation: portrait) { .tbl-mine.is-stacked:not(.is-crowded) .tbl-melds { --tw: min(32px, calc((100vw - 52px) / 12)); } }
 .tbl-mine.is-stacked .tbl-say { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+/* This one takes a sentence. */
+.is-my-hand-dead .tbl-mine.is-stacked .tbl-say { display: block; }
 
 /* Rack: a wooden two-tier rack with a brass lip. 14 slots, 7 to a tier. */
 .tbl-dock { grid-area: dock; position: relative; z-index: var(--z-rack); min-width: 0; }
@@ -125,7 +132,17 @@
 .is-my-hand-dead .tbl-tier .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(20 24 20 / 0.42); pointer-events: none; }
 
 .tbl-acts { grid-area: acts; z-index: var(--z-rack); display: grid; grid-template-columns: 56px 56px 64px minmax(0, 1fr); gap: 9px; padding: 10px 10px calc(12px + max(var(--safe-b) - 10px, 0px)); background: var(--wood-lo); }
-.tbl-acts:not(.is-call):has(.is-mahjong) { grid-template-columns: 56px 56px 1fr 1.25fr; }
+.tbl-acts:not(.is-call, .is-play):has(.is-mahjong) { grid-template-columns: 56px 56px 1fr 1.25fr; }
+/* Alone or online: the tools above, and below them Pass, Call and Discard, which never move or go away. */
+.tbl-acts.is-play { grid-template-columns: minmax(0, 1fr); gap: 7px; padding-top: 8px; }
+.is-call .tbl-acts.is-play { z-index: var(--z-prompt); }
+.tbl-tools, .tbl-moves { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tbl-tools:has(.is-mahjong) { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); }
+.tbl-moves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
+.tbl-moves.is-choosing { grid-template-columns: none; }
+.tbl-acts.is-play .tbl-tool { min-height: 44px; grid-auto-flow: column; justify-content: center; align-items: center; gap: 7px; font-size: 13px; }
+.tbl-acts.is-play .ui-btn { min-height: 48px; }
+.tbl-acts.is-play .tbl-tools .ui-btn { min-height: 44px; }
 .tbl-acts.is-single { grid-template-columns: 1fr; }
 .tbl-tool { position: relative; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 3px; margin: 0; padding: 0; border: 0; border-radius: 13px; color: #f7e9d2; font-size: 12px; font-weight: 600; line-height: 1; background: rgb(255 255 255 / 0.09); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); cursor: pointer; }
 .tbl-tool:active { background: rgb(255 255 255 / 0.18); }
@@ -166,6 +183,9 @@
 @media (orientation: portrait) and (max-height: 700px) {
   .tbl-rack { --pad: 12px; }
   .tbl-latest .tile { --tw: 38px; } .tbl-latest { padding: 5px 8px 9px; }
+  .tbl-latest-clock, .tbl-latest-clock .tbl-timer { width: 44px; height: 44px; }
+  .tbl-acts.is-play { gap: 6px; padding-block: 7px calc(9px + max(var(--safe-b) - 10px, 0px)); }
+  .tbl-acts.is-play .ui-btn { min-height: 46px; }
   .tbl-side .tbl-melds { --tw: 29px; } .tbl-across .tbl-melds { --tw: 24px; }
   .tbl-mine { padding: 7px 12px 11px; min-height: 48px; }
   .tbl-side .tbl-backs .tile { height: 5px; }
@@ -197,8 +217,18 @@
   .tbl-mine { padding: 5px 8px 9px 4px; min-height: 50px; } .tbl-mine .tbl-melds { --tw: 28px; }
   .tbl-board .tbl-acts { grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 0 0 0 8px; background: none; align-self: center; position: relative; }
   .tbl-acts .tbl-tool { min-height: 44px; background: var(--felt-well); color: var(--on-felt); }
-  .tbl-board .tbl-acts:not(.is-call) .ui-btn { position: absolute; right: 0; bottom: calc(100% + 8px); width: 168px; min-height: 46px; }
-  .tbl-board .tbl-acts:not(.is-call) .is-mahjong { bottom: calc(100% + 66px); }
+  /* In a column beside the table: Pass and Call, then Discard (and Mahjong), then the tools next to the rack. */
+  .tbl-board .tbl-acts.is-play { grid-area: 2 / 3 / 4 / 4; align-self: end; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 5px; padding: 0 0 9px 8px; }
+  .tbl-tools, .tbl-moves, .tbl-moves.is-choosing { display: contents; }
+  .tbl-board .tbl-acts.is-play .ui-btn { min-height: 44px; order: 1; grid-column: span 3; padding: 0 4px; }
+  .tbl-board .tbl-acts.is-play .ui-btn:is([data-anchor='discard'], [data-anchor='draw']) { order: 2; grid-column: span 6; }
+  .tbl-board .tbl-acts.is-play:has(.tbl-tools .is-mahjong) .ui-btn { grid-column: span 3; font-size: var(--text-sm); }
+  .tbl-board .tbl-acts.is-play .is-mahjong { order: 2; }
+  .tbl-board .tbl-moves.is-choosing .ui-btn { grid-column: span 6; }
+  .tbl-acts.is-play .tbl-tool { order: 3; grid-column: span 2; grid-auto-flow: row; gap: 3px; font-size: 12px; }
+  .tbl-latest-clock, .tbl-latest-clock .tbl-timer { width: 40px; height: 40px; }
+  .tbl-board .tbl-acts:not(.is-call, .is-play) .ui-btn { position: absolute; right: 0; bottom: calc(100% + 8px); width: 168px; min-height: 46px; }
+  .tbl-board .tbl-acts:not(.is-call, .is-play) .is-mahjong { bottom: calc(100% + 66px); }
   .tbl-dock { margin: 0 calc(var(--side-r) * -1) 0 calc(var(--side-l) * -1); }
   .tbl-rack { --gap: 3px; --tw: min(calc((100vw - var(--side-l) - var(--side-r) - 13 * var(--gap) - 8px) / 14), 52px); display: flex; justify-content: center; gap: var(--gap); padding-bottom: max(var(--safe-b) - 12px, 2px); }
   .tbl-tier { background: none; padding-bottom: 5px; height: calc(var(--tw) * 4 / 3 + 7px); }

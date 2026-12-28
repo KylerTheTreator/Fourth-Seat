@@ -5,7 +5,7 @@ import { EXAMPLE_CARD } from '../card/fixtures';
 import { createRng } from '../core';
 import type { SeatView } from '../engine/types';
 import { createBotController } from './controllers';
-import { LONGEST_MS, paceMs } from './speed';
+import { BEAT_MS } from './timing';
 
 const script = vi.hoisted(() => ({ decide: (_: unknown): unknown => null, seen: [] as unknown[] }));
 vi.mock('../bots', () => ({
@@ -40,7 +40,7 @@ function runAll(): void {
 
 let game = 'one';
 const bot = () =>
-  createBotController({ card: EXAMPLE_CARD, difficulty: 'expert', rng: () => createRng('x'), temper: () => game, clock, delayMs: (_v, effort) => 1000 * effort });
+  createBotController({ card: EXAMPLE_CARD, difficulty: 'expert', rng: () => createRng('x'), temper: () => game, clock, delayMs: () => BEAT_MS });
 const ask = (b: ReturnType<typeof bot>, type: 'turn' | 'callWindow' = 'turn', signal = new AbortController().signal) =>
   b.requestAction({ view: view(type), card: EXAMPLE_CARD, deadline: null }, signal);
 
@@ -52,17 +52,20 @@ beforeEach(() => {
 });
 
 describe('bot controller', () => {
-  it('takes as long as the choice was hard, but never in a call window', async () => {
-    script.decide = () => answer(2.5);
-    const turn = ask(bot());
-    runAll();
-    expect(await turn).toBe(action);
-    expect(now).toBe(2500);
-    now = 0;
-    const claim = ask(bot(), 'callWindow');
-    runAll();
-    await claim;
-    expect(now).toBe(1000);
+  it('answers after the same time, however hard the choice was and however long it took to make', async () => {
+    for (const [effort, spent] of [[0.5, 0], [2.5, 0], [2.5, 200]]) {
+      for (const type of ['turn', 'callWindow'] as const) {
+        script.decide = () => {
+          now += spent;
+          return answer(effort);
+        };
+        now = 0;
+        const asked = ask(bot(), type);
+        runAll();
+        expect(await asked).toBe(action);
+        expect(now).toBe(BEAT_MS);
+      }
+    }
   });
 
   it('remembers within a game and forgets with the next deal', async () => {
@@ -91,17 +94,5 @@ describe('bot controller', () => {
     runAll();
     await asked;
     expect(script.seen).toEqual([null, null]);
-  });
-});
-
-describe('pauses', () => {
-  it('grow with the effort, vary a little, and end', () => {
-    const rng = createRng('pace');
-    const at = (effort: number) => Array.from({ length: 200 }, () => paceMs('normal', 'turn', rng, effort));
-    expect(Math.max(...at(0.5))).toBeLessThan(Math.min(...at(2.5)));
-    expect(Math.max(...at(1))).toBeLessThanOrEqual(1500 * 1.25);
-    expect(Math.min(...at(1))).toBeGreaterThanOrEqual(1500 * 0.75);
-    expect(paceMs('slow', 'turn', rng, 9)).toBe(LONGEST_MS);
-    expect(paceMs('instant', 'turn', rng, 2.5)).toBe(0);
   });
 });
