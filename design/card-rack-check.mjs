@@ -237,9 +237,16 @@ try {
         const s = await state(page);
         const latest = await page.locator('.tbl-latest').count();
         // With a pinned hand on top.
-        await verify(page, `${size} short ${fixture}`, size === '640x360' ? 1 : 2);
+        await verify(page, `${size} short ${fixture}`, h > 700 ? 2 : 1);
         check(`${size} short ${fixture}: discard and buttons`, (s.discard || !latest) && s.covered === 0, JSON.stringify(s));
         if (fixture === 'endgame') await slideShot(page, `${fixture}-${size}`);
+      }
+      // A discard waiting for calls, with its countdown (once the table has that state).
+      if (await page.evaluate(async () => 'wait' in (await import('/src/ui/dev/fixtures.ts')).FIXTURES)) {
+        await push(page, 'wait');
+        await settle(page);
+        const s = await state(page);
+        check(`${size} short: the waiting discard and its one countdown`, s.discard && s.covered === 0 && (await page.locator('.tbl-timer:visible').count()) === 1, JSON.stringify(s));
       }
       await push(page, 'call');
       await settle(page);
@@ -294,12 +301,12 @@ try {
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x, at.y - 60, { steps: 5 });
-    await page.mouse.move(at.x, at.y - 120, { steps: 5 });
+    await page.mouse.move(at.x, at.y - 90, { steps: 5 });
     await page.waitForTimeout(50);
     const held = (await state(page)).size;
     await page.mouse.up();
     await page.waitForTimeout(350);
-    check('the mouse drags it too, without a tap at the end', Math.abs(held - (at.size - 120)) <= 2 && Math.abs((await state(page)).size - held) <= 19, `${held} ${(await state(page)).size}`);
+    check('the mouse drags it too, without a tap at the end', Math.abs(held - (at.size - 90)) <= 2 && Math.abs((await state(page)).size - held) <= 19, `${held} ${(await state(page)).size}`);
     await page.context().close();
   }
   if (!only || only === 'live') {
