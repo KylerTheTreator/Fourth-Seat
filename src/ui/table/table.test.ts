@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { WINNING_RACKS } from '../../card/fixtures';
 import type { WinMatch } from '../../card/types';
-import { idsOfKind, kindOf } from '../../core';
+import { idsOfKind, kindOf, tileName } from '../../core';
 import type { PerSeat, Seat, TileId, TileKind } from '../../core';
 import type { GameEvent } from '../../engine/types';
 import type { TableSnapshot } from '../../session/types';
@@ -32,6 +32,15 @@ describe('describeStatus', () => {
       expect(title, name).toBeTruthy();
       expect(detail, name).toBeTruthy();
     }
+  });
+  it('says the same about a discard the player can use and one they cannot', () => {
+    const say = (name: 'wait' | 'wait-useless') => {
+      const snapshot = FIXTURES[name]();
+      const discard = snapshot.table.discards.at(-1)!;
+      const { title, detail } = describeStatus(snapshot);
+      return [title, detail.replace(tileName(discard.tile), 'X')];
+    };
+    expect(say('wait-useless')).toEqual(say('wait'));
   });
   it('says what the player can do', () => {
     expect(describeStatus(FIXTURES.deal()).title).toBe('You are East');
@@ -175,8 +184,10 @@ describe('results', () => {
 describe('soundFor', () => {
   const update = (snapshot: TableSnapshot, ...bodies: object[]) => ({ seat: null, recap: false, events: bodies.map(event), snapshot });
   it('picks the most telling sound', () => {
-    expect(soundFor(update(FIXTURES.call(), { type: 'discarded', seat: 1, tile: 5 }))).toBe('call');
-    expect(soundFor(update(FIXTURES['call-wait'](), { type: 'discarded', seat: 1, tile: 5 }))).toBe('discardOther');
+    // The same whether or not the player can use the tile: a cue of its own would be advice.
+    for (const name of ['wait', 'wait-useless', 'call-wait'] as const) {
+      expect(soundFor(update(FIXTURES[name](), { type: 'discarded', seat: 1, tile: 5 })), name).toBe('discardOther');
+    }
     expect(soundFor(update(FIXTURES.turn()))).toBeNull();
   });
   it('has a sound for everything that happens at the table', () => {
@@ -202,11 +213,6 @@ describe('soundFor', () => {
     const { turn } = FIXTURES;
     expect(soundFor(update(turn(), { type: 'discarded', seat: 1, tile: 5 }, { type: 'gameOver', result: { type: 'mahjong' } }))).toBe('mahjong');
     expect(soundFor(update(turn(), { type: 'exposed', seat: 1 }, { type: 'discarded', seat: 1, tile: 5 }))).toBe('expose');
-  });
-  it('stays quiet about draws at instant speed', () => {
-    const turn = { ...FIXTURES.turn(), beatMs: 0 as const };
-    const other = ((turn.view!.seat + 1) % 4) as Seat;
-    expect(soundFor(update(turn, { type: 'drew', seat: other, tile: null }))).toBeNull();
   });
   it('gives a discard its full sound while the phone changes hands', () => {
     const handoff = FIXTURES.handoff();

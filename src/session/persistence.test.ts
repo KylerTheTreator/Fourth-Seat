@@ -178,7 +178,7 @@ describe('remote client', () => {
       events: [],
       snapshot: { ...snapshot, timer: { endsAt: 1, durationMs: 5000 }, ...patch },
     });
-    const link = { send: vi.fn(async () => ({ ok: true as const })), holdTimer: vi.fn(), leave: vi.fn(), now: () => 1000 };
+    const link = { send: vi.fn(async () => ({ ok: true as const })), startCall: vi.fn(), cancelCall: vi.fn(), leave: vi.fn(), now: () => 1000 };
     const client = createRemoteClient(link, update(), 4000);
     expect(client.getSnapshot().timer).toEqual({ endsAt: 5000, durationMs: 5000 });
     expect(client.getSnapshot().canStartNextGame).toBe(false);
@@ -190,9 +190,10 @@ describe('remote client', () => {
     expect(client.getSnapshot()).toMatchObject({ gameNumber: 2, timer: null, card: { id: 'bundled:example' } });
 
     client.receive(update(), 100);
-    client.holdTimer();
-    expect(link.holdTimer).toHaveBeenCalled();
-    expect(client.getSnapshot().timer).toBeNull();
+    client.startCall();
+    expect(link.startCall).toHaveBeenCalledTimes(1);
+    client.cancelCall();
+    expect(link.cancelCall).toHaveBeenCalledTimes(1);
 
     await client.submit({ type: 'draw', seat: 1 });
     expect(link.send).toHaveBeenCalledWith({ type: 'draw', seat: 1 });

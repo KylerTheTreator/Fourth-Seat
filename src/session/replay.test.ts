@@ -26,7 +26,9 @@ async function finish(session: GameSession, seen: Seen[], until = Infinity): Pro
     if (table.phase.type === 'gameOver' || seen.length >= until) return;
     const action = viewerAction(session);
     if (view && action && action.type !== 'draw') {
-      seen.push({ view, action });
+      // Everyone is asked about every discard, but passing on one they cannot use is no decision.
+      const asked = view.legal.find((l) => l.type === 'claim');
+      if (!asked || asked.exposures.length > 0 || asked.mahjong) seen.push({ view, action });
       await session.submit(action);
     }
     await advance(200);

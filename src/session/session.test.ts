@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Seat } from '../core';
 import type { GameState } from '../engine/types';
-import { BOT_DELAY_MS, DISCARD_BEAT_MS, createSession } from './index';
+import { createSession } from './index';
 import type { GameSession, SeatController, TableUpdate } from './index';
+import { BEAT_MS, RESUME_MIN_MS } from './timing';
 import { bots, fallbackAction, preparing } from './testing/fakeBots';
 import { resetScript, script } from './testing/fakeEngine';
 import { advance, bot, config, human, play, useMemoryStorage } from './testing/helpers';
@@ -95,45 +97,56 @@ describe('bots', () => {
 });
 
 describe('pacing', () => {
-  it.each(['fast', 'normal', 'slow'] as const)('bots think at %s speed, with some jitter', async (speed) => {
-    open(config({ speed }));
+  it('gives every bot the same short beat, whatever it decides', async () => {
+    open(config());
     const ready = () => events().filter((e) => e.type === 'submitted').length;
-    const delay = BOT_DELAY_MS[speed] * 0.6;
-    await advance(delay * 0.7);
+    await advance(BEAT_MS - 1);
     expect(ready()).toBe(0);
-    await advance(delay * 0.6);
-    expect(ready()).toBe(3);
-  });
-
-  it('takes about half a second, a second and a half and three and a half to move', () => {
-    expect([BOT_DELAY_MS.fast, BOT_DELAY_MS.normal, BOT_DELAY_MS.slow]).toEqual([500, 1500, 3500]);
-  });
-
-  it.each(['fast', 'normal', 'slow'] as const)('rests on a discard at %s speed before the game moves on', async (speed) => {
-    open(config({ speed }));
-    for (let i = 0; i < 2; i++) {
-      await play(session);
-      await advance(10_000);
-    }
-    await play(session); // nobody can use it
-    await advance(DISCARD_BEAT_MS[speed] * 0.7);
-    expect(phase().type).toBe('callWindow');
-    await advance(DISCARD_BEAT_MS[speed] * 0.6);
-    expect(phase().type).not.toBe('callWindow');
-  });
-
-  it('takes a new speed in mid-game from the next move on', async () => {
-    open(config({ speed: 'slow' }));
-    session.setSpeed('fast');
-    await play(session);
-    expect(session.getSnapshot().speed).toBe('fast');
-    expect(session.save().config.speed).toBe('fast');
-  });
-
-  it('needs no waiting at instant speed', async () => {
-    open(config({ beatMs: 0 }));
     await advance(1);
+    expect(ready()).toBe(3);
+    expect(BEAT_MS).toBeGreaterThanOrEqual(300);
+    expect(BEAT_MS).toBeLessThanOrEqual(400);
+  });
+
+  it('counts the time a decision takes as part of the beat', async () => {
+    bots.choose = (ctx) => {
+      // As a slow phone would: the clock moves on while the bot decides.
+      vi.setSystemTime(Date.now() + 40 * ctx.view.seat);
+      return fallbackAction(ctx.view);
+    };
+    open(config());
+    const from = Date.now();
+    await advance(BEAT_MS);
     expect(events().filter((e) => e.type === 'submitted')).toHaveLength(3);
+    expect(Date.now() - from).toBeLessThan(BEAT_MS * 2);
+  });
+
+  it('does not wait after the player’s own discard, whether or not a bot can use it', async () => {
+    for (const eligible of [[], [2]] as const) {
+      script.eligible = (by) => (by === 0 ? [...eligible] : []);
+      open(config());
+      await toFirstTurn();
+      await play(session);
+      expect(phase()).toMatchObject({ type: 'callWindow', discarder: 0 });
+      expect(session.getSnapshot()).toMatchObject({ timer: null, callWait: null });
+      await advance(BEAT_MS - 1);
+      expect(phase().type).toBe('callWindow');
+      await advance(1);
+      expect(phase().type).toBe('draw');
+      session.dispose();
+    }
+  });
+
+  it('draws and discards one beat apart', async () => {
+    open(config());
+    await toFirstTurn();
+    await play(session);
+    await advance(BEAT_MS);
+    expect(phase()).toMatchObject({ type: 'draw', seat: 1 });
+    await advance(BEAT_MS);
+    expect(phase()).toMatchObject({ type: 'turn', seat: 1 });
+    await advance(BEAT_MS);
+    expect(phase()).toMatchObject({ type: 'callWindow', discarder: 1 });
   });
 
   it('stops while paused and carries on afterwards', async () => {
@@ -150,107 +163,195 @@ describe('pacing', () => {
   });
 });
 
-describe('call window', () => {
-  const discardFirst = () => play(session);
-
-  it('closes after a short pause, with no countdown, when nobody can use the tile', async () => {
-    open(config());
-    await toFirstTurn();
-    await discardFirst();
-    expect(phase().type).toBe('callWindow');
-    expect(session.getSnapshot().timer).toBeNull();
-    await advance(BOT_DELAY_MS.normal * 0.7);
-    expect(phase().type).toBe('callWindow');
-    await advance(BOT_DELAY_MS.normal * 0.6);
-    expect(phase().type).not.toBe('callWindow');
-  });
-
-  /** A bot (seat 1) discards and the human may claim it. */
-  async function offered(patch = {}) {
-    script.eligible = (by) => (by === 1 ? [0] : []);
+describe('the wait after another player’s discard', () => {
+  /** A bot (seat 1) has just discarded; `eligible` can use the tile. */
+  async function offered(patch = {}, eligible: Seat[] = [0]) {
+    script.eligible = (by) => (by === 1 ? eligible : []);
     open(config(patch));
     await toFirstTurn();
-    await discardFirst();
-    for (let i = 0; i < 100 && !session.getSnapshot().view?.legal.some((l) => l.type === 'claim'); i++) {
-      await advance(100);
-    }
+    await play(session);
+    await advance(BEAT_MS * 3);
     expect(phase()).toMatchObject({ type: 'callWindow', discarder: 1 });
   }
+  const wait = () => session.getSnapshot().callWait;
+  const left = () => session.getSnapshot().timer!.endsAt - Date.now();
+  const waiting = () => {
+    const now = phase();
+    return now.type === 'callWindow' && now.discarder === 1;
+  };
+  /** What the discarded tile would make. */
+  const pung = () => {
+    const { discards } = session.getSnapshot().table;
+    const tiles = view().rack.slice(0, 2);
+    return { tile: discards[discards.length - 1].tile, claim: { type: 'expose' as const, tiles } };
+  };
 
-  it('counts a timeout as a pass', async () => {
-    await offered();
-    const { timer } = session.getSnapshot();
-    expect(timer?.durationMs).toBe(5000);
-    await advance(timer!.endsAt - Date.now() - 1);
-    expect(phase().type).toBe('callWindow');
-    await advance(2);
-    expect(phase().type).not.toBe('callWindow');
+  /** The bots' answers take no time, but a few turns of the clock. */
+  const SETTLE = 5;
+
+  it.each([2000, 5000, 10_000])('lasts %i ms, whether or not the player can use the tile', async (callTimerMs) => {
+    for (const eligible of [[], [0]] as Seat[][]) {
+      await offered({ callTimerMs }, eligible);
+      expect(session.getSnapshot().timer?.durationMs).toBe(callTimerMs);
+      expect(left()).toBe(callTimerMs);
+      await advance(callTimerMs - 1);
+      expect(waiting()).toBe(true);
+      await advance(SETTLE);
+      expect(waiting()).toBe(false);
+      session.dispose();
+    }
   });
 
-  it('waits for ever with no timer', async () => {
-    await offered({ callTimerMs: null });
+  it('looks the same on a tile the player can and cannot use, but for what Call would show', async () => {
+    const look = async (eligible: Seat[]) => {
+      await offered({}, eligible);
+      const { view: mine, timer, ...rest } = session.getSnapshot();
+      const seen = { ...rest, card: null, legal: mine!.legal.map((l) => l.type), mine: mine!.phase, durationMs: timer!.durationMs, left: left() };
+      session.dispose();
+      return seen;
+    };
+    expect(await look([0])).toEqual(await look([]));
+  });
+
+  it('ends at once when the player passes, also on a tile they cannot use', async () => {
+    for (const eligible of [[], [0]] as Seat[][]) {
+      await offered({}, eligible);
+      await play(session, { type: 'claim', seat: 0, claim: { type: 'pass' } });
+      expect(waiting()).toBe(false);
+      session.dispose();
+    }
+  });
+
+  it('with no limit lasts until the player passes', async () => {
+    await offered({ callTimerMs: null }, []);
     expect(session.getSnapshot().timer).toBeNull();
     await advance(600_000);
-    expect(phase().type).toBe('callWindow');
+    expect(waiting()).toBe(true);
     await play(session);
-    expect(phase().type).not.toBe('callWindow');
+    expect(waiting()).toBe(false);
   });
 
-  it('stops an open countdown when the player asks to be waited for, and starts one when they stop asking', async () => {
+  it('shows a bot’s call only when the wait is over', async () => {
+    bots.choose = (ctx) =>
+      ctx.view.phase.type === 'callWindow'
+        ? { type: 'claim', seat: ctx.view.seat, claim: { type: 'expose', tiles: ctx.view.rack.slice(0, 2) } }
+        : fallbackAction(ctx.view);
+    await offered({}, [3]);
+    await advance(4999);
+    expect(events().some((e) => e.type === 'exposed')).toBe(false);
+    await advance(SETTLE);
+    expect(events().find((e) => e.type === 'exposed')).toMatchObject({ seat: 3 });
+  });
+
+  it('hears everyone out: a bot’s Mahjong beats the player’s pung', async () => {
+    bots.choose = (ctx) =>
+      ctx.view.phase.type === 'callWindow' ? { type: 'claim', seat: ctx.view.seat, claim: { type: 'mahjong' } } : fallbackAction(ctx.view);
+    await offered({}, [0, 3]);
+    session.startCall();
+    await play(session, { type: 'claim', seat: 0, claim: pung().claim });
+    await advance(0);
+    expect(session.getSnapshot().history[0]).toMatchObject({ winner: 3 });
+  });
+
+  it('stands still while the player chooses, and goes on with what was left of it', async () => {
     await offered();
-    await advance(2000);
-    session.setCallTimer(null);
-    expect(session.getSnapshot().timer).toBeNull();
-    expect(session.save().config.callTimerMs).toBeNull();
+    await advance(1000);
+    session.startCall();
+    expect(session.getSnapshot()).toMatchObject({ timer: null, callWait: { choosing: true, held: true, spent: false } });
     await advance(600_000);
-    expect(phase().type).toBe('callWindow');
-    session.setCallTimer(20_000);
-    const { timer } = session.getSnapshot();
-    expect(timer?.durationMs).toBe(20_000);
-    await advance(19_999);
-    expect(phase().type).toBe('callWindow');
-    await advance(2);
-    expect(phase().type).not.toBe('callWindow');
+    expect(waiting()).toBe(true);
+    session.cancelCall();
+    expect(wait()).toEqual({ choosing: false, held: false, spent: false });
+    expect(left()).toBe(4000);
+    await advance(3999);
+    expect(waiting()).toBe(true);
+    await advance(SETTLE);
+    expect(waiting()).toBe(false);
   });
 
-  it('keeps the clock stopped for a player who is building a claim', async () => {
+  it('gives at least two seconds after "never mind"', async () => {
     await offered();
-    session.holdTimer();
-    session.setCallTimer(20_000);
-    expect(session.getSnapshot().timer).toBeNull();
-    await advance(600_000);
-    expect(phase().type).toBe('callWindow');
+    await advance(4900);
+    session.startCall();
+    session.cancelCall();
+    expect(left()).toBe(RESUME_MIN_MS);
+    await advance(RESUME_MIN_MS - 1);
+    expect(waiting()).toBe(true);
+    await advance(SETTLE);
+    expect(waiting()).toBe(false);
   });
 
-  it('stops counting down once the player starts to call', async () => {
+  it('puts the tiles on the table as soon as the call is confirmed, for good', async () => {
     await offered();
-    session.holdTimer();
-    expect(session.getSnapshot().timer).toBeNull();
-    await advance(600_000);
-    expect(phase().type).toBe('callWindow');
+    session.startCall();
+    const { tile, claim } = pung();
+    await play(session, { type: 'claim', seat: 0, claim });
+    expect(events().find((e) => e.type === 'exposed')).toMatchObject({ seat: 0, exposure: { claimed: tile } });
+    expect(phase()).toMatchObject({ type: 'turn', seat: 0, after: 'call' });
+    session.cancelCall();
+    expect(phase()).toMatchObject({ type: 'turn', seat: 0, after: 'call' });
   });
 
-  it('keeps the remaining time across a pause', async () => {
+  it('lets Mahjong win', async () => {
     await offered();
-    await advance(2000);
-    session.setPaused(true);
-    await advance(60_000);
-    session.setPaused(false);
-    const left = session.getSnapshot().timer!.endsAt - Date.now();
-    expect(left).toBeGreaterThan(0);
-    expect(left).toBeLessThanOrEqual(3000);
-    await advance(left + 1);
-    expect(phase().type).not.toBe('callWindow');
-  });
-
-  it('lets the claim win', async () => {
-    await offered();
+    session.startCall();
     await play(session, { type: 'claim', seat: 0, claim: { type: 'mahjong' } });
     await advance(0);
     expect(phase().type).toBe('gameOver');
     expect(session.getSnapshot().history).toEqual([
       { gameNumber: 1, winner: 0, handId: 'evens-pungs', value: 25, deltas: [100, -50, -25, -25] },
     ]);
+  });
+
+  it('refuses a claim that is not possible and keeps waiting', async () => {
+    await offered({}, []);
+    session.startCall();
+    expect(await session.submit({ type: 'claim', seat: 0, claim: { type: 'mahjong' } })).toMatchObject({ ok: false });
+    expect(waiting()).toBe(true);
+    expect(wait()).toMatchObject({ choosing: true });
+  });
+
+  it('takes a new time to call at once', async () => {
+    await offered();
+    await advance(2000);
+    session.setCallTimer(null);
+    expect(session.getSnapshot()).toMatchObject({ timer: null, callTimerMs: null });
+    expect(session.save().config.callTimerMs).toBeNull();
+    await advance(600_000);
+    expect(waiting()).toBe(true);
+    session.setCallTimer(10_000);
+    expect(left()).toBe(10_000);
+    await advance(9999);
+    expect(waiting()).toBe(true);
+    await advance(SETTLE);
+    expect(waiting()).toBe(false);
+  });
+
+  it('does not start a new clock under a player who is choosing', async () => {
+    await offered();
+    session.startCall();
+    session.setCallTimer(10_000);
+    expect(session.getSnapshot().timer).toBeNull();
+    await advance(600_000);
+    expect(waiting()).toBe(true);
+    session.cancelCall();
+    expect(left()).toBe(10_000);
+  });
+
+  it('keeps the remaining time across a pause, also a pause while choosing', async () => {
+    await offered();
+    await advance(1000);
+    session.setPaused(true);
+    await advance(60_000);
+    session.setPaused(false);
+    expect(left()).toBe(4000);
+    session.startCall();
+    session.setPaused(true);
+    await advance(60_000);
+    session.setPaused(false);
+    expect(wait()).toMatchObject({ choosing: true });
+    session.cancelCall();
+    expect(left()).toBe(4000);
   });
 });
 
@@ -364,8 +465,10 @@ describe('match', () => {
     script.wallSize = 8;
     open(config({ beatMs: 0, autoDraw: false }));
     await toFirstTurn();
-    await play(session);
-    for (let i = 0; i < 20 && !session.getSnapshot().view?.legal.length; i++) await advance(10);
+    for (let i = 0; i < 20 && phase().type !== 'draw'; i++) {
+      await play(session);
+      await advance(10);
+    }
     expect(view().legal).toEqual([{ type: 'draw' }]);
     await advance(60_000);
     expect(phase().type).toBe('draw');

@@ -253,7 +253,6 @@ export class LocalSession implements GameSession {
     const caller = this.callerOf(player);
     if (this.disposed || !this.window || !caller?.choosing) return;
     this.stopChoosing(caller);
-    this.window.atLeastMs = RESUME_MIN_MS;
     this.commit();
   };
 
@@ -423,7 +422,9 @@ export class LocalSession implements GameSession {
     return this.window?.callers?.get(player);
   }
 
+  /** Whether by a claim or by "never mind": the wait goes on in the same way, so the others cannot tell which. */
   private stopChoosing(caller: Caller): void {
+    if (caller.choosing && this.window) this.window.atLeastMs = RESUME_MIN_MS;
     if (caller.cap) {
       caller.leftMs = Math.max(0, caller.leftMs - Math.max(CHOOSE_MIN_COST_MS, caller.leftMs - caller.cap.left));
       caller.cap.cancel();

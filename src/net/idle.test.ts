@@ -135,13 +135,14 @@ describe('an idle but connected guest', () => {
 describe('only a move ends the wait', () => {
   const across = { type: 'charleston', direction: 'across' };
 
-  it('not refused actions or holding the timer', async () => {
+  it('not refused actions or pressing Call', async () => {
     const { table, guests } = await startedTable(1);
     await playRound([table]);
     for (let waited = 0; waited < IDLE_MOVE_MS; waited += 10_000) {
       expect(phaseOf(table)).toMatchObject({ direction: 'right' });
       const answer = guests[0].client!.submit({ type: 'pass', seat: 1, tiles: [], blind: 0 });
-      guests[0].client!.holdTimer();
+      guests[0].client!.startCall();
+      guests[0].client!.cancelCall();
       await advance(10_000);
       expect(await answer).toMatchObject({ ok: false });
     }
@@ -151,7 +152,7 @@ describe('only a move ends the wait', () => {
 
   it('not leaving and coming back', async () => {
     // Slow bots: there is time to come back before the covering one has moved.
-    const { network, table } = await startedTable(1, { speed: 'slow' });
+    const { network, table } = await startedTable(1, { beatMs: 3000 });
     await playRound([table]);
     for (let waited = 0; waited < IDLE_MOVE_MS - 10_000; waited += 10_000) {
       expect(phaseOf(table)).toMatchObject({ direction: 'right' });

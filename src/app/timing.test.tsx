@@ -1,4 +1,4 @@
-/** Speed and call time set on the settings screen reach the game on the table, resumed ones too. Real session. */
+/** The time to call set on the settings screen reach the game on the table, resumed ones too. Real session. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeSavedSession } from '../session/persistence';
 import { createSession } from '../session';
@@ -19,43 +19,35 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A game saved with a slow speed and a 5 s countdown, as an older version of the app left it. */
+/** A game saved with a 6 s countdown and a bot speed, as an older version of the app left it. */
 function leaveASave(): void {
-  const session = createSession(config({ speed: 'slow', callTimerMs: 5000 }), { persist: false });
+  const session = createSession(config({ callTimerMs: 6000 }), { persist: false });
   session.start();
-  writeSavedSession(session.save());
+  const saved = session.save();
+  writeSavedSession({ ...saved, config: { ...saved.config, speed: 'slow' } as typeof saved.config });
   session.dispose();
 }
 
 describe('settings and the game in progress', () => {
-  it('a changed speed and countdown apply at once', async () => {
-    expect(game.startGame(config({ seed: 'live', callTimerMs: null }) as never, false)).toEqual({ ok: true });
+  it('a changed time to call applies at once', async () => {
+    expect(game.startGame(config({ seed: 'live', callTimerMs: 5000 }) as never, false)).toEqual({ ok: true });
     game.getActiveGame()!.start();
-    updateSettings({ botSpeed: 'fast', callWait: false });
-    expect(running().getSnapshot().speed).toBe('fast');
+    updateSettings({ callTime: 'fast' });
+    expect(running().getSnapshot().callTimerMs).toBe(2000);
     await advance(1000);
-    expect(saved()).toMatchObject({ speed: 'fast', callTimerMs: 6000 });
-    updateSettings({ callWait: true });
+    expect(saved()).toMatchObject({ callTimerMs: 2000 });
+    updateSettings({ callTime: 'none' });
     await advance(1000);
-    expect(saved()).toMatchObject({ speed: 'fast', callTimerMs: null });
+    expect(saved()).toMatchObject({ callTimerMs: null });
   });
 
-  it('a resumed game takes the settings as they are now', async () => {
+  it.each([['fast', 2000], ['slow', 10_000], ['none', null]] as const)('a resumed game takes the setting as it is now: %s', async (callTime, ms) => {
     leaveASave();
-    updateSettings({ botSpeed: 'normal' });
+    updateSettings({ callTime });
     expect(game.resumeGame()).toEqual({ ok: true });
     game.getActiveGame()!.start();
-    expect(running().getSnapshot().speed).toBe('normal');
+    expect(running().getSnapshot().callTimerMs).toBe(ms);
     await advance(1000);
-    expect(saved()).toMatchObject({ speed: 'normal', callTimerMs: null });
-  });
-
-  it.each(['fast', 'slow'] as const)('a resumed %s game counts down for as long as that speed says', async (botSpeed) => {
-    leaveASave();
-    updateSettings({ botSpeed, callWait: false });
-    game.resumeGame();
-    game.getActiveGame()!.start();
-    await advance(1000);
-    expect(saved()).toMatchObject({ speed: botSpeed, callTimerMs: botSpeed === 'fast' ? 6000 : 20_000 });
+    expect(saved()).toMatchObject({ callTimerMs: ms });
   });
 });
