@@ -28,6 +28,8 @@
 .is-card .tbl-latest { flex: none; }
 .is-card .tbl-discards { margin-top: 6px; } .is-card .tbl-discards:not(.is-long) { overflow: clip; }
 [data-card='part'] .tbl-board.is-card .tbl-pool { visibility: visible; }
+/* The countdown is in view beside the discard: none is needed in the player's strip then. */
+[data-card='part'] .tbl-mine > .tbl-timer { display: none; }
 [data-card-move='settle'] .tbl-card { transition: height var(--t-quick) var(--ease-out), width var(--t-quick) var(--ease-out); }
 /* On the way back to the full size the discards stay until they are covered. */
 [data-card-move='settle'] .tbl-pool { transition: padding var(--t-quick) var(--ease-out), visibility var(--t-quick); }
