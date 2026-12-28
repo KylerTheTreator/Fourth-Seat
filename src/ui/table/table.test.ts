@@ -10,10 +10,20 @@ import { FIXTURES, FIXTURE_NAMES } from '../dev/fixtures';
 import { describeEvent, describeLostClaim, describeStatus, listNames, seatNames } from './describe';
 import { claimRisk, claimableTiles, isPassAndPlay, jokerSwaps, legalOf, optionForTiles, poolOf } from './legal';
 import { layOutWin, scoreRows, signed } from './outcome';
+import { ticks } from './Timer';
 import { soundFor } from './useTableEvents';
 
 const NAMES: PerSeat<string> = ['You', 'Ruth', 'Marv', 'Bea'];
 const event = (body: object): GameEvent => ({ seq: 1, ...body }) as GameEvent;
+
+describe('the countdown', () => {
+  it('ticks through the last three seconds of a long wait only', () => {
+    const heard = (durationMs: number) => [0, 1, 2, 3, 4].filter((seconds) => ticks(seconds, durationMs));
+    expect(heard(2000)).toEqual([]);
+    expect(heard(5000)).toEqual([]);
+    expect(heard(10_000)).toEqual([1, 2, 3]);
+  });
+});
 
 describe('fixtures', () => {
   it('never put the same tile on the table twice', () => {

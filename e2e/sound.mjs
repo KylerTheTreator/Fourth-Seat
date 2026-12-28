@@ -10,7 +10,7 @@ import { failed, withBrowser } from './harness.mjs';
 import { playGame, startSolo } from './player.mjs';
 
 function spy() {
-  const log = (window.__audio = { contexts: [], starts: [], peaks: [], lie: false });
+  const log = (window.__audio = { contexts: [], starts: [], peaks: [], waiting: new Set(), lie: false });
   const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state').get;
   log.real = (context) => state.call(context);
   Object.defineProperty(BaseAudioContext.prototype, 'state', {
@@ -42,7 +42,13 @@ function spy() {
     const start = type.prototype.start;
     type.prototype.start = function (...args) {
       log.starts.push(performance.now());
+      if (log.real(this.context) !== 'running') log.waiting.add(this);
       return start.apply(this, args);
+    };
+    const stop = type.prototype.stop;
+    type.prototype.stop = function (...args) {
+      log.waiting.delete(this);
+      return stop.apply(this, args);
     };
   }
 }
@@ -50,7 +56,7 @@ const read = (page) =>
   page.evaluate(() => {
     const log = window.__audio;
     const loudest = log.peaks.length ? 20 * Math.log10(Math.max(...log.peaks)) : -Infinity;
-    const out = { contexts: log.contexts.map(log.real), sounds: log.starts.length, loudest: Number(loudest.toFixed(1)), named: { ...window.__sounds } };
+    const out = { contexts: log.contexts.map(log.real), sounds: log.starts.length, waiting: log.waiting.size, loudest: Number(loudest.toFixed(1)), named: { ...window.__sounds } };
     log.starts = [];
     log.peaks = [];
     return out;
@@ -83,7 +89,11 @@ const findings = await withBrowser(
     const page = await newPage('small');
     await page.addInitScript(spy);
     page.click = (selector, options) => page.tap(selector, options);
-    const play = (maxMoves) => playGame(page, { report, label: 'sound', maxMoves: 500, stopWhen: (_, moves) => moves >= maxMoves });
+    // Without calls: a hand that is dead sits out, and then there is nothing to tap.
+    const play = async (maxMoves) => {
+      const { stopped } = await playGame(page, { report, label: 'sound', maxMoves: 500, call: false, stopWhen: (_, moves) => moves >= maxMoves });
+      if (!stopped) report('[sound] the game was over before the check was: FAILED');
+    };
 
     await startSolo(page, url, { time: 'Fast' });
     // A busy computer can take a second or two to open its sound device.
@@ -96,6 +106,7 @@ const findings = await withBrowser(
     expect(now.sounds >= 15, `sounds all through a game (${now.sounds})`);
     const kinds = Object.keys(now.named);
     expect(['pass', 'yourTurn', 'draw', 'discard', 'discardOther'].every((name) => kinds.includes(name)), `every kind of move heard (${kinds.join(', ')})`);
+    expect(!kinds.includes('tick'), 'no ticking clock beside every discard');
     expect(now.loudest <= -6, `never above -6 dBFS (${now.loudest})`);
 
     await hide(page, true);
@@ -107,10 +118,25 @@ const findings = await withBrowser(
     now = await read(page);
     expect(now.contexts.at(-1) === 'running' && now.sounds >= 4 && now.loudest > -60, `back after hiding the tab ${JSON.stringify(now)}`);
 
+    // The clock stops while the others play on, and nobody taps.
+    await playGame(page, { report, label: 'sound', call: false, stopWhen: (state, moves) => moves > 0 && state.at === 'offer' });
+    await freeze(page);
+    await page.waitForTimeout(6000);
+    now = await read(page);
+    console.log(`  frozen, no taps: ${now.sounds} sounds started, ${now.waiting} still waiting`);
+    expect(now.waiting <= 2, `nothing piles up while the bots play on (${now.waiting})`);
+    await thaw(page);
+    await page.waitForTimeout(500);
+
+    // A new game where every discard waits for a tap. At full pace the bots would be done before the check is.
+    await startSolo(page, url, { time: 'No limit' });
+    await play(12);
+    await read(page);
     await freeze(page);
     await play(14);
     now = await read(page);
-    console.log(`  frozen: ${now.sounds} sounds started on a clock that stands still`);
+    console.log(`  frozen: ${now.sounds} sounds started, ${now.waiting} of them waiting on a clock that stands still`);
+    expect(now.waiting <= 2, `nothing piles up on a stopped clock (${now.waiting})`);
     await thaw(page);
     await page.waitForTimeout(500);
     now = await read(page);

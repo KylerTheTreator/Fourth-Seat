@@ -179,5 +179,9 @@ export async function startSolo(page, url, { time = 'Fast', hints = false } = {}
     await page.getByRole('button', { name: 'Turn on hints' }).click();
   }
   await page.getByRole('button', { name: 'Deal the tiles' }).click();
+  // It asks first when another game is not finished.
+  const fresh = page.getByRole('button', { name: 'Start a new one' });
+  await page.locator('[data-anchor="rack"]').or(fresh).first().waitFor();
+  if (await fresh.isVisible()) await fresh.click();
   await page.waitForSelector('[data-anchor="rack"]');
 }
