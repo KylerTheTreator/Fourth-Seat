@@ -1,5 +1,5 @@
 /** The card during a game: above the player's own tiles while they can see them, else as a sheet over everything. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { analyzeCard } from '../../card';
 import type { Card, HandAnalysis } from '../../card';
@@ -11,6 +11,7 @@ import { CardView } from '../cardview/CardView';
 import { closestHands, countTip, getPins, pinOwner, setPins, togglePin, usePins, wantsTip } from '../cardview/pins';
 import { useHints } from '../hintsContract';
 import { Button, Icon, IconButton, Sheet, Toggle } from '../kit';
+import { slideCard } from './cardSlide';
 import { useTable } from './context';
 import { plural } from './describe';
 import { legalOf } from './legal';
@@ -56,12 +57,21 @@ function useCloseRequest(onClose: () => void): void {
   }, []);
 }
 
+/** Drag it to resize the card, tap it to switch between the full and the short size (cardSlide.ts). */
+function Grip() {
+  const grip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (grip.current ? slideCard(grip.current) : undefined), []);
+  return <div ref={grip} className="tbl-card-grip" data-anchor="card-grip" role="separator" tabIndex={0} aria-label="Size of the card" />;
+}
+
 /**
  * The frame of the card at the table: it hangs down over the opponents and the discards and ends above the player's
  * strip, rack and buttons, which stay live. Board and Charleston give it its place in their grids (cardpanel.css).
  */
 interface PanelProps {
   name: string;
+  /** Always at its full size, without a handle. */
+  fixed: boolean;
   onClose: () => void;
   onTouch: () => void;
   /** A second button in the corner. */
@@ -69,7 +79,7 @@ interface PanelProps {
   children: ReactNode;
 }
 
-function Panel({ name, onClose, onTouch, tool, children }: PanelProps) {
+function Panel({ name, fixed, onClose, onTouch, tool, children }: PanelProps) {
   const box = useRef<HTMLElement>(null);
   useCloseRequest(onClose);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
@@ -80,18 +90,25 @@ function Panel({ name, onClose, onTouch, tool, children }: PanelProps) {
         {tool}
         <IconButton icon="close" label="Close the card" onClick={onClose} />
       </div>
+      {!fixed && <Grip />}
     </section>
   );
 }
 
-/** The card above the player's own tiles, for as long as it is open. */
-export function DockedCard() {
+/** The card above the player's own tiles, for as long as it is open. `fixed`: there is nothing behind it to look at. */
+export function DockedCard({ fixed = false }: { fixed?: boolean }) {
   const { cardOpen, showCard } = useTable();
-  return cardOpen ? <CardSheet docked onClose={() => showCard(false)} /> : null;
+  if (!cardOpen) return null;
+  return (
+    <>
+      {!fixed && <div className="tbl-card-room" />}
+      <CardSheet docked fixed={fixed} onClose={() => showCard(false)} />
+    </>
+  );
 }
 
 /** The printed card, the viewer's pins and, once they agree to hints, the marks. */
-export function CardSheet({ onClose, docked = false }: { onClose: () => void; docked?: boolean }) {
+export function CardSheet({ onClose, docked = false, fixed = false }: { onClose: () => void; docked?: boolean; fixed?: boolean }) {
   const { client, snapshot, me } = useTable();
   const { card, table } = snapshot;
   const hints = useHints();
@@ -198,6 +215,7 @@ export function CardSheet({ onClose, docked = false }: { onClose: () => void; do
     return (
       <Panel
         name={card.name}
+        fixed={fixed}
         onClose={onClose}
         onTouch={think}
         tool={
