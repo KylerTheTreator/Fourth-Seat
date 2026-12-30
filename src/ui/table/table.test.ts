@@ -54,7 +54,9 @@ describe('describeStatus', () => {
   });
   it('says what the player can do', () => {
     expect(describeStatus(FIXTURES.deal()).title).toBe('You are East');
-    expect(describeStatus(FIXTURES.turn()).detail).toContain('joker');
+    // A swap is possible here, and the words must not give it away.
+    expect(jokerSwaps(FIXTURES.turn().view)).not.toHaveLength(0);
+    expect(describeStatus(FIXTURES.turn()).detail).toBe('Choose a tile to discard');
     expect(describeStatus(FIXTURES['turn-mahjong']()).title).toBe('You have Mahjong!');
     expect(describeStatus(FIXTURES.dead()).title).toBe('Your hand is dead');
     expect(describeStatus(FIXTURES['other-turn']()).title).toBe('Ruth’s turn');

@@ -21,6 +21,8 @@ import type { RackControl } from './useRack';
 import './table.css';
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
+// The table never marks which groups can be swapped with: that would be a hint. The Swap sheet lists them.
+const NO_SWAP_MARKS: ReadonlySet<number> = new Set();
 
 const inside = (selector: string, x: number, y: number): boolean => {
   const box = document.querySelector(selector)?.getBoundingClientRect();
@@ -30,20 +32,17 @@ const inside = (selector: string, x: number, y: number): boolean => {
 interface ToolProps {
   icon: IconName;
   label: string;
-  badge?: number;
-  glow?: boolean;
   /** For a button that opens and closes something. */
   open?: boolean;
   anchor?: string;
   onClick: () => void;
 }
 
-export function Tool({ icon, badge, label, onClick, glow, open, anchor }: ToolProps) {
+export function Tool({ icon, label, onClick, open, anchor }: ToolProps) {
   return (
-    <button type="button" data-anchor={anchor} className={`tbl-tool${glow ? ' is-glow' : ''}${open ? ' is-open' : ''}`} aria-expanded={open} onClick={onClick}>
+    <button type="button" data-anchor={anchor} className={`tbl-tool${open ? ' is-open' : ''}`} aria-expanded={open} onClick={onClick}>
       <Icon name={icon} />
       {label}
-      {badge ? <span className="ui-badge">{badge}</span> : null}
     </button>
   );
 }
@@ -154,7 +153,6 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   };
 
   const drawn = phase.type === 'turn' && phase.drawn !== null ? new Set([phase.drawn]) : NO_TILES;
-  const swapIds = new Set(swaps.map((swap) => swap.exposureId));
   const dim = view && call ? new Set(view.rack.filter((id) => !call.claimable.has(id))) : NO_TILES;
 
   const drawButton = (
@@ -184,10 +182,10 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   return (
     <div className={classes.join(' ')}>
       <Hud coach={coach} />
-      <Opponent seat={acrossFrom(me)} position="across" swappable={swapIds} />
-      <Opponent seat={leftOf(me)} position="left" swappable={swapIds} />
+      <Opponent seat={acrossFrom(me)} position="across" swappable={NO_SWAP_MARKS} />
+      <Opponent seat={leftOf(me)} position="left" swappable={NO_SWAP_MARKS} />
       <Pool hovering={hovering} hideLatest={call !== null} />
-      <Opponent seat={rightOf(me)} position="right" swappable={swapIds} />
+      <Opponent seat={rightOf(me)} position="right" swappable={NO_SWAP_MARKS} />
       {call && !cardOpen && <div className="tbl-scrim" />}
       <DockedCard />
 
@@ -202,7 +200,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
         {mine.exposures.length > 0 && (
           <button type="button" data-anchor={`exposures-${me}`} className="tbl-melds" aria-label="Your exposed groups. Look closer" onClick={() => openSheet({ type: 'seat', seat: me })}>
             {mine.exposures.map((exposure) => (
-              <Meld key={exposure.id} exposure={exposure} canSwap={swapIds.has(exposure.id)} />
+              <Meld key={exposure.id} exposure={exposure} />
             ))}
           </button>
         )}
@@ -243,7 +241,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
           <div className="tbl-tools">
             <SortTool rack={rack} />
             <CardTool />
-            <Tool icon="swap" anchor="swap" label="Swap" badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
+            <Tool icon="swap" anchor="swap" label="Swap" onClick={() => openSheet({ type: 'swap' })} />
             {mahjong && !call && (
               <Button variant="mahjong" data-anchor="mahjong" onClick={declare}>
                 Mahjong!
@@ -269,7 +267,7 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
           {!(mahjong && swapCount) && <SortTool rack={rack} />}
           <CardTool />
           {(!mahjong || swapCount > 0) && (
-            <Tool icon="swap" anchor="swap" label="Swap" badge={swapCount} glow={swapCount > 0} onClick={() => openSheet({ type: 'swap' })} />
+            <Tool icon="swap" anchor="swap" label="Swap" onClick={() => openSheet({ type: 'swap' })} />
           )}
           {canDraw ? (
             drawButton

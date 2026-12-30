@@ -3,7 +3,7 @@ import { kindName, tileName } from '../../core';
 import type { PerSeat, Seat } from '../../core';
 import type { Claim, DeadHand, GameEvent, PhaseView } from '../../engine/types';
 import type { TableSnapshot } from '../../session/types';
-import { GROUP_NAMES, bottomSeat, isPassAndPlay, jokerSwaps, legalOf, playerAt } from './legal';
+import { GROUP_NAMES, bottomSeat, isPassAndPlay, legalOf, playerAt } from './legal';
 
 /** Seat names; the only player on this device is 'You'. */
 export function seatNames(snapshot: TableSnapshot): PerSeat<string> {
@@ -148,7 +148,6 @@ export function describeStatus(snapshot: TableSnapshot, advice = false): Status 
         return { title: 'You have Mahjong!', detail: 'Declare it, or play on' };
       }
       if (phase.after === 'deal') return { title: 'You are East', detail: 'Choose your first discard' };
-      if (jokerSwaps(view).length) return { title: 'Your turn', detail: 'Swap for a joker, or discard' };
       return { title: 'Your turn', detail: phase.after === 'call' ? 'You called. Now discard' : 'Choose a tile to discard' };
     }
     case 'callWindow': {
