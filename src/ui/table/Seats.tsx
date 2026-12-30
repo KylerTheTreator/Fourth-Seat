@@ -9,12 +9,12 @@ import { activeSeats, playerAt, windOf } from './legal';
 import { signed } from './outcome';
 
 /** One exposed group. On crowded short screens it folds to a single tile with its size (CSS reads data-n). */
-export function Meld({ exposure, canSwap }: { exposure: Exposure; canSwap?: boolean }) {
+export function Meld({ exposure }: { exposure: Exposure }) {
   const joker = exposure.tiles.some((id) => kindOf(id) === 'J');
   // Real tiles first: the group is then easy to name, also when folded.
   const tiles = [...exposure.tiles].sort((a, b) => Number(kindOf(a) === 'J') - Number(kindOf(b) === 'J'));
   return (
-    <span className={`tbl-meld${canSwap ? ' can-swap' : ''}${joker ? ' has-joker' : ''}`} data-n={tiles.length}>
+    <span className={`tbl-meld${joker ? ' has-joker' : ''}`} data-n={tiles.length}>
       {tiles.map((id) => (
         <Tile key={id} kind={kindOf(id)} id={id} size="xs" flat />
       ))}
@@ -25,12 +25,10 @@ export function Meld({ exposure, canSwap }: { exposure: Exposure; canSwap?: bool
 export interface OpponentProps {
   seat: Seat;
   position: 'right' | 'across' | 'left';
-  /** Exposures holding a joker the viewer can take. */
-  swappable: ReadonlySet<number>;
 }
 
 /** Another player: name, wind, score, exposures. The whole block opens the enlarged view. */
-export function Opponent({ seat, position, swappable }: OpponentProps) {
+export function Opponent({ seat, position }: OpponentProps) {
   const { snapshot, openSheet } = useTable();
   const player = playerAt(snapshot, seat);
   const { rackCount, exposures, dead } = snapshot.table.seats[seat];
@@ -51,7 +49,7 @@ export function Opponent({ seat, position, swappable }: OpponentProps) {
   const melds = exposures.length > 0 && (
     <span className="tbl-melds" data-anchor={`exposures-${seat}`}>
       {exposures.map((exposure) => (
-        <Meld key={exposure.id} exposure={exposure} canSwap={swappable.has(exposure.id)} />
+        <Meld key={exposure.id} exposure={exposure} />
       ))}
     </span>
   );

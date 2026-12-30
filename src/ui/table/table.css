@@ -46,7 +46,6 @@
 .tbl-melds { display: flex; flex-wrap: wrap; gap: 5px 10px; justify-content: center; }
 .tbl-meld { display: flex; gap: 1.5px; border-radius: 5px; animation: tbl-expose var(--t-move) var(--ease-drop); }
 .tbl-across .tbl-melds { --tw: 40px; }
-.tbl-meld.can-swap { box-shadow: 0 0 0 2px var(--brass), 0 0 14px 2px var(--brass-glow); }
 
 .tbl-side { grid-area: left; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; padding-top: 4px; overflow: clip; overflow-clip-margin: 8px; }
 .tbl-side.is-right { grid-area: right; }

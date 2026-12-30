@@ -10,7 +10,7 @@ import { describeStatus } from './describe';
 import { DockedCard } from './CardSheet';
 import { Hud } from './Hud';
 import type { CoachToggle } from './Hud';
-import { jokerSwaps, legalOf, playerAt, windOf } from './legal';
+import { legalOf, playerAt, windOf } from './legal';
 import { Pool } from './Pool';
 import { Rack } from './Rack';
 import { signed } from './outcome';
@@ -22,7 +22,6 @@ import './table.css';
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 // The table never marks which groups can be swapped with: that would be a hint. The Swap sheet lists them.
-const NO_SWAP_MARKS: ReadonlySet<number> = new Set();
 
 const inside = (selector: string, x: number, y: number): boolean => {
   const box = document.querySelector(selector)?.getBoundingClientRect();
@@ -93,9 +92,6 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   const mahjong = legalOf(view, 'mahjong');
   // With autoDraw the session takes the tile in a moment: a Draw button would only flash up.
   const canDraw = snapshot.autoDraw ? null : legalOf(view, 'draw');
-  const blanks = legalOf(view, 'exchangeBlank');
-  const swaps = jokerSwaps(view);
-  const swapCount = swaps.length + (blanks?.blanks.length ? 1 : 0);
   const strict = table.rules.mahjongMode === 'strict';
   const lifted = selected !== null && view?.rack.includes(selected) ? selected : null;
   const status = describeStatus(snapshot, advice);
@@ -182,10 +178,10 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
   return (
     <div className={classes.join(' ')}>
       <Hud coach={coach} />
-      <Opponent seat={acrossFrom(me)} position="across" swappable={NO_SWAP_MARKS} />
-      <Opponent seat={leftOf(me)} position="left" swappable={NO_SWAP_MARKS} />
+      <Opponent seat={acrossFrom(me)} position="across" />
+      <Opponent seat={leftOf(me)} position="left" />
       <Pool hovering={hovering} hideLatest={call !== null} />
-      <Opponent seat={rightOf(me)} position="right" swappable={NO_SWAP_MARKS} />
+      <Opponent seat={rightOf(me)} position="right" />
       {call && !cardOpen && <div className="tbl-scrim" />}
       <DockedCard />
 
@@ -264,11 +260,9 @@ export function Board({ rack, coach, coachSlot, onResults }: BoardProps) {
         </footer>
       ) : view ? (
         <footer className="tbl-acts">
-          {!(mahjong && swapCount) && <SortTool rack={rack} />}
+          {!mahjong && <SortTool rack={rack} />}
           <CardTool />
-          {(!mahjong || swapCount > 0) && (
-            <Tool icon="swap" anchor="swap" label="Swap" onClick={() => openSheet({ type: 'swap' })} />
-          )}
+          <Tool icon="swap" anchor="swap" label="Swap" onClick={() => openSheet({ type: 'swap' })} />
           {canDraw ? (
             drawButton
           ) : view.legal.length === 0 && phase.type !== 'gameOver' ? (
