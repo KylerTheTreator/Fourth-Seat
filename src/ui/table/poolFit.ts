@@ -14,6 +14,8 @@ export const POOL_GAP = 2.5;
 const ROW_GAP = 5;
 /** Least visible part of a tile's height in an overlapping row: the index strip. */
 const MIN_PITCH = 0.42;
+/** Rows may overlap this far before the tiles get a size smaller: bigger tiles read better than whole ones. */
+const EASY_PITCH = 0.9;
 
 const rowsOf = (count: number, width: number, box: number) =>
   Math.ceil(count / Math.max(1, Math.floor((box + POOL_GAP) / (width + POOL_GAP))));
@@ -24,6 +26,8 @@ export function fitPool(count: number, boxWidth: number, boxHeight: number): Poo
     const height = (width * 4) / 3;
     const rows = rowsOf(count, width, boxWidth);
     if (rows * (height + ROW_GAP) <= boxHeight + ROW_GAP) return { width, pitch: height + ROW_GAP, long: false };
+    const pitch = (boxHeight - height) / (rows - 1);
+    if (rows > 1 && pitch >= height * EASY_PITCH) return { width, pitch, long: false };
   }
   const width = WIDTHS[WIDTHS.length - 1];
   const height = (width * 4) / 3;
