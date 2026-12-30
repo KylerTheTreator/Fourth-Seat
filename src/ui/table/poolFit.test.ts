@@ -19,6 +19,13 @@ describe('fitPool', () => {
     expect(used(95, 250, 130)).toBeLessThanOrEqual(130);
   });
 
+  it('overlaps rows a little before shrinking the tiles', () => {
+    // Ten rows of 24 px tiles need 365 px whole; in 302 px they overlap by under a tenth.
+    const { width, pitch } = fitPool(84, 250, 302);
+    expect(width).toBe(24);
+    expect(pitch).toBeLessThan((24 * 4) / 3);
+  });
+
   it('never hides the index strip', () => {
     const { width, pitch } = fitPool(99, 200, 40);
     expect(pitch).toBeGreaterThan(((width * 4) / 3) * 0.4);

@@ -22,16 +22,6 @@ export function Meld({ exposure, canSwap }: { exposure: Exposure; canSwap?: bool
   );
 }
 
-function Backs({ count }: { count: number }) {
-  return (
-    <span className="tbl-backs" role="img" aria-label={plural(count, 'concealed tile')}>
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="tile is-back" />
-      ))}
-    </span>
-  );
-}
-
 export interface OpponentProps {
   seat: Seat;
   position: 'right' | 'across' | 'left';
@@ -39,7 +29,7 @@ export interface OpponentProps {
   swappable: ReadonlySet<number>;
 }
 
-/** Another player: name, wind, score, concealed count, exposures. The whole block opens the enlarged view. */
+/** Another player: name, wind, score, exposures. The whole block opens the enlarged view. */
 export function Opponent({ seat, position, swappable }: OpponentProps) {
   const { snapshot, openSheet } = useTable();
   const player = playerAt(snapshot, seat);
@@ -79,14 +69,12 @@ export function Opponent({ seat, position, swappable }: OpponentProps) {
           {avatar}
           {who}
           {melds}
-          <Backs count={rackCount} />
         </>
       ) : (
         <>
           <span className="tbl-plate">
             {avatar}
             {who}
-            <Backs count={rackCount} />
           </span>
           {melds}
         </>

@@ -8,7 +8,7 @@
 .tbl :where(ol, ul) { list-style: none; }
 .tbl-board {
   display: grid; padding-top: var(--safe-t);
-  grid-template: 'hud hud hud' auto 'across across across' auto 'left pool right' minmax(0, 1fr) 'mine mine mine' auto 'dock dock dock' auto 'acts acts acts' auto / 48px minmax(0, 1fr) 48px;
+  grid-template: 'hud hud hud' auto 'across across across' auto 'left pool right' minmax(0, 1fr) 'mine mine mine' auto 'dock dock dock' auto 'acts acts acts' auto / 64px minmax(0, 1fr) 64px;
 }
 .tbl-hud { grid-area: hud; display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; z-index: var(--z-hud); }
 .tbl .ui-icon-btn.is-on { color: var(--on-brass); background: var(--brass); }
@@ -42,12 +42,10 @@
 .is-turn .ui-avatar { box-shadow: 0 0 0 3px var(--brass), 0 0 18px 4px var(--brass-glow); }
 .tbl-who .tbl-thinking { color: var(--brass-hi); animation: tbl-think 1.6s ease-in-out infinite; }
 @keyframes tbl-think { 50% { opacity: 0.45; } }
-.is-dead .ui-avatar { filter: grayscale(1) brightness(0.8); } .is-dead .tbl-melds, .is-dead .tbl-backs { opacity: 0.55; } .is-dead .tbl-who small { color: var(--brass-hi); }
-.tbl-backs { --tw: 15px; display: flex; gap: 1.5px; margin-left: auto; padding: 0 5px 3px; border-radius: 4px; background: linear-gradient(transparent 55%, var(--wood) 55%); }
-.tbl-backs .tile { box-shadow: inset 0 1px 0 var(--tile-back-light), 0 1.5px 0 var(--tile-lip); }
+.is-dead .ui-avatar { filter: grayscale(1) brightness(0.8); } .is-dead .tbl-melds { opacity: 0.55; } .is-dead .tbl-who small { color: var(--brass-hi); }
 .tbl-melds { display: flex; flex-wrap: wrap; gap: 5px 10px; justify-content: center; }
 .tbl-meld { display: flex; gap: 1.5px; border-radius: 5px; animation: tbl-expose var(--t-move) var(--ease-drop); }
-.tbl-across .tbl-melds { --tw: 27px; }
+.tbl-across .tbl-melds { --tw: 40px; }
 .tbl-meld.can-swap { box-shadow: 0 0 0 2px var(--brass), 0 0 14px 2px var(--brass-glow); }
 
 .tbl-side { grid-area: left; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; padding-top: 4px; overflow: clip; overflow-clip-margin: 8px; }
@@ -57,12 +55,10 @@
 .tbl-side .tbl-who small { white-space: normal; letter-spacing: -0.02em; }
 .tbl-side .ui-avatar { margin-right: 5px; }
 /* Side exposures cascade upright: each buried tile still shows its index strip. */
-.tbl-side .tbl-melds { --tw: 33px; flex-direction: column; flex-wrap: nowrap; gap: 9px; align-items: center; }
+.tbl-side .tbl-melds { --tw: 50px; flex-direction: column; flex-wrap: nowrap; gap: 9px; align-items: center; }
 .tbl-side .tbl-meld { position: relative; flex-direction: column; gap: 0; }
 .tbl-side .tbl-meld .tile + .tile { margin-top: calc(var(--tw) * var(--cascade, -0.98)); }
 :root[data-legible='on'] .tbl-side { --cascade: -0.76; }
-.tbl-side .tbl-backs { margin: 0; padding: 5px 0; flex-direction: column; background: none; }
-.tbl-side .tbl-backs .tile { width: 24px; height: 7px; border-radius: 2px; }
 
 /* Discards. Pool.tsx sets --tw and --pitch so that every tile fits. */
 .tbl-pool { grid-area: pool; position: relative; margin: 2px 2px 0; padding: 9px 0 0; border-radius: var(--r-lg); background: var(--felt-well); box-shadow: inset 0 0 0 1px var(--felt-line); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -87,9 +83,20 @@
 .tbl-drop-hint { position: absolute; inset: auto 0 14px; text-align: center; font-weight: 650; color: var(--brass-hi); text-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
 .is-drop .tbl-latest { opacity: 0.15; }
 
-/* Crowded tables (3 or 4 exposures): shrink first, then fold each exposure to one tile with a count. */
-.tbl-across.is-crowded .tbl-melds, .tbl-mine.is-crowded .tbl-melds { --tw: min(5.6vw, 26px); flex-wrap: nowrap; gap: 9px; }
-.tbl-side.is-crowded .tbl-melds { --tw: 28px; gap: 6px; }
+/* Crowded tables (3 or 4 exposures): my groups shrink; an opponent's each fold to one tile with a count. */
+.tbl-mine.is-crowded .tbl-melds { --tw: min(5.6vw, 26px); flex-wrap: nowrap; gap: 9px; }
+.tbl-across.is-crowded .tbl-melds { --tw: 39px; gap: 9px 18px; }
+.tbl-side.is-crowded .tbl-melds { --tw: 42px; gap: 6px; }
+/* Folded: a big tile, its size, and J if it holds a joker. Large tiles instead of many small ones. */
+.tbl-seat.is-crowded .tbl-meld { position: relative; }
+.tbl-seat.is-crowded .tbl-meld .tile:not(:first-child) { display: none; }
+.tbl-seat.is-crowded .tbl-meld.has-joker::before { content: 'J'; position: absolute; z-index: 2; left: -9px; bottom: -2px; width: 18px; border-radius: 50%; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-mahjong); background: var(--mahjong); }
+.tbl-seat.is-crowded .tbl-meld::after { content: '×' attr(data-n); position: absolute; z-index: 2; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
+/* A side column too short for its groups overlaps them, rather than cutting the last one off. */
+.tbl-side .tbl-melds { min-height: 0; }
+.tbl-side .tbl-meld { min-height: 0; }
+.tbl-side .tbl-meld:last-child { flex-shrink: 0; }
+.tbl-side > :not(.tbl-melds) { flex-shrink: 0; }
 
 /* My strip */
 .tbl-mine { grid-area: mine; padding: 9px 12px 13px; display: flex; align-items: center; gap: 12px; min-height: 56px; min-width: 0; }
@@ -162,11 +169,11 @@
 .tbl-claims .ui-btn { justify-content: flex-start; min-height: 56px; gap: 14px; } .tbl-claims .ui-btn.is-quiet { justify-content: center; min-height: 48px; }
 .tbl-claims .ui-btn > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 
-/* Short screens fold a crowded side to one tile per exposure, with its size (and J if it holds a joker). */
+/* Short screens fold a side with two groups too: unfolded, they do not fit at this size. */
 @media (max-height: 700px) {
-  .tbl-side.is-crowded .tbl-meld .tile:not(:first-child) { display: none; }
-  .tbl-side.is-crowded .tbl-meld.has-joker::before { content: 'J'; position: absolute; z-index: 1; right: -7px; top: -4px; width: 17px; border-radius: 50%; text-align: center; font: 750 12px / 17px var(--font-ui); color: var(--on-mahjong); background: var(--mahjong); }
-  .tbl-side.is-crowded .tbl-meld::after { content: '×' attr(data-n); position: absolute; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
+  .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-meld .tile:not(:first-child) { display: none; }
+  .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-meld.has-joker::before { content: 'J'; position: absolute; z-index: 2; left: -9px; bottom: -2px; width: 18px; border-radius: 50%; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-mahjong); background: var(--mahjong); }
+  .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-meld::after { content: '×' attr(data-n); position: absolute; z-index: 2; right: -7px; bottom: -2px; min-width: 18px; padding: 0 3px; border-radius: 6px; text-align: center; font: 750 12px / 18px var(--font-ui); color: var(--on-brass); background: var(--brass); }
 }
 
 @media (orientation: portrait) { .tbl-screen:has(.ui-toast) .tbl-wall { opacity: 0; } }
@@ -185,11 +192,9 @@
   .tbl-latest-clock, .tbl-latest-clock .tbl-timer { width: 44px; height: 44px; }
   .tbl-acts.is-play { gap: 6px; padding-block: 7px calc(9px + max(var(--safe-b) - 10px, 0px)); }
   .tbl-acts.is-play .ui-btn { min-height: 46px; }
-  .tbl-side .tbl-melds { --tw: 29px; } .tbl-across .tbl-melds { --tw: 24px; }
+  .tbl-side .tbl-melds { --tw: 44px; } .tbl-across .tbl-melds { --tw: 36px; }
   .tbl-mine { padding: 7px 12px 11px; min-height: 48px; }
-  .tbl-side .tbl-backs .tile { height: 5px; }
-  .tbl-side .tbl-melds + .tbl-backs { display: none; }
-  .tbl-side.is-crowded .tbl-melds { --tw: 27px; gap: 5px; }
+  .tbl-side.is-crowded .tbl-melds { --tw: 40px; gap: 5px; }
   .tbl-coach { max-height: max(88px, 100dvh - 530px); margin-bottom: 7px; }
   /* The rest is under 'What happened'. */
   .tbl-recap li:nth-last-child(n + 4) { display: none; }
@@ -197,19 +202,25 @@
 
 /* Landscape: one tier of 14, actions to the right of the table */
 @media (orientation: landscape) and (max-height: 560px) {
-  .tbl-board { padding: 0 var(--side-r) 0 var(--side-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 122px minmax(0, 1fr) 176px; }
+  .tbl-board { padding: 0 var(--side-r) 0 var(--side-l); grid-template: 'left across hud' auto 'left pool right' minmax(0, 1fr) 'mine mine acts' auto 'dock dock dock' auto / 166px minmax(0, 1fr) 176px; }
   .tbl { --side-l: max(var(--safe-l), 10px); --side-r: max(var(--safe-r), 10px); }
   /* Here the wall count is too narrow: use the lower edge of the discards, clear of the latest one. */
-  .tbl-screen:has(.tbl-board) .ui-toaster { top: auto; bottom: 150px; padding: 0 292px 0 132px; } .tbl-screen:has(.tbl-charleston) .ui-toaster { top: 82px; right: auto; width: 288px; padding: 0 10px; }
+  .tbl-screen:has(.tbl-board) .ui-toaster { top: auto; bottom: 150px; padding: 0 292px 0 176px; } .tbl-screen:has(.tbl-charleston) .ui-toaster { top: 82px; right: auto; width: 288px; padding: 0 10px; }
   .tbl-hud { padding: 6px 4px 0 10px; gap: 6px; } .tbl-wall { padding: 0 11px 0 9px; } .tbl-wall-text { display: none; }
   .tbl-across { grid-template-columns: auto 1fr; align-items: center; padding: 6px 4px 5px; gap: 8px; }
-  .tbl-across .tbl-backs { display: none; } .tbl-across .tbl-melds { --tw: 25px; justify-content: flex-start; flex-wrap: nowrap; }
+  .tbl-across .tbl-melds { --tw: 38px; justify-content: flex-start; }
   .tbl-side { flex-flow: row wrap; align-content: flex-start; justify-content: flex-start; gap: 8px 12px; padding: 8px 4px 0 2px; }
   .tbl-side.is-right { padding: 2px 4px 0 12px; }
-  .tbl-side .tbl-who { width: auto; text-align: left; } .tbl-side .tbl-backs { display: none; }
-  .tbl-side .tbl-melds { --tw: 25px; flex-flow: row wrap; justify-content: flex-start; width: 100%; gap: 6px; } .tbl-side .tbl-meld { flex-direction: row; gap: 1.5px; } .tbl-side .tbl-meld .tile + .tile { margin-top: 0; }
+  .tbl-side .tbl-who { width: auto; text-align: left; }
+  .tbl-side .tbl-melds { --tw: 38px; flex-flow: row wrap; justify-content: flex-start; width: 100%; gap: 6px; } .tbl-side .tbl-meld { flex-flow: row wrap; gap: 1.5px; } .tbl-side .tbl-meld .tile + .tile { margin-top: 0; }
   .tbl-pool { flex-direction: row; padding: 7px 4px; margin: 0; }
-  .tbl-across.is-crowded .tbl-melds { --tw: 21px; } .tbl-side.is-crowded .tbl-melds { --tw: 26px; gap: 8px 14px; } .tbl-side.is-crowded .tbl-meld { width: 32px; } .tbl-mine.is-crowded .tbl-melds { --tw: 26px; }
+  .tbl-across.is-crowded .tbl-melds { --tw: 32px; }
+  /* One row under each side name, overlapping when four do not fit: a second row would cover the buttons. */
+  .tbl-side.is-right:has(.tbl-meld + .tbl-meld) { row-gap: 2px; }
+  .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-melds { flex-wrap: nowrap; min-width: 0; gap: 8px; padding-right: 6px; } .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-meld { width: var(--tw); min-width: 0; }
+  /* Side by side, the J moves up, clear of its neighbour's count. */
+  .tbl-side:has(.tbl-meld + .tbl-meld) .tbl-meld.has-joker::before { top: -5px; bottom: auto; }
+  .tbl-mine.is-crowded .tbl-melds { --tw: 26px; }
   .tbl-mine.is-stacked { flex-direction: row; align-items: center; } .tbl-mine.is-stacked .tbl-say span { display: none; }
   .tbl-latest { flex-direction: column; gap: 9px; width: 96px; padding: 0 4px; text-align: center; } .tbl-latest .tile { --tw: 40px; }
   .tbl-latest b { font-size: var(--text-md); } .tbl-latest p { font-size: 12px; }
