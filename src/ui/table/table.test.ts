@@ -11,7 +11,7 @@ import { describeEvent, describeLostClaim, describeStatus, listNames, seatNames 
 import { claimRisk, claimableTiles, isPassAndPlay, jokerSwaps, legalOf, optionForTiles, poolOf } from './legal';
 import { layOutWin, scoreRows, signed } from './outcome';
 import { ticks } from './Timer';
-import { soundFor } from './useTableEvents';
+import { calledGroup, soundFor } from './useTableEvents';
 
 const NAMES: PerSeat<string> = ['You', 'Ruth', 'Marv', 'Bea'];
 const event = (body: object): GameEvent => ({ seq: 1, ...body }) as GameEvent;
@@ -190,6 +190,19 @@ describe('results', () => {
   });
   it('writes signs', () => {
     expect([signed(25), signed(-25), signed(0)]).toEqual(['+25', '−25', '0']);
+  });
+});
+
+describe('calledGroup', () => {
+  const shown = (seq: number, seat: Seat) => ({ ...event({ type: 'exposed', seat, exposure: { id: seq } }), seq }) as GameEvent;
+  it('is the newest group of somebody else', () => {
+    const events = [shown(1, 1), shown(2, 2), shown(3, 0), event({ type: 'discarded', seat: 0, tile: 5 })];
+    expect(calledGroup(events, 0)).toMatchObject({ seq: 2, seat: 2 });
+    expect(calledGroup(events, undefined)).toMatchObject({ seq: 3, seat: 0 });
+  });
+  it('leaves out the player’s own call, and is null when nobody called', () => {
+    expect(calledGroup([shown(1, 0)], 0)).toBeNull();
+    expect(calledGroup([event({ type: 'drew', seat: 1, tile: null })], 0)).toBeNull();
   });
 });
 

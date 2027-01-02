@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PassDirection, Seat, TileId } from '../../core';
-import type { Claim, GameEvent } from '../../engine/types';
+import type { Claim, Exposure, GameEvent } from '../../engine/types';
 import type { TableClient, TableUpdate } from '../../session/types';
 import { playSound, vibrate } from '../feedback';
 import type { SoundName } from '../feedback';
@@ -15,6 +15,12 @@ export interface LogLine {
   major: boolean;
 }
 
+export interface CalledGroup {
+  seq: number;
+  seat: Seat;
+  exposure: Exposure;
+}
+
 export interface TableEvents {
   /** This game since the table was opened, oldest first. */
   log: readonly LogLine[];
@@ -25,6 +31,9 @@ export interface TableEvents {
   received: ReadonlySet<TileId>;
   /** The last completed pass, for the animation. */
   passed: { seq: number; direction: PassDirection } | null;
+  /** The group another player has just shown, for the popup; null once it has been seen. */
+  called: CalledGroup | null;
+  dismissCalled: () => void;
   /** Remember what the viewer claimed, to explain it if they lose the tile. */
   noteClaim: (claim: Claim | null, seat?: Seat) => void;
 }
@@ -57,6 +66,12 @@ export function soundFor(update: TableUpdate): SoundName | null {
   return null;
 }
 
+/** The last group somebody other than `me` showed in these events. */
+export function calledGroup(events: readonly GameEvent[], me: Seat | undefined): CalledGroup | null {
+  const event = events.findLast((e) => e.type === 'exposed' && e.seat !== me);
+  return event?.type === 'exposed' ? { seq: event.seq, seat: event.seat, exposure: event.exposure } : null;
+}
+
 /** Listens to the game: keeps the log, and turns events into toasts, sounds and vibration. */
 export function useTableEvents(client: TableClient): TableEvents {
   const [game, setGame] = useState(() => client.getSnapshot().gameNumber);
@@ -64,6 +79,7 @@ export function useTableEvents(client: TableClient): TableEvents {
   const [recap, setRecap] = useState<readonly LogLine[]>([]);
   const [received, setReceived] = useState(NONE);
   const [passed, setPassed] = useState<TableEvents['passed']>(null);
+  const [called, setCalled] = useState<CalledGroup | null>(null);
   const claimed = useRef<{ claim: Claim; seat: Seat } | null>(null);
   /** Pass-and-play: why a player lost a tile, kept until they hold the phone again. */
   const owed = useRef(new Map<number, string>());
@@ -96,6 +112,11 @@ export function useTableEvents(client: TableClient): TableEvents {
             setReceived(new Set(seat !== null ? (event.received[seat] ?? []) : []));
           } else if (event.type === 'discarded' || event.type === 'dealt') setReceived(NONE);
         }
+
+        // The next player of a handoff gets it with their recap.
+        const group = snapshot.handoff ? null : calledGroup(events, snapshot.view?.seat);
+        if (events.some((event) => event.type === 'dealt' || event.type === 'gameOver') || snapshot.handoff) setCalled(null);
+        else if (group) setCalled(group);
 
         if (isRecap) {
           // Several lines get a card above the rack. One line fits in a toast, unless the table shows it anyway.
@@ -142,6 +163,8 @@ export function useTableEvents(client: TableClient): TableEvents {
     dismissRecap: () => setRecap([]),
     received,
     passed,
+    called,
+    dismissCalled: () => setCalled(null),
     noteClaim: (claim, seat) => {
       claimed.current = claim && seat !== undefined ? { claim, seat } : null;
     },

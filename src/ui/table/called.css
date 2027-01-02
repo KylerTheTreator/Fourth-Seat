@@ -1,0 +1,18 @@
+/* The group somebody has just called (Called.tsx). Below the top bar, so the menu, a toast and the newest discard stay in view. */
+.tbl-called {
+  --tw: min(68px, calc((100vw - 64px) / var(--n) - 5px), max(9vh, 46px));
+  position: fixed; inset: calc(var(--safe-t) + 52px) 0 auto; z-index: var(--z-toast); box-sizing: border-box;
+  display: grid; justify-items: center; gap: 2px; width: max-content; min-width: min(260px, calc(100vw - 24px)); max-width: calc(100vw - 24px); height: auto;
+  margin: 0 auto; padding: 12px 18px; overflow: hidden; border: 3px solid var(--brass); border-radius: var(--r-lg);
+  font: inherit; line-height: 1.25; text-align: center; color: var(--text); background: var(--surface); box-shadow: var(--shadow-float); cursor: pointer;
+  animation: tbl-called var(--t-move) var(--ease-out);
+}
+.tbl-called b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-xl) / 1.15 var(--font-display); }
+.tbl-called > span { font-weight: 650; }
+.tbl-called small { font-size: var(--text-sm); color: var(--text-2); }
+.tbl-called-tiles { display: flex; gap: 4px; padding: 8px 0 14px; }
+/* Phone held sideways: clear of the buttons on the right. */
+@media (orientation: landscape) and (max-height: 560px) { .tbl-called { right: calc(var(--safe-r) + 172px); max-width: calc(100vw - 196px); } }
+@keyframes tbl-called { from { transform: scale(0.85); opacity: 0; } }
+[data-motion='off'] .tbl-called, :root[data-anim='off'] .tbl-called { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tbl-called { animation: none; } }

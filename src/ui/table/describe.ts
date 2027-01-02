@@ -77,10 +77,9 @@ export function describeEvent(event: GameEvent, names: PerSeat<string>): string 
   }
 }
 
-/** Events that deserve a toast: everything the board itself does not make obvious. */
+/** Events that deserve a toast: everything the board itself does not make obvious. A called group has its own popup (Called.tsx). */
 export function isToastWorthy(event: GameEvent): boolean {
   switch (event.type) {
-    case 'exposed':
     case 'jokerExchanged':
     case 'blankExchanged':
     case 'blindRefused':

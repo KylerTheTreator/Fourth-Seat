@@ -8,10 +8,11 @@ import { playSound, vibrate } from './feedback';
 import { useHints } from './hintsContract';
 import { ConfirmDialog, Icon, Toaster, toast } from './kit';
 import { Board } from './table/Board';
+import { Called } from './table/Called';
 import { Charleston } from './table/Charleston';
 import { TableContext } from './table/context';
 import type { Question, TableContextValue, TableSheet } from './table/context';
-import { seatNames } from './table/describe';
+import { describeEvent, seatNames } from './table/describe';
 import { HandoffScreen, PrivacyCover } from './table/Handoff';
 import type { CoachToggle } from './table/Hud';
 import { bottomSeat, isPassAndPlay } from './table/legal';
@@ -238,6 +239,7 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
     </div>
   );
 
+  const called = handoff || covered || over ? null : events.called;
   const phase = view?.phase ?? table.phase;
   let screen: ReactNode;
   if (handoff) screen = <HandoffScreen handoff={handoff} />;
@@ -272,6 +274,11 @@ export function TableScreen({ client, onExit, onReview, renderCoach, coachOn = f
         >
           <p>{question?.body}</p>
         </ConfirmDialog>
+        {/* Always there, so that screen readers hear what is put in it. */}
+        <p className="ui-sr" role="status">
+          {called && describeEvent({ type: 'exposed', ...called }, value.names)}
+        </p>
+        {called && <Called key={called.seq} group={called} onDone={events.dismissCalled} />}
         <Toaster />
       </div>
     </TableContext.Provider>

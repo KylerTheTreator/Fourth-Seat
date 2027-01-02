@@ -132,8 +132,8 @@ export async function layoutProblems(page) {
         continue;
       }
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      // A passing toast, or the shade behind a prompt that must be answered first, covers things on purpose.
-      if (top?.closest('.ui-toast, .tbl-scrim')) continue;
+      // A passing toast or called group, or the shade behind a prompt that must be answered first, covers things on purpose.
+      if (top?.closest('.ui-toast, .tbl-called, .tbl-scrim')) continue;
       if (top && !element.contains(top) && !top.contains(element) && !top.closest('label')?.contains(element)) {
         out.push(`covered: "${name}" by .${String(top.className?.baseVal ?? top.className).split(' ')[0] || top.tagName}`);
       }
